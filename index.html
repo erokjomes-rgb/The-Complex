@@ -115,40 +115,100 @@
       font-weight: bold;
     }
 
+    #logo-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: #070705;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 1;
+      transition: opacity 0.9s ease;
+    }
+
+    #logo-splash.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #async-logo-img {
+      max-width: min(320px, 76vw);
+      max-height: 45vh;
+      object-fit: contain;
+      display: block;
+    }
+
+    #logo-fallback {
+      display: none;
+      font-size: 24px;
+      letter-spacing: 0.22em;
+      color: #fff2a6;
+      border: 1px solid rgba(244, 230, 140, 0.5);
+      padding: 16px 24px;
+    }
+
     #start-screen {
       position: fixed;
       inset: 0;
       z-index: 10;
-      background: radial-gradient(circle at center, rgba(32, 29, 12, 0.92), rgba(6, 6, 4, 0.98));
+      background: #080806;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      text-align: center;
+      text-align: left;
       padding: 24px;
-      gap: 14px;
+    }
+
+    .unit-box {
+      width: 100%;
+      max-width: 540px;
+      background: rgba(14, 14, 10, 0.94);
+      border: 1px solid rgba(244, 230, 140, 0.48);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .unit-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: #b5a963;
+      border-bottom: 1px solid rgba(244, 230, 140, 0.22);
+      padding-bottom: 8px;
     }
 
     #start-screen h1 {
       margin: 0;
-      font-size: 26px;
-      letter-spacing: 0.14em;
-      color: #fff099;
+      font-size: 20px;
+      letter-spacing: 0.12em;
+      color: #fff2a6;
     }
 
     #start-screen p {
-      max-width: 520px;
       margin: 0;
-      font-size: 13px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #d9ce8c;
+    }
+
+    .unit-specs {
+      font-size: 11px;
       line-height: 1.5;
-      color: #dfd38a;
+      color: #a99e5d;
+      border-top: 1px solid rgba(244, 230, 140, 0.18);
+      padding-top: 10px;
     }
 
     #status-msg {
       min-height: 18px;
-      font-size: 12px;
+      font-size: 11px;
       color: #ffbe6b;
-      max-width: 520px;
     }
 
     #static-flash {
@@ -184,6 +244,11 @@
   </style>
 </head>
 <body>
+  <div id="logo-splash">
+    <img id="async-logo-img" src="./async.jpg" alt="ASYNC" />
+    <div id="logo-fallback">ASYNC</div>
+  </div>
+
   <video id="cam-video" playsinline autoplay muted></video>
   <canvas id="ar-canvas"></canvas>
   <div id="touch-layer"></div>
@@ -224,17 +289,42 @@
   </div>
 
   <div id="start-screen">
-    <h1>THE COMPLEX</h1>
-    <p>
-      ASYNC RESEARCH FIELD PROTOTYPE // Scan your real space for a glowing yellow <strong>Null Zone</strong>,
-      step inside to cross into fog-shrouded backrooms with ambient audio, record found footage, and evade the <strong>Bacteria</strong>.
-    </p>
-    <button id="start-btn" style="padding:13px 22px;font-size:14px;">INITIALIZE AR LINK</button>
-    <div id="status-msg"></div>
+    <div class="unit-box">
+      <div class="unit-header">
+        <span>ASYNC RESEARCH // UNIT 04-AR</span>
+        <span>STANDBY</span>
+      </div>
+      <h1>OPTICAL FIELD TERMINAL</h1>
+      <p>
+        Calibrates optical sensor and orientation telemetry to detect spatial Null Zones and cross into the Complex with live audio capture and archive recording.
+      </p>
+      <div class="unit-specs">
+        OPTICS: REAR CAMERA STREAM // TELEMETRY: 6-DOF GYRO &amp; OPTICAL FLOW<br />
+        AUDIO BUS: AMBIENT &amp; PROXIMITY LOGGING // RECORDER: ASYNC ARCHIVE
+      </div>
+      <button id="start-btn" style="padding:12px 18px;font-size:13px;width:100%;">ENGAGE SENSOR LINK</button>
+      <div id="status-msg"></div>
+    </div>
   </div>
 
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js';
+
+    const logoSplash = document.getElementById('logo-splash');
+    const logoImg = document.getElementById('async-logo-img');
+    const logoFallback = document.getElementById('logo-fallback');
+
+    logoImg.addEventListener('error', () => {
+      logoImg.style.display = 'none';
+      logoFallback.style.display = 'block';
+    });
+
+    setTimeout(() => {
+      logoSplash.classList.add('fade-out');
+      setTimeout(() => {
+        logoSplash.remove();
+      }, 950);
+    }, 2200);
 
     const videoEl = document.getElementById('cam-video');
     const canvasEl = document.getElementById('ar-canvas');
