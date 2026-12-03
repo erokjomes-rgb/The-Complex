@@ -1006,14 +1006,14 @@
     function buildBacteriaMesh() {
       const g = new THREE.Group();
 
-      const bodyMat = new THREE.MeshStandardMaterial({
+      const bodyMat = new THREE.MeshBasicMaterial({
         color: 0x1c1814,
         roughness: 0.82,
         metalness: 0.14,
         flatShading: true
       });
 
-      const jointMat = new THREE.MeshStandardMaterial({
+      const jointMat = new THREE.MeshBasicMaterial({
         color: 0x302920,
         roughness: 0.7,
         flatShading: true
@@ -1155,24 +1155,24 @@
     function buildCaptainClarkMesh() {
       const g = new THREE.Group();
 
-      const coatMat = new THREE.MeshStandardMaterial({
+      const coatMat = new THREE.MeshBasicMaterial({
         color: 0x5c241d,
         roughness: 0.72,
         metalness: 0.14,
         flatShading: true
       });
-      const shirtMat = new THREE.MeshStandardMaterial({
+      const shirtMat = new THREE.MeshBasicMaterial({
         color: 0xd8cdb2,
         roughness: 0.78,
         flatShading: true
       });
-      const trimMat = new THREE.MeshStandardMaterial({
+      const trimMat = new THREE.MeshBasicMaterial({
         color: 0xc99c3b,
         roughness: 0.45,
         metalness: 0.35,
         flatShading: true
       });
-      const limbMat = new THREE.MeshStandardMaterial({
+      const limbMat = new THREE.MeshBasicMaterial({
         color: 0x2b1d17,
         roughness: 0.78,
         flatShading: true
@@ -1340,13 +1340,13 @@
     function buildSmilerMesh() {
       const g = new THREE.Group();
 
-      const voidMat = new THREE.MeshStandardMaterial({
+      const voidMat = new THREE.MeshBasicMaterial({
         color: 0x121014,
         roughness: 0.88,
         metalness: 0.08,
         flatShading: true
       });
-      const ribMat = new THREE.MeshStandardMaterial({
+      const ribMat = new THREE.MeshBasicMaterial({
         color: 0x26212c,
         roughness: 0.75,
         flatShading: true
@@ -1513,7 +1513,7 @@
 
     function addDoorToChunk(grp, doors, pick, dx, dz) {
       const doorTex = getTargetWallTexture(pick.target);
-      const doorMat = new THREE.MeshStandardMaterial({
+      const doorMat = new THREE.MeshBasicMaterial({
         map: doorTex,
         emissiveMap: doorTex,
         emissive: new THREE.Color(0xffffff),
@@ -1538,12 +1538,12 @@
     }
 
     function addFurnishedProps(grp, walls, cx, cz, zKey) {
-      const propMatA = new THREE.MeshStandardMaterial({
+      const propMatA = new THREE.MeshBasicMaterial({
         color: zKey === 'library' ? 0x7a4e2d : zKey === 'mall' ? 0x5c7a9e : 0x96653f,
         roughness: 0.72,
         flatShading: true
       });
-      const propMatB = new THREE.MeshStandardMaterial({
+      const propMatB = new THREE.MeshBasicMaterial({
         color: zKey === 'library' ? 0xd4bc8e : zKey === 'mall' ? 0xe6d6b5 : 0xb5865d,
         roughness: 0.68,
         flatShading: true
@@ -1617,7 +1617,7 @@
       grp.add(floorTile);
 
       const holeMat = new THREE.MeshBasicMaterial({ color: 0x0b0a08 });
-      const rimMat = new THREE.MeshStandardMaterial({ color: 0x4f4534, roughness: 0.75 });
+      const rimMat = new THREE.MeshBasicMaterial({ color: 0x4f4534, roughness: 0.75 });
 
       for (const gx of gridOffsets) {
         for (const gz of gridOffsets) {
@@ -1653,7 +1653,7 @@
 
       if (cx === 0 && cz === 0) {
         const doorTex = getTargetWallTexture('complex');
-        const doorMat = new THREE.MeshStandardMaterial({
+        const doorMat = new THREE.MeshBasicMaterial({
           map: doorTex,
           emissiveMap: doorTex,
           emissive: new THREE.Color(0xffffff),
@@ -1686,7 +1686,7 @@
       ceil.position.y = h;
       grp.add(ceil);
 
-      const stepMat = new THREE.MeshStandardMaterial({ color: 0x736b5f, roughness: 0.8 });
+      const stepMat = new THREE.MeshBasicMaterial({ color: 0x736b5f, roughness: 0.8 });
       for (let s = 0; s < 5; s++) {
         const step = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.22, 0.45), stepMat);
         step.position.set(-2.5, 0.11 + s * 0.22, 3.5 - s * 0.42);
@@ -1694,13 +1694,13 @@
         grp.add(step);
       }
 
-      const windowGlassMat = new THREE.MeshStandardMaterial({
+      const windowGlassMat = new THREE.MeshBasicMaterial({
         color: 0xdbe8f5,
         emissive: new THREE.Color(0x9fb8d1),
         emissiveIntensity: 0.45,
         roughness: 0.2
       });
-      const courtyardWallMat = new THREE.MeshStandardMaterial({
+      const courtyardWallMat = new THREE.MeshBasicMaterial({
         color: 0xc9c0b0,
         roughness: 0.78
       });
@@ -1860,7 +1860,7 @@
       if (!z.hasWater) return;
       if (!waterMesh) {
         const waterGeo = new THREE.PlaneGeometry(CHUNK_SIZE * (CHUNK_RADIUS * 2 + 3), CHUNK_SIZE * (CHUNK_RADIUS * 2 + 3), 24, 24);
-        const waterMat = new THREE.MeshStandardMaterial({
+        const waterMat = new THREE.MeshBasicMaterial({
           color: 0x58d5e3,
           transparent: true,
           opacity: 0.52,
@@ -1946,18 +1946,18 @@
       activeChunks.set('lights', { group: lightGrp, walls: [], doors: [], holes: [] });
 
       activeMaterials = {
-        wall: new THREE.MeshStandardMaterial({
+        wall: new THREE.MeshBasicMaterial({
           map: wallTex,
           emissiveMap: wallTex,
           emissive: new THREE.Color(z.lightColor),
           emissiveIntensity: z.wallEmissiveIntensity || 0.22,
           roughness: 0.72
         }),
-        floor: new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.76 }),
-        ceil: new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.72 }),
-        frame: new THREE.MeshStandardMaterial({ color: 0x4d4030, roughness: 0.68 }),
+        floor: new THREE.MeshBasicMaterial({ map: floorTex, roughness: 0.76 }),
+        ceil: new THREE.MeshBasicMaterial({ map: ceilTex, roughness: 0.72 }),
+        frame: new THREE.MeshBasicMaterial({ color: 0x4d4030, roughness: 0.68 }),
         light: lightTex
-          ? new THREE.MeshStandardMaterial({
+          ? new THREE.MeshBasicMaterial({
               map: lightTex,
               emissiveMap: lightTex,
               emissive: new THREE.Color(z.lightColor),
