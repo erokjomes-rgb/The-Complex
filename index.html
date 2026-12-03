@@ -62,7 +62,7 @@
     }
 
     .panel {
-      background: rgba(12, 12, 8, 0.76);
+      background: rgba(12, 12, 8, 0.78);
       border: 1px solid rgba(244, 230, 140, 0.45);
       padding: 8px 12px;
       font-size: 12px;
@@ -412,10 +412,10 @@
     function playZoneAudio(zoneKey) {
       ensureAudioGraph();
       let nextKey = null;
-      if (zoneKey === 'complex') nextKey = 'light';
+      if (zoneKey === 'complex' || zoneKey === 'pitfalls') nextKey = 'light';
       else if (zoneKey === 'poolrooms') nextKey = 'pool';
-      else if (zoneKey === 'hotel') nextKey = 'hotel';
-      else if (zoneKey === 'level94') nextKey = 'birds';
+      else if (zoneKey === 'hotel' || zoneKey === 'house' || zoneKey === 'mall' || zoneKey === 'library') nextKey = 'hotel';
+      else if (zoneKey === 'level94' || zoneKey === 'redcity') nextKey = 'birds';
 
       if (activeTrackKey && activeTrackKey !== nextKey && audioTracks[activeTrackKey]) {
         audioTracks[activeTrackKey].pause();
@@ -501,9 +501,9 @@
 
     function createLevel94WallTexture(repeatX = 1, repeatY = 1) {
       return makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#6c9c55';
+        ctx.fillStyle = '#78ab5e';
         ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#477036';
+        ctx.fillStyle = '#527e3e';
         for (let x = 0; x < w; x += 16) {
           ctx.fillRect(x, h * 0.65, 8, h * 0.35);
         }
@@ -512,40 +512,140 @@
 
     function createLevel94ProceduralTextures() {
       const wallTex = createLevel94WallTexture(4, 1);
-
       const floorTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#53803f';
+        ctx.fillStyle = '#5e8f48';
         ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#699952';
+        ctx.fillStyle = '#76a85d';
         for (let i = 0; i < 900; i++) {
           ctx.fillRect((i * 43) % w, (i * 89) % h, 4, 2);
         }
       }, 8, 8);
+      const ceilTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#475b96';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#fff5cf';
+        ctx.fillRect(w * 0.45, h * 0.35, 10, 10);
+      }, 4, 4);
+      return { wallTex, floorTex, ceilTex, lightTex: null };
+    }
+
+    function createRedCityProceduralTextures() {
+      const wallTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#9e332b';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#c84b3c';
+        ctx.lineWidth = 3;
+        for (let y = 0; y < h; y += 32) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+      }, 4, 2);
+
+      const floorTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#752520';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#9c362e';
+        for (let i = 0; i < 600; i++) {
+          ctx.fillRect((i * 53) % w, (i * 97) % h, 5, 3);
+        }
+      }, 8, 8);
 
       const ceilTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#38487d';
+        ctx.fillStyle = '#591c1a';
         ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#fff3c4';
-        ctx.fillRect(w * 0.45, h * 0.35, 10, 10);
       }, 4, 4);
 
       return { wallTex, floorTex, ceilTex, lightTex: null };
     }
 
+    function createHouseProceduralTextures() {
+      const wallTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#c9b496';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#b59d7c';
+        ctx.fillRect(0, h * 0.52, w, 6);
+      }, 3, 1);
+      const floorTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#8f6239';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#734b28';
+        for (let y = 0; y < h; y += 16) {
+          ctx.fillRect(0, y, w, 2);
+        }
+      }, 6, 6);
+      const ceilTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#dfd5c3';
+        ctx.fillRect(0, 0, w, h);
+      }, 4, 4);
+      return { wallTex, floorTex, ceilTex, lightTex: null };
+    }
+
+    function createMallProceduralTextures() {
+      const wallTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#cbb99e';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#9b866a';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(8, 8, w - 16, h - 16);
+      }, 3, 1);
+      const floorTex = makeProceduralTexture((ctx, w, h) => {
+        const s = 32;
+        for (let gx = 0; gx < w / s; gx++) {
+          for (let gy = 0; gy < h / s; gy++) {
+            ctx.fillStyle = (gx + gy) % 2 === 0 ? '#d8cfc0' : '#b8ad9c';
+            ctx.fillRect(gx * s, gy * s, s, s);
+          }
+        }
+      }, 6, 6);
+      const ceilTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#b8b2a6';
+        ctx.fillRect(0, 0, w, h);
+      }, 6, 6);
+      return { wallTex, floorTex, ceilTex, lightTex: loadFileTexture('Light.png', 1, 1) };
+    }
+
+    function createLibraryProceduralTextures() {
+      const wallTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#7d5636';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#5a3c23';
+        for (let y = 24; y < h; y += 48) {
+          ctx.fillRect(0, y, w, 8);
+        }
+      }, 3, 1);
+      const floorTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#6d4a2d';
+        ctx.fillRect(0, 0, w, h);
+      }, 6, 6);
+      const ceilTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#8b6a4b';
+        ctx.fillRect(0, 0, w, h);
+      }, 4, 4);
+      return { wallTex, floorTex, ceilTex, lightTex: null };
+    }
+
     function getTargetWallTexture(targetKey) {
       if (targetKey === 'level94') return createLevel94WallTexture(1, 1);
-      if (targetKey === 'complex') return loadFileTexture('ComplexWall.png', 1, 1);
+      if (targetKey === 'complex' || targetKey === 'pitfalls') return loadFileTexture('ComplexWall.png', 1, 1);
       if (targetKey === 'poolrooms') return loadFileTexture('PoolTile.jpg', 1, 1);
       if (targetKey === 'hotel') return loadFileTexture('HotelWall.png', 1, 1);
+      if (targetKey === 'redcity') return createRedCityProceduralTextures().wallTex;
+      if (targetKey === 'house') return createHouseProceduralTextures().wallTex;
+      if (targetKey === 'mall') return createMallProceduralTextures().wallTex;
+      if (targetKey === 'library') return createLibraryProceduralTextures().wallTex;
       return loadFileTexture('ComplexWall.png', 1, 1);
     }
 
     function createZoneTextures(key) {
-      if (key === 'level94') {
-        return createLevel94ProceduralTextures();
-      }
+      if (key === 'level94') return createLevel94ProceduralTextures();
+      if (key === 'redcity') return createRedCityProceduralTextures();
+      if (key === 'house') return createHouseProceduralTextures();
+      if (key === 'mall') return createMallProceduralTextures();
+      if (key === 'library') return createLibraryProceduralTextures();
 
-      if (key === 'complex') {
+      if (key === 'complex' || key === 'pitfalls') {
         return {
           wallTex: loadFileTexture('ComplexWall.png', 4, 1),
           floorTex: loadFileTexture('ComplexFloor.png', 6, 6),
@@ -583,31 +683,74 @@
     const ZONES = {
       complex: {
         name: 'LEVEL 0 // THE COMPLEX',
-        fogColor: 0xc9b867,
-        fogDensity: 0.048,
-        lightColor: 0xfff7cc,
-        ambIntensity: 1.45,
-        hemiIntensity: 0.75,
-        dirIntensity: 1.05,
+        fogColor: 0xd4c474,
+        fogDensity: 0.04,
+        lightColor: 0xfff8d6,
+        ambIntensity: 1.75,
+        hemiIntensity: 0.9,
+        dirIntensity: 1.2,
         height: 3.2,
-        wallChance: 0.62,
+        wallChance: 0.56,
+        furnished: false,
+        entityType: 'bacteria',
         exitTargets: [
+          { target: 'pitfalls', label: 'DOOR -> PITFALLS ROOM' },
           { target: 'poolrooms', label: 'DOOR -> POOLROOMS' },
           { target: 'hotel', label: 'DOOR -> LIMINAL HOTEL' },
           { target: 'basement', label: 'STAIRS -> BASEMENT' },
-          { target: 'level94', label: 'DOOR -> LEVEL 94' }
+          { target: 'level94', label: 'DOOR -> LEVEL 94' },
+          { target: 'house', label: 'DOOR -> FURNISHED HOUSE' },
+          { target: 'mall', label: 'DOOR -> MALL' },
+          { target: 'library', label: 'DOOR -> LIBRARY' }
+        ]
+      },
+      pitfalls: {
+        name: 'LEVEL 0 // PITFALLS ROOM',
+        fogColor: 0xc9b868,
+        fogDensity: 0.042,
+        lightColor: 0xfff6cc,
+        ambIntensity: 1.75,
+        hemiIntensity: 0.9,
+        dirIntensity: 1.2,
+        height: 3.4,
+        wallChance: 0.2,
+        furnished: false,
+        isPitfallsRoom: true,
+        entityType: 'smiler',
+        exitTargets: [
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
+        ]
+      },
+      redcity: {
+        name: 'LEVEL // THE RED CITY',
+        fogColor: 0x8f2922,
+        fogDensity: 0.046,
+        lightColor: 0xffb3a8,
+        ambIntensity: 1.7,
+        hemiIntensity: 0.85,
+        dirIntensity: 1.2,
+        height: 4.0,
+        wallChance: 0.45,
+        furnished: false,
+        entityType: 'clark',
+        exitTargets: [
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' },
+          { target: 'pitfalls', label: 'DOOR -> PITFALLS ROOM' }
         ]
       },
       poolrooms: {
         name: 'SUB-LEVEL 37 // POOLROOMS',
-        fogColor: 0x9ce0e4,
-        fogDensity: 0.042,
-        lightColor: 0xeaffff,
-        ambIntensity: 1.55,
-        hemiIntensity: 0.8,
-        dirIntensity: 1.1,
+        fogColor: 0xa8e8ec,
+        fogDensity: 0.036,
+        lightColor: 0xf0ffff,
+        ambIntensity: 1.85,
+        hemiIntensity: 0.95,
+        dirIntensity: 1.25,
         height: 3.6,
-        wallChance: 0.55,
+        wallChance: 0.48,
+        furnished: false,
+        hasWater: true,
+        entityType: 'smiler',
         exitTargets: [
           { target: 'complex', label: 'DOOR -> THE COMPLEX' },
           { target: 'hotel', label: 'DOOR -> LIMINAL HOTEL' }
@@ -615,46 +758,103 @@
       },
       hotel: {
         name: 'LEVEL 5 // LIMINAL HOTEL',
-        fogColor: 0x692830,
-        fogDensity: 0.052,
-        lightColor: 0xffd79e,
-        ambIntensity: 1.5,
-        hemiIntensity: 0.75,
-        dirIntensity: 1.1,
+        fogColor: 0x7a343c,
+        fogDensity: 0.045,
+        lightColor: 0xffe0b2,
+        ambIntensity: 1.75,
+        hemiIntensity: 0.9,
+        dirIntensity: 1.2,
         height: 3.3,
-        wallChance: 0.6,
+        wallChance: 0.55,
+        furnished: false,
+        entityType: 'clark',
         exitTargets: [
           { target: 'complex', label: 'DOOR -> THE COMPLEX' },
           { target: 'basement', label: 'DOOR -> BASEMENT' }
         ]
       },
       basement: {
-        name: 'SUB-LEVEL // THE BASEMENT',
-        fogColor: 0x3b3934,
-        fogDensity: 0.062,
-        lightColor: 0xffc278,
-        ambIntensity: 1.35,
-        hemiIntensity: 0.65,
-        dirIntensity: 1.0,
-        height: 2.7,
-        wallChance: 0.64,
+        name: 'BASEMENT -> FF1 COURTYARD HALLWAY',
+        fogColor: 0x8d877c,
+        fogDensity: 0.042,
+        lightColor: 0xfff0d4,
+        ambIntensity: 1.8,
+        hemiIntensity: 0.9,
+        dirIntensity: 1.2,
+        height: 3.2,
+        wallChance: 0.35,
+        furnished: false,
+        isBasementFF1: true,
+        entityType: 'smiler',
         exitTargets: [
-          { target: 'complex', label: 'STAIRS -> THE COMPLEX' },
-          { target: 'level94', label: 'DOOR -> LEVEL 94' }
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
         ]
       },
       level94: {
         name: 'LEVEL 94 // MOTION',
-        fogColor: 0x55689e,
-        fogDensity: 0.048,
-        lightColor: 0xfff0be,
-        ambIntensity: 1.5,
-        hemiIntensity: 0.8,
-        dirIntensity: 1.05,
+        fogColor: 0x6277b3,
+        fogDensity: 0.042,
+        lightColor: 0xfff3c9,
+        ambIntensity: 1.8,
+        hemiIntensity: 0.9,
+        dirIntensity: 1.2,
         height: 3.4,
-        wallChance: 0.52,
+        wallChance: 0.48,
+        furnished: false,
+        entityType: 'clark',
         exitTargets: [
           { target: 'complex', label: 'DOOR -> THE COMPLEX' }
+        ]
+      },
+      house: {
+        name: 'MISREMEMBERED // FURNISHED HOUSE',
+        fogColor: 0x9e8c74,
+        fogDensity: 0.042,
+        lightColor: 0xffe8c2,
+        ambIntensity: 1.75,
+        hemiIntensity: 0.9,
+        dirIntensity: 1.15,
+        height: 3.0,
+        wallChance: 0.5,
+        furnished: true,
+        entityType: 'bacteria',
+        exitTargets: [
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' },
+          { target: 'mall', label: 'DOOR -> MALL' }
+        ]
+      },
+      mall: {
+        name: 'MISREMEMBERED // THE MALL',
+        fogColor: 0x9b9384,
+        fogDensity: 0.04,
+        lightColor: 0xfff6e0,
+        ambIntensity: 1.8,
+        hemiIntensity: 0.9,
+        dirIntensity: 1.2,
+        height: 3.6,
+        wallChance: 0.42,
+        furnished: true,
+        entityType: 'clark',
+        exitTargets: [
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' },
+          { target: 'library', label: 'DOOR -> LIBRARY' }
+        ]
+      },
+      library: {
+        name: 'MISREMEMBERED // THE LIBRARY',
+        fogColor: 0x755a40,
+        fogDensity: 0.044,
+        lightColor: 0xffe3bd,
+        ambIntensity: 1.75,
+        hemiIntensity: 0.85,
+        dirIntensity: 1.15,
+        height: 3.4,
+        wallChance: 0.46,
+        furnished: true,
+        entityType: 'smiler',
+        exitTargets: [
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' },
+          { target: 'house', label: 'DOOR -> FURNISHED HOUSE' }
         ]
       }
     };
@@ -662,9 +862,17 @@
     let renderer, scene, camera;
     let worldGroup = new THREE.Group();
     let nullZoneMesh = null;
+
     let bacteriaGroup = null;
     let bacteriaParts = {};
+    let clarkGroup = null;
+    let clarkParts = {};
+    let smilerGroup = null;
+    let smilerParts = {};
+    let activeEntityGroup = null;
+    let activeEntityType = 'bacteria';
 
+    let waterMesh = null;
     let activeChunks = new Map();
     let activeMaterials = null;
     let zoneSeed = 1337;
@@ -690,9 +898,10 @@
     let smoothFlowX = 0;
     let smoothFlowY = 0;
 
-    let bacteriaPos = new THREE.Vector3(20, 0, -20);
-    let bacteriaState = 'stalk';
+    let entityPos = new THREE.Vector3(20, 0, -20);
+    let entityState = 'stalk';
     let nearbyDoor = null;
+    let pitfallCooldown = 0;
     let lastTime = performance.now();
     let walkPhase = 0;
 
@@ -720,7 +929,7 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
 
       scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 65);
+      camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 70);
       camera.rotation.order = 'YXZ';
 
       scene.add(worldGroup);
@@ -739,6 +948,14 @@
       bacteriaGroup = buildBacteriaMesh();
       bacteriaGroup.visible = false;
       scene.add(bacteriaGroup);
+
+      clarkGroup = buildCaptainClarkMesh();
+      clarkGroup.visible = false;
+      scene.add(clarkGroup);
+
+      smilerGroup = buildSmilerMesh();
+      smilerGroup.visible = false;
+      scene.add(smilerGroup);
 
       window.addEventListener('resize', () => {
         if (!renderer || !camera) return;
@@ -897,6 +1114,341 @@
       bacteriaGroup.position.y = Math.abs(wave) * (isChasing ? 0.09 : 0.03);
     }
 
+    // PIRATE CLARK RIG (Misremembered pirate figure in low-poly flat-shaded style matching Bacteria quality)
+    function buildCaptainClarkMesh() {
+      const g = new THREE.Group();
+
+      const coatMat = new THREE.MeshStandardMaterial({
+        color: 0x5c241d,
+        roughness: 0.72,
+        metalness: 0.14,
+        flatShading: true
+      });
+      const shirtMat = new THREE.MeshStandardMaterial({
+        color: 0xd8cdb2,
+        roughness: 0.78,
+        flatShading: true
+      });
+      const trimMat = new THREE.MeshStandardMaterial({
+        color: 0xc99c3b,
+        roughness: 0.45,
+        metalness: 0.35,
+        flatShading: true
+      });
+      const limbMat = new THREE.MeshStandardMaterial({
+        color: 0x2b1d17,
+        roughness: 0.78,
+        flatShading: true
+      });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfff0a8 });
+
+      const hips = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), coatMat);
+      hips.position.set(0, 1.02, 0);
+      hips.scale.set(1.18, 0.82, 0.92);
+      g.add(hips);
+
+      // Sash & belt across waist
+      const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.24, 0.14, 6), trimMat);
+      sash.position.set(0, 1.08, 0);
+      g.add(sash);
+
+      const torso = new THREE.Group();
+      torso.position.set(0, 1.14, 0);
+      torso.rotation.set(0.26, 0.08, -0.07);
+      g.add(torso);
+      clarkParts.torso = torso;
+
+      // Pirate coat body + open shirt chest + wide turned collar
+      const coatBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.82, 6), coatMat);
+      coatBody.position.y = 0.39;
+      coatBody.scale.set(1.22, 1, 0.86);
+      torso.add(coatBody);
+
+      const shirtFront = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 0.08), shirtMat);
+      shirtFront.position.set(0, 0.42, 0.19);
+      torso.add(shirtFront);
+
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.29, 0.14, 6), coatMat);
+      collar.position.set(0, 0.78, 0.02);
+      collar.rotation.x = 0.22;
+      torso.add(collar);
+
+      // Split pirate coat tails behind hips
+      const tailLeft = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.46, 0.06), coatMat);
+      tailLeft.position.set(-0.12, -0.18, -0.17);
+      tailLeft.rotation.x = 0.22;
+      const tailRight = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.46, 0.06), coatMat);
+      tailRight.position.set(0.12, -0.18, -0.17);
+      tailRight.rotation.x = 0.22;
+      torso.add(tailLeft, tailRight);
+
+      const head = new THREE.Group();
+      head.position.set(0, 0.94, 0.06);
+      head.rotation.set(-0.08, -0.06, 0.11);
+      torso.add(head);
+      clarkParts.head = head;
+
+      const skull = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), limbMat);
+      skull.scale.set(0.92, 1.04, 0.98);
+      head.add(skull);
+
+      // Swept pirate tricorn hat with front emblem
+      const hatGroup = new THREE.Group();
+      hatGroup.position.set(0, 0.16, 0.02);
+      hatGroup.rotation.set(-0.18, 0.1, -0.12);
+
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.32, 0.04, 6), coatMat);
+      brim.scale.set(1.1, 1, 0.92);
+      const dome = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.2, 5), coatMat);
+      dome.position.set(0, 0.11, 0);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.015, 5, 6), trimMat);
+      band.rotation.x = Math.PI / 2;
+      band.position.set(0, 0.03, 0);
+      const emblem = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), trimMat);
+      emblem.position.set(0, 0.07, 0.16);
+
+      hatGroup.add(brim, dome, band, emblem);
+      head.add(hatGroup);
+
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 6), eyeMat);
+      eyeL.position.set(-0.065, 0.02, 0.145);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.065;
+      head.add(eyeL, eyeR);
+
+      function makeClarkArm(side) {
+        const arm = new THREE.Group();
+        const shoulder = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), trimMat);
+        arm.add(shoulder);
+
+        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.055, 0.56, 5), coatMat);
+        sleeve.position.set(side * 0.05, -0.26, 0.05);
+        arm.add(sleeve);
+
+        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.095, 0.14, 5), trimMat);
+        cuff.position.set(side * 0.06, -0.52, 0.07);
+        arm.add(cuff);
+
+        const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.03, 0.58, 5), limbMat);
+        fore.position.set(side * 0.08, -0.82, 0.18);
+        fore.rotation.x = 0.25;
+        arm.add(fore);
+
+        if (side > 0) {
+          const hookMount = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.08, 5), trimMat);
+          hookMount.position.set(0.08, -1.12, 0.26);
+          const hook = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 5, 8, Math.PI * 1.3), trimMat);
+          hook.position.set(0.08, -1.23, 0.34);
+          arm.add(hookMount, hook);
+        } else {
+          const fist = new THREE.Mesh(new THREE.DodecahedronGeometry(0.065, 0), limbMat);
+          fist.position.set(-0.08, -1.12, 0.26);
+          arm.add(fist);
+        }
+        return arm;
+      }
+
+      clarkParts.leftArm = makeClarkArm(-1);
+      clarkParts.leftArm.position.set(-0.31, 0.66, 0);
+      torso.add(clarkParts.leftArm);
+
+      clarkParts.rightArm = makeClarkArm(1);
+      clarkParts.rightArm.position.set(0.31, 0.66, 0);
+      torso.add(clarkParts.rightArm);
+
+      function makeClarkLeg(side) {
+        const leg = new THREE.Group();
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.065, 0.48, 5), limbMat);
+        thigh.position.set(0, -0.22, 0.03);
+        leg.add(thigh);
+
+        const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.065, 0.54, 5), coatMat);
+        boot.position.set(0, -0.72, 0.02);
+        leg.add(boot);
+
+        const bootCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.1, 5), trimMat);
+        bootCuff.position.set(0, -0.47, 0.03);
+        leg.add(bootCuff);
+
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.075, 0.26), limbMat);
+        foot.position.set(0, -0.99, 0.06);
+        leg.add(foot);
+        return leg;
+      }
+
+      clarkParts.leftLeg = makeClarkLeg(-1);
+      clarkParts.leftLeg.position.set(-0.16, 1.0, 0);
+      g.add(clarkParts.leftLeg);
+
+      clarkParts.rightLeg = makeClarkLeg(1);
+      clarkParts.rightLeg.position.set(0.16, 1.0, 0);
+      g.add(clarkParts.rightLeg);
+
+      return g;
+    }
+
+    function animateCaptainClark(timeSec, isChasing) {
+      if (!clarkGroup.visible) return;
+      const rate = isChasing ? 10.5 : 3.8;
+      const stride = isChasing ? 0.52 : 0.24;
+      const wave = Math.sin(timeSec * rate);
+
+      clarkParts.leftLeg.rotation.x = wave * stride;
+      clarkParts.rightLeg.rotation.x = -wave * stride;
+      clarkParts.leftArm.rotation.x = -wave * stride * 0.85;
+      clarkParts.rightArm.rotation.x = wave * stride * 0.75 - (isChasing ? 0.5 : 0.15);
+      clarkParts.torso.rotation.x = (isChasing ? 0.44 : 0.26) + Math.abs(wave) * 0.05;
+      clarkParts.torso.rotation.z = -0.07 + Math.sin(timeSec * rate * 0.5) * 0.05;
+      clarkParts.head.rotation.y = Math.sin(timeSec * 2.1) * 0.22;
+      clarkParts.head.rotation.z = 0.11 + Math.cos(timeSec * 1.7) * 0.06;
+      clarkGroup.position.y = Math.abs(wave) * (isChasing ? 0.09 : 0.03);
+    }
+
+    // SMILER RIG
+    function buildSmilerMesh() {
+      const g = new THREE.Group();
+
+      const voidMat = new THREE.MeshStandardMaterial({
+        color: 0x121014,
+        roughness: 0.88,
+        metalness: 0.08,
+        flatShading: true
+      });
+      const ribMat = new THREE.MeshStandardMaterial({
+        color: 0x26212c,
+        roughness: 0.75,
+        flatShading: true
+      });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xfff7cc });
+
+      const pelvis = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2, 0), voidMat);
+      pelvis.position.set(0, 1.05, 0);
+      pelvis.scale.set(0.95, 1.1, 0.95);
+      g.add(pelvis);
+
+      const torso = new THREE.Group();
+      torso.position.set(0, 1.18, 0);
+      torso.rotation.x = 0.16;
+      g.add(torso);
+      smilerParts.torso = torso;
+
+      const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.12, 0.92, 6), voidMat);
+      spine.position.y = 0.45;
+      spine.scale.set(1.05, 1, 0.78);
+      torso.add(spine);
+
+      for (let i = 0; i < 3; i++) {
+        const shard = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.24, 4), ribMat);
+        shard.position.set(0, 0.2 + i * 0.22, -0.14);
+        shard.rotation.x = -1.2;
+        torso.add(shard);
+      }
+
+      const head = new THREE.Group();
+      head.position.set(0, 1.08, 0.05);
+      torso.add(head);
+      smilerParts.head = head;
+
+      const faceCore = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), voidMat);
+      faceCore.scale.set(1.05, 1.1, 0.85);
+      head.add(faceCore);
+
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), glowMat);
+      eyeL.position.set(-0.075, 0.05, 0.15);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.075;
+      head.add(eyeL, eyeR);
+
+      for (let t = -3; t <= 3; t++) {
+        const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.032, 0.015), glowMat);
+        const curveY = -0.05 + Math.abs(t) * 0.009;
+        tooth.position.set(t * 0.032, curveY, 0.155);
+        tooth.rotation.z = -t * 0.12;
+        head.add(tooth);
+      }
+
+      function makeSmilerArm(side) {
+        const arm = new THREE.Group();
+        const joint = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), ribMat);
+        arm.add(joint);
+        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.032, 0.72, 5), voidMat);
+        upper.position.set(side * 0.05, -0.35, 0.05);
+        arm.add(upper);
+        const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.018, 0.78, 5), ribMat);
+        lower.position.set(side * 0.08, -0.98, 0.18);
+        lower.rotation.x = 0.25;
+        arm.add(lower);
+        return arm;
+      }
+
+      smilerParts.leftArm = makeSmilerArm(-1);
+      smilerParts.leftArm.position.set(-0.24, 0.72, 0);
+      torso.add(smilerParts.leftArm);
+
+      smilerParts.rightArm = makeSmilerArm(1);
+      smilerParts.rightArm.position.set(0.24, 0.72, 0);
+      torso.add(smilerParts.rightArm);
+
+      function makeSmilerLeg(side) {
+        const leg = new THREE.Group();
+        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.048, 0.55, 5), voidMat);
+        upper.position.set(0, -0.26, 0.03);
+        leg.add(upper);
+        const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.025, 0.56, 5), ribMat);
+        lower.position.set(0, -0.76, 0.02);
+        leg.add(lower);
+        return leg;
+      }
+
+      smilerParts.leftLeg = makeSmilerLeg(-1);
+      smilerParts.leftLeg.position.set(-0.14, 1.02, 0);
+      g.add(smilerParts.leftLeg);
+
+      smilerParts.rightLeg = makeSmilerLeg(1);
+      smilerParts.rightLeg.position.set(0.14, 1.02, 0);
+      g.add(smilerParts.rightLeg);
+
+      return g;
+    }
+
+    function animateSmiler(timeSec, isChasing) {
+      if (!smilerGroup.visible) return;
+      const rate = isChasing ? 12.5 : 3.6;
+      const stride = isChasing ? 0.55 : 0.2;
+      const wave = Math.sin(timeSec * rate);
+
+      smilerParts.leftLeg.rotation.x = wave * stride;
+      smilerParts.rightLeg.rotation.x = -wave * stride;
+      smilerParts.leftArm.rotation.x = -wave * stride * 0.9 - (isChasing ? 0.35 : 0);
+      smilerParts.rightArm.rotation.x = wave * stride * 0.9 - (isChasing ? 0.35 : 0);
+      smilerParts.torso.rotation.x = (isChasing ? 0.36 : 0.16) + Math.abs(wave) * 0.05;
+      smilerParts.head.rotation.z = Math.sin(timeSec * 3.1) * 0.18;
+      smilerGroup.position.y = Math.abs(wave) * (isChasing ? 0.1 : 0.03);
+    }
+
+    function selectZoneEntity(type) {
+      activeEntityType = type || 'bacteria';
+      bacteriaGroup.visible = false;
+      clarkGroup.visible = false;
+      smilerGroup.visible = false;
+
+      if (activeEntityType === 'clark') {
+        activeEntityGroup = clarkGroup;
+      } else if (activeEntityType === 'smiler') {
+        activeEntityGroup = smilerGroup;
+      } else {
+        activeEntityType = 'bacteria';
+        activeEntityGroup = bacteriaGroup;
+      }
+      activeEntityGroup.visible = true;
+    }
+
+    function animateActiveEntity(timeSec, isChasing) {
+      if (activeEntityType === 'clark') animateCaptainClark(timeSec, isChasing);
+      else if (activeEntityType === 'smiler') animateSmiler(timeSec, isChasing);
+      else animateBacteria(timeSec, isChasing);
+    }
+
     function disposeChunk(chunkObj) {
       chunkObj.group.traverse((child) => {
         if (child.geometry) child.geometry.dispose();
@@ -914,6 +1466,7 @@
         disposeChunk(chunkObj);
       }
       activeChunks.clear();
+      waterMesh = null;
 
       if (activeMaterials) {
         for (const m of Object.values(activeMaterials)) {
@@ -923,6 +1476,228 @@
           m.dispose();
         }
         activeMaterials = null;
+      }
+    }
+
+    function addDoorToChunk(grp, doors, pick, dx, dz) {
+      const doorTex = getTargetWallTexture(pick.target);
+      const doorMat = new THREE.MeshStandardMaterial({
+        map: doorTex,
+        emissiveMap: doorTex,
+        emissive: new THREE.Color(0xffffff),
+        emissiveIntensity: 0.35,
+        roughness: 0.65
+      });
+
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(1.56, 2.48, 0.12), activeMaterials.frame);
+      trim.position.set(dx, 1.24, dz - 0.02);
+
+      const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.35, 0.18), doorMat);
+      doorMesh.position.set(dx, 1.175, dz);
+      doorMesh.userData.ownsMaterial = true;
+
+      grp.add(trim, doorMesh);
+      doors.push({
+        x: grp.position.x + dx,
+        z: grp.position.z + dz,
+        target: pick.target,
+        label: pick.label
+      });
+    }
+
+    function addFurnishedProps(grp, walls, cx, cz, zKey) {
+      const propMatA = new THREE.MeshStandardMaterial({
+        color: zKey === 'library' ? 0x613e23 : zKey === 'mall' ? 0x4b6584 : 0x7c5333,
+        roughness: 0.72,
+        flatShading: true
+      });
+      const propMatB = new THREE.MeshStandardMaterial({
+        color: zKey === 'library' ? 0xc2a878 : zKey === 'mall' ? 0xd9c7a3 : 0x9e744e,
+        roughness: 0.68,
+        flatShading: true
+      });
+
+      const px = (hash2D(cx, cz, 21) - 0.5) * 7;
+      const pz = (hash2D(cx, cz, 22) - 0.5) * 7;
+      const propGroup = new THREE.Group();
+      propGroup.position.set(px, 0, pz);
+      propGroup.userData.ownsMaterial = true;
+
+      if (zKey === 'house') {
+        const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.45, 0.9), propMatA);
+        sofaBase.position.y = 0.225;
+        sofaBase.userData.ownsMaterial = true;
+        const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.55, 0.25), propMatB);
+        sofaBack.position.set(0, 0.65, -0.32);
+        sofaBack.userData.ownsMaterial = true;
+        propGroup.add(sofaBase, sofaBack);
+      } else if (zKey === 'mall') {
+        const counter = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.0, 0.95), propMatA);
+        counter.position.y = 0.5;
+        counter.userData.ownsMaterial = true;
+        const sign = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.35, 0.2), propMatB);
+        sign.position.y = 1.65;
+        sign.userData.ownsMaterial = true;
+        propGroup.add(counter, sign);
+      } else {
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.1, 0.55), propMatA);
+        shelf.position.y = 1.05;
+        shelf.userData.ownsMaterial = true;
+        const books = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.32, 0.45), propMatB);
+        books.position.y = 1.1;
+        books.userData.ownsMaterial = true;
+        propGroup.add(shelf, books);
+      }
+
+      grp.add(propGroup);
+      walls.push({
+        minX: grp.position.x + px - 1.1,
+        maxX: grp.position.x + px + 1.1,
+        minZ: grp.position.z + pz - 0.65,
+        maxZ: grp.position.z + pz + 0.65
+      });
+    }
+
+    function buildPitfallsChunk(cx, cz, grp, walls, holes) {
+      const z = ZONES.pitfalls;
+      const h = z.height;
+      const baseX = cx * CHUNK_SIZE;
+      const baseZ = cz * CHUNK_SIZE;
+
+      const ceil = new THREE.Mesh(
+        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
+        activeMaterials.ceil
+      );
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.y = h;
+      grp.add(ceil);
+
+      const holeSize = 2.2;
+      const halfHole = holeSize / 2;
+      const gridOffsets = [-4.2, 0, 4.2];
+      const outerPool = ['poolrooms', 'hotel', 'basement', 'level94'];
+
+      const floorTile = new THREE.Mesh(
+        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
+        activeMaterials.floor
+      );
+      floorTile.rotation.x = -Math.PI / 2;
+      grp.add(floorTile);
+
+      const holeMat = new THREE.MeshBasicMaterial({ color: 0x0b0a08 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0x3a3224, roughness: 0.75 });
+
+      for (const gx of gridOffsets) {
+        for (const gz of gridOffsets) {
+          const isCenter = Math.abs(gx) < 0.1 && Math.abs(gz) < 0.1;
+          const target = isCenter
+            ? 'redcity'
+            : outerPool[Math.floor(hash2D(cx + gx, cz + gz, 19) * outerPool.length)];
+
+          const holeVoid = new THREE.Mesh(
+            new THREE.PlaneGeometry(holeSize, holeSize),
+            holeMat
+          );
+          holeVoid.rotation.x = -Math.PI / 2;
+          holeVoid.position.set(gx, 0.015, gz);
+          holeVoid.userData.ownsMaterial = true;
+
+          const rim = new THREE.Mesh(
+            new THREE.BoxGeometry(holeSize + 0.24, 0.08, holeSize + 0.24),
+            rimMat
+          );
+          rim.position.set(gx, 0.0, gz);
+          rim.userData.ownsMaterial = true;
+
+          grp.add(rim, holeVoid);
+          holes.push({
+            x: baseX + gx,
+            z: baseZ + gz,
+            halfSize: halfHole,
+            target
+          });
+        }
+      }
+
+      if (cx === 0 && cz === 0) {
+        addDoorToChunk(grp, [], { target: 'complex', label: 'DOOR -> THE COMPLEX' }, 0, -6.5);
+        const doorTex = getTargetWallTexture('complex');
+        const doorMat = new THREE.MeshStandardMaterial({
+          map: doorTex,
+          emissiveMap: doorTex,
+          emissive: new THREE.Color(0xffffff),
+          emissiveIntensity: 0.35,
+          roughness: 0.65
+        });
+        const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.35, 0.18), doorMat);
+        doorMesh.position.set(0, 1.175, -6.5);
+        doorMesh.userData.ownsMaterial = true;
+        grp.add(doorMesh);
+      }
+    }
+
+    function buildBasementFF1Chunk(cx, cz, grp, walls, doors) {
+      const z = ZONES.basement;
+      const h = z.height;
+      const baseX = cx * CHUNK_SIZE;
+      const baseZ = cz * CHUNK_SIZE;
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
+        activeMaterials.floor
+      );
+      floor.rotation.x = -Math.PI / 2;
+      grp.add(floor);
+
+      const ceil = new THREE.Mesh(
+        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
+        activeMaterials.ceil
+      );
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.y = h;
+      grp.add(ceil);
+
+      const stepMat = new THREE.MeshStandardMaterial({ color: 0x5c554b, roughness: 0.8 });
+      for (let s = 0; s < 5; s++) {
+        const step = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.22, 0.45), stepMat);
+        step.position.set(-2.5, 0.11 + s * 0.22, 3.5 - s * 0.42);
+        step.userData.ownsMaterial = true;
+        grp.add(step);
+      }
+
+      const windowGlassMat = new THREE.MeshStandardMaterial({
+        color: 0xdbe8f5,
+        emissive: new THREE.Color(0x9fb8d1),
+        emissiveIntensity: 0.45,
+        roughness: 0.2
+      });
+      const courtyardWallMat = new THREE.MeshStandardMaterial({
+        color: 0xb8af9f,
+        roughness: 0.78
+      });
+      const paneMat = new THREE.MeshBasicMaterial({ color: 0xfff4d6 });
+
+      const hallWindow = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.3, 0.14), windowGlassMat);
+      hallWindow.position.set(2.5, 1.65, -7.8);
+      hallWindow.userData.ownsMaterial = true;
+      grp.add(hallWindow);
+
+      const courtyardWall = new THREE.Mesh(new THREE.BoxGeometry(14, h * 1.4, 0.3), courtyardWallMat);
+      courtyardWall.position.set(2.5, h * 0.65, -13.5);
+      courtyardWall.userData.ownsMaterial = true;
+      grp.add(courtyardWall);
+
+      for (let wx = -2; wx <= 7; wx += 2.2) {
+        for (let wy = 1.0; wy <= 2.6; wy += 1.2) {
+          const cw = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.75), paneMat);
+          cw.position.set(wx, wy, -13.32);
+          cw.userData.ownsMaterial = true;
+          grp.add(cw);
+        }
+      }
+
+      if (cx === 0 && cz === 0) {
+        addDoorToChunk(grp, doors, { target: 'complex', label: 'DOOR -> RETURN TO COMPLEX' }, 0, -7.2);
       }
     }
 
@@ -936,6 +1711,21 @@
 
       const walls = [];
       const doors = [];
+      const holes = [];
+
+      if (z.isPitfallsRoom) {
+        buildPitfallsChunk(cx, cz, grp, walls, holes);
+        worldGroup.add(grp);
+        activeChunks.set(`${cx},${cz}`, { group: grp, walls, doors, holes });
+        return;
+      }
+
+      if (z.isBasementFF1) {
+        buildBasementFF1Chunk(cx, cz, grp, walls, doors);
+        worldGroup.add(grp);
+        activeChunks.set(`${cx},${cz}`, { group: grp, walls, doors, holes });
+        return;
+      }
 
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
@@ -965,65 +1755,98 @@
       }
 
       const isOriginChunk = cx === 0 && cz === 0;
-      const r1 = hash2D(cx, cz, 1);
+      const layoutRoll = hash2D(cx, cz, 1);
       const r2 = hash2D(cx, cz, 2);
       const r3 = hash2D(cx, cz, 3);
 
-      if (!isOriginChunk && r1 < z.wallChance) {
-        const segLen = 5.5 + r2 * 4.5;
-        const horizontal = r3 > 0.5;
-        const offset = (hash2D(cx, cz, 4) - 0.5) * 4.5;
+      if (!isOriginChunk && layoutRoll < z.wallChance) {
+        if (r2 > 0.62) {
+          const roomHalf = 3.2;
+          const wallThickness = 0.34;
+          const backWall = new THREE.Mesh(
+            new THREE.BoxGeometry(roomHalf * 2, h, wallThickness),
+            activeMaterials.wall
+          );
+          backWall.position.set(0, h / 2, -roomHalf);
 
-        const wallMesh = new THREE.Mesh(
-          new THREE.BoxGeometry(horizontal ? segLen : 0.36, h, horizontal ? 0.36 : segLen),
-          activeMaterials.wall
-        );
-        wallMesh.position.set(horizontal ? offset : 0, h / 2, horizontal ? 0 : offset);
-        grp.add(wallMesh);
+          const leftWall = new THREE.Mesh(
+            new THREE.BoxGeometry(wallThickness, h, roomHalf * 2),
+            activeMaterials.wall
+          );
+          leftWall.position.set(-roomHalf, h / 2, 0);
 
-        const wx = baseX + (horizontal ? offset : 0);
-        const wz = baseZ + (horizontal ? 0 : offset);
-        walls.push({
-          minX: wx - (horizontal ? segLen / 2 : 0.18),
-          maxX: wx + (horizontal ? segLen / 2 : 0.18),
-          minZ: wz - (horizontal ? 0.18 : segLen / 2),
-          maxZ: wz + (horizontal ? 0.18 : segLen / 2)
-        });
+          const rightWall = new THREE.Mesh(
+            new THREE.BoxGeometry(wallThickness, h, roomHalf * 1.35),
+            activeMaterials.wall
+          );
+          rightWall.position.set(roomHalf, h / 2, -roomHalf * 0.32);
+
+          grp.add(backWall, leftWall, rightWall);
+          walls.push(
+            { minX: baseX - roomHalf, maxX: baseX + roomHalf, minZ: baseZ - roomHalf - 0.17, maxZ: baseZ - roomHalf + 0.17 },
+            { minX: baseX - roomHalf - 0.17, maxX: baseX - roomHalf + 0.17, minZ: baseZ - roomHalf, maxZ: baseZ + roomHalf },
+            { minX: baseX + roomHalf - 0.17, maxX: baseX + roomHalf + 0.17, minZ: baseZ - roomHalf, maxZ: baseZ + roomHalf * 0.35 }
+          );
+        } else {
+          const segLen = 5.5 + r2 * 4.5;
+          const horizontal = r3 > 0.5;
+          const offset = (hash2D(cx, cz, 4) - 0.5) * 4.5;
+
+          const wallMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(horizontal ? segLen : 0.36, h, horizontal ? 0.36 : segLen),
+            activeMaterials.wall
+          );
+          wallMesh.position.set(horizontal ? offset : 0, h / 2, horizontal ? 0 : offset);
+          grp.add(wallMesh);
+
+          const wx = baseX + (horizontal ? offset : 0);
+          const wz = baseZ + (horizontal ? 0 : offset);
+          walls.push({
+            minX: wx - (horizontal ? segLen / 2 : 0.18),
+            maxX: wx + (horizontal ? segLen / 2 : 0.18),
+            minZ: wz - (horizontal ? 0.18 : segLen / 2),
+            maxZ: wz + (horizontal ? 0.18 : segLen / 2)
+          });
+        }
       }
 
-      if (!isOriginChunk && hash2D(cx, cz, 7) > 0.83) {
+      if (z.furnished && !isOriginChunk && hash2D(cx, cz, 20) > 0.35) {
+        addFurnishedProps(grp, walls, cx, cz, currentZoneKey);
+      }
+
+      if (!isOriginChunk && hash2D(cx, cz, 7) > 0.82) {
         const targets = z.exitTargets;
         const pick = targets[Math.floor(hash2D(cx, cz, 8) * targets.length)];
-        const doorTex = getTargetWallTexture(pick.target);
-        const doorMat = new THREE.MeshStandardMaterial({
-          map: doorTex,
-          emissiveMap: doorTex,
-          emissive: new THREE.Color(0xffffff),
-          emissiveIntensity: 0.3,
-          roughness: 0.65
-        });
-
         const dx = (hash2D(cx, cz, 9) - 0.5) * 6;
         const dz = (hash2D(cx, cz, 10) - 0.5) * 6;
-
-        const trim = new THREE.Mesh(new THREE.BoxGeometry(1.56, 2.48, 0.12), activeMaterials.frame);
-        trim.position.set(dx, 1.24, dz - 0.02);
-
-        const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.35, 0.18), doorMat);
-        doorMesh.position.set(dx, 1.175, dz);
-        doorMesh.userData.ownsMaterial = true;
-
-        grp.add(trim, doorMesh);
-        doors.push({
-          x: baseX + dx,
-          z: baseZ + dz,
-          target: pick.target,
-          label: pick.label
-        });
+        addDoorToChunk(grp, doors, pick, dx, dz);
       }
 
       worldGroup.add(grp);
-      activeChunks.set(`${cx},${cz}`, { group: grp, walls, doors });
+      activeChunks.set(`${cx},${cz}`, { group: grp, walls, doors, holes });
+    }
+
+    function updateFloodedWater() {
+      const z = ZONES[currentZoneKey];
+      if (!z.hasWater) return;
+      if (!waterMesh) {
+        const waterGeo = new THREE.PlaneGeometry(CHUNK_SIZE * (CHUNK_RADIUS * 2 + 3), CHUNK_SIZE * (CHUNK_RADIUS * 2 + 3), 24, 24);
+        const waterMat = new THREE.MeshStandardMaterial({
+          color: 0x58d5e3,
+          transparent: true,
+          opacity: 0.52,
+          roughness: 0.15,
+          metalness: 0.25,
+          flatShading: true
+        });
+        waterMesh = new THREE.Mesh(waterGeo, waterMat);
+        waterMesh.rotation.x = -Math.PI / 2;
+        waterMesh.position.y = 0.52;
+        waterMesh.userData.ownsMaterial = true;
+        worldGroup.add(waterMesh);
+      }
+      waterMesh.position.x = playerPos.x;
+      waterMesh.position.z = playerPos.z;
     }
 
     function updateStreamingChunks() {
@@ -1050,13 +1873,15 @@
           activeChunks.delete(id);
         }
       }
+
+      updateFloodedWater();
     }
 
-    function spawnBacteriaFarFromPlayer() {
+    function spawnEntityFarFromPlayer() {
       const minSpawnDist = 20;
       const angle = yaw + Math.PI + (Math.random() - 0.5) * 1.4;
       const dist = minSpawnDist + Math.random() * 8;
-      bacteriaPos.set(
+      entityPos.set(
         playerPos.x - Math.sin(angle) * dist,
         0,
         playerPos.z - Math.cos(angle) * dist
@@ -1071,8 +1896,8 @@
 
       mode = 'in_zone';
       nullZoneMesh.visible = false;
-      bacteriaGroup.visible = true;
       worldGroup.visible = true;
+      selectZoneEntity(z.entityType);
 
       clearAllChunks();
       zoneSeed = Math.floor(Math.random() * 100000);
@@ -1089,19 +1914,19 @@
       const lightGrp = new THREE.Group();
       lightGrp.add(amb, hemi, dir);
       worldGroup.add(lightGrp);
-      activeChunks.set('lights', { group: lightGrp, walls: [], doors: [] });
+      activeChunks.set('lights', { group: lightGrp, walls: [], doors: [], holes: [] });
 
       activeMaterials = {
-        wall: new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.78 }),
-        floor: new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.82 }),
+        wall: new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.75 }),
+        floor: new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.78 }),
         ceil: new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.72 }),
-        frame: new THREE.MeshStandardMaterial({ color: 0x2e271e, roughness: 0.7 }),
+        frame: new THREE.MeshStandardMaterial({ color: 0x3a3024, roughness: 0.68 }),
         light: lightTex
           ? new THREE.MeshStandardMaterial({
               map: lightTex,
               emissiveMap: lightTex,
               emissive: new THREE.Color(z.lightColor),
-              emissiveIntensity: 1.55,
+              emissiveIntensity: 1.65,
               roughness: 0.25
             })
           : null
@@ -1109,9 +1934,10 @@
 
       playerPos.set(0, 1.65, 0);
       walkPhase = 0;
+      pitfallCooldown = 0.8;
       updateStreamingChunks();
-      spawnBacteriaFarFromPlayer();
-      bacteriaState = 'stalk';
+      spawnEntityFarFromPlayer();
+      entityState = 'stalk';
       zoneLabel.textContent = z.name;
       playZoneAudio(key);
     }
@@ -1121,7 +1947,9 @@
       stopAllAudio();
       clearAllChunks();
       worldGroup.visible = false;
-      bacteriaGroup.visible = false;
+      if (bacteriaGroup) bacteriaGroup.visible = false;
+      if (clarkGroup) clarkGroup.visible = false;
+      if (smilerGroup) smilerGroup.visible = false;
 
       renderer.setClearColor(0x000000, 0);
       scene.background = null;
@@ -1264,6 +2092,28 @@
       return false;
     }
 
+    function checkPitfallDrop() {
+      if (pitfallCooldown > 0) return false;
+      for (const [, chunkObj] of activeChunks) {
+        if (!chunkObj.holes) continue;
+        for (const hole of chunkObj.holes) {
+          const r = hole.halfSize * 0.75;
+          if (
+            Math.abs(playerPos.x - hole.x) < r &&
+            Math.abs(playerPos.z - hole.z) < r
+          ) {
+            staticFlash.style.opacity = '0.75';
+            setTimeout(() => {
+              staticFlash.style.opacity = '0';
+            }, 320);
+            loadZone(hole.target);
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
     function movePlayer(forwardAmt, strafeAmt) {
       const sinY = Math.sin(yaw);
       const cosY = Math.cos(yaw);
@@ -1294,6 +2144,7 @@
         if (!collidesWall(nextX, playerPos.z)) playerPos.x = nextX;
         if (!collidesWall(playerPos.x, nextZ)) playerPos.z = nextZ;
         updateStreamingChunks();
+        checkPitfallDrop();
       }
     }
 
@@ -1404,6 +2255,9 @@
 
     function updateSimulation(dt, now) {
       updateOpticalFlow();
+      if (pitfallCooldown > 0) {
+        pitfallCooldown = Math.max(0, pitfallCooldown - dt);
+      }
 
       let fwd = 0;
       let strafe = 0;
@@ -1437,8 +2291,14 @@
       }
 
       if (mode === 'in_zone') {
+        if (waterMesh) {
+          waterMesh.position.x = playerPos.x;
+          waterMesh.position.z = playerPos.z;
+          waterMesh.position.y = 0.52 + Math.sin(now * 0.0022) * 0.025;
+        }
+
         const moveMag = Math.min(1, Math.hypot(fwd, strafe) / Math.max(0.0001, moveSpeed));
-        const isChasing = bacteriaState === 'chase';
+        const isChasing = entityState === 'chase';
         if (moveMag > 0.05) {
           walkPhase += dt * (isChasing ? 13.5 : 8.2) * moveMag;
         } else {
@@ -1472,40 +2332,46 @@
         if (nearbyDoor) {
           promptBanner.style.display = 'block';
           promptBanner.textContent = `TAP "USE DOOR" FOR ${nearbyDoor.label}`;
+        } else if (ZONES[currentZoneKey].isPitfallsRoom) {
+          promptBanner.style.display = 'block';
+          promptBanner.textContent = 'STEP INTO FLOOR HOLES TO DROP INTO ZONES';
         } else {
           promptBanner.style.display = 'none';
         }
 
-        const toPlayerX = playerPos.x - bacteriaPos.x;
-        const toPlayerZ = playerPos.z - bacteriaPos.z;
+        const toPlayerX = playerPos.x - entityPos.x;
+        const toPlayerZ = playerPos.z - entityPos.z;
         const distToPlayer = Math.hypot(toPlayerX, toPlayerZ);
 
         if (distToPlayer > 36) {
-          spawnBacteriaFarFromPlayer();
+          spawnEntityFarFromPlayer();
         }
 
+        const tag = activeEntityType === 'clark' ? 'CLARK' : activeEntityType === 'smiler' ? 'SMILER' : 'ENTITY';
         if (distToPlayer < 9.5) {
-          bacteriaState = 'chase';
-          threatLabel.textContent = 'ENTITY: CHASING';
+          entityState = 'chase';
+          threatLabel.textContent = `${tag}: CHASING`;
           setHowlAudio(true);
         } else {
-          bacteriaState = 'stalk';
-          threatLabel.textContent = 'ENTITY: STALKING';
+          entityState = 'stalk';
+          threatLabel.textContent = `${tag}: STALKING`;
           setHowlAudio(false);
         }
 
-        const speed = bacteriaState === 'chase' ? 2.4 * dt : 0.9 * dt;
+        const speed = entityState === 'chase' ? 2.4 * dt : 0.9 * dt;
         if (distToPlayer > 0.1) {
           const stepX = (toPlayerX / distToPlayer) * speed;
           const stepZ = (toPlayerZ / distToPlayer) * speed;
-          if (!collidesWall(bacteriaPos.x + stepX, bacteriaPos.z)) bacteriaPos.x += stepX;
-          if (!collidesWall(bacteriaPos.x, bacteriaPos.z + stepZ)) bacteriaPos.z += stepZ;
+          if (!collidesWall(entityPos.x + stepX, entityPos.z)) entityPos.x += stepX;
+          if (!collidesWall(entityPos.x, entityPos.z + stepZ)) entityPos.z += stepZ;
         }
 
-        bacteriaGroup.position.x = bacteriaPos.x;
-        bacteriaGroup.position.z = bacteriaPos.z;
-        bacteriaGroup.lookAt(playerPos.x, 0, playerPos.z);
-        animateBacteria(now / 1000, bacteriaState === 'chase');
+        if (activeEntityGroup) {
+          activeEntityGroup.position.x = entityPos.x;
+          activeEntityGroup.position.z = entityPos.z;
+          activeEntityGroup.lookAt(playerPos.x, 0, playerPos.z);
+          animateActiveEntity(now / 1000, entityState === 'chase');
+        }
 
         if (distToPlayer < 1.05) {
           triggerKillAndRespawn();
@@ -1570,6 +2436,7 @@
         playerPos.x -= Math.sin(yaw) * 1.4;
         playerPos.z -= Math.cos(yaw) * 1.4;
         updateStreamingChunks();
+        checkPitfallDrop();
       }
     });
 
