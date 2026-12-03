@@ -499,6 +499,23 @@
       return tex;
     }
 
+    function createComplexWallFallback(repeatX = 4, repeatY = 1) {
+      return makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#d4c16a';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#a8933d';
+        ctx.lineWidth = 3;
+        for (let x = 0; x < w; x += 32) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#c4af57';
+        ctx.fillRect(0, h - 14, w, 14);
+      }, repeatX, repeatY);
+    }
+
     function createLevel94WallTexture(repeatX = 1, repeatY = 1) {
       return makeProceduralTexture((ctx, w, h) => {
         ctx.fillStyle = '#78ab5e';
@@ -531,9 +548,9 @@
 
     function createRedCityProceduralTextures() {
       const wallTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#9e332b';
+        ctx.fillStyle = '#b63d34';
         ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = '#c84b3c';
+        ctx.strokeStyle = '#dc5b4c';
         ctx.lineWidth = 3;
         for (let y = 0; y < h; y += 32) {
           ctx.beginPath();
@@ -544,16 +561,16 @@
       }, 4, 2);
 
       const floorTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#752520';
+        ctx.fillStyle = '#8b2f28';
         ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#9c362e';
+        ctx.fillStyle = '#b44339';
         for (let i = 0; i < 600; i++) {
           ctx.fillRect((i * 53) % w, (i * 97) % h, 5, 3);
         }
       }, 8, 8);
 
       const ceilTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#591c1a';
+        ctx.fillStyle = '#6d2522';
         ctx.fillRect(0, 0, w, h);
       }, 4, 4);
 
@@ -562,13 +579,13 @@
 
     function createHouseProceduralTextures() {
       const wallTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#c9b496';
+        ctx.fillStyle = '#d6c3a5';
         ctx.fillRect(0, 0, w, h);
         ctx.fillStyle = '#b59d7c';
         ctx.fillRect(0, h * 0.52, w, 6);
       }, 3, 1);
       const floorTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#8f6239';
+        ctx.fillStyle = '#9e6f44';
         ctx.fillRect(0, 0, w, h);
         ctx.fillStyle = '#734b28';
         for (let y = 0; y < h; y += 16) {
@@ -576,7 +593,7 @@
         }
       }, 6, 6);
       const ceilTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#dfd5c3';
+        ctx.fillStyle = '#eae2d3';
         ctx.fillRect(0, 0, w, h);
       }, 4, 4);
       return { wallTex, floorTex, ceilTex, lightTex: null };
@@ -584,7 +601,7 @@
 
     function createMallProceduralTextures() {
       const wallTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#cbb99e';
+        ctx.fillStyle = '#d8c7ad';
         ctx.fillRect(0, 0, w, h);
         ctx.strokeStyle = '#9b866a';
         ctx.lineWidth = 4;
@@ -594,13 +611,13 @@
         const s = 32;
         for (let gx = 0; gx < w / s; gx++) {
           for (let gy = 0; gy < h / s; gy++) {
-            ctx.fillStyle = (gx + gy) % 2 === 0 ? '#d8cfc0' : '#b8ad9c';
+            ctx.fillStyle = (gx + gy) % 2 === 0 ? '#e3dbd0' : '#c4b9a8';
             ctx.fillRect(gx * s, gy * s, s, s);
           }
         }
       }, 6, 6);
       const ceilTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#b8b2a6';
+        ctx.fillStyle = '#c8c2b6';
         ctx.fillRect(0, 0, w, h);
       }, 6, 6);
       return { wallTex, floorTex, ceilTex, lightTex: loadFileTexture('Light.png', 1, 1) };
@@ -608,19 +625,19 @@
 
     function createLibraryProceduralTextures() {
       const wallTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#7d5636';
+        ctx.fillStyle = '#916744';
         ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#5a3c23';
+        ctx.fillStyle = '#69472b';
         for (let y = 24; y < h; y += 48) {
           ctx.fillRect(0, y, w, 8);
         }
       }, 3, 1);
       const floorTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#6d4a2d';
+        ctx.fillStyle = '#7e5737';
         ctx.fillRect(0, 0, w, h);
       }, 6, 6);
       const ceilTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#8b6a4b';
+        ctx.fillStyle = '#9d7c5c';
         ctx.fillRect(0, 0, w, h);
       }, 4, 4);
       return { wallTex, floorTex, ceilTex, lightTex: null };
@@ -628,14 +645,19 @@
 
     function getTargetWallTexture(targetKey) {
       if (targetKey === 'level94') return createLevel94WallTexture(1, 1);
-      if (targetKey === 'complex' || targetKey === 'pitfalls') return loadFileTexture('ComplexWall.png', 1, 1);
+      if (targetKey === 'complex' || targetKey === 'pitfalls') {
+        return loadFileTexture('ComplexWall.png', 1, 1, (ctx, w, h) => {
+          const fb = createComplexWallFallback(1, 1);
+          ctx.drawImage(fb.image, 0, 0, w, h);
+        });
+      }
       if (targetKey === 'poolrooms') return loadFileTexture('PoolTile.jpg', 1, 1);
       if (targetKey === 'hotel') return loadFileTexture('HotelWall.png', 1, 1);
       if (targetKey === 'redcity') return createRedCityProceduralTextures().wallTex;
       if (targetKey === 'house') return createHouseProceduralTextures().wallTex;
       if (targetKey === 'mall') return createMallProceduralTextures().wallTex;
       if (targetKey === 'library') return createLibraryProceduralTextures().wallTex;
-      return loadFileTexture('ComplexWall.png', 1, 1);
+      return createComplexWallFallback(1, 1);
     }
 
     function createZoneTextures(key) {
@@ -647,7 +669,10 @@
 
       if (key === 'complex' || key === 'pitfalls') {
         return {
-          wallTex: loadFileTexture('ComplexWall.png', 4, 1),
+          wallTex: loadFileTexture('ComplexWall.png', 4, 1, (ctx, w, h) => {
+            const fb = createComplexWallFallback(1, 1);
+            ctx.drawImage(fb.image, 0, 0, w, h);
+          }),
           floorTex: loadFileTexture('ComplexFloor.png', 6, 6),
           ceilTex: loadFileTexture('ComplexTile.png', 6, 6),
           lightTex: loadFileTexture('Light.png', 1, 1)
@@ -673,7 +698,10 @@
       }
 
       return {
-        wallTex: loadFileTexture('ComplexWall.png', 4, 1),
+        wallTex: loadFileTexture('ComplexWall.png', 4, 1, (ctx, w, h) => {
+          const fb = createComplexWallFallback(1, 1);
+          ctx.drawImage(fb.image, 0, 0, w, h);
+        }),
         floorTex: loadFileTexture('ComplexFloor.png', 6, 6),
         ceilTex: loadFileTexture('ComplexTile.png', 5, 5),
         lightTex: loadFileTexture('Light.png', 1, 1)
@@ -683,12 +711,13 @@
     const ZONES = {
       complex: {
         name: 'LEVEL 0 // THE COMPLEX',
-        fogColor: 0xd4c474,
-        fogDensity: 0.04,
-        lightColor: 0xfff8d6,
-        ambIntensity: 1.75,
-        hemiIntensity: 0.9,
-        dirIntensity: 1.2,
+        fogColor: 0xdfd188,
+        fogDensity: 0.032,
+        lightColor: 0xfffbe0,
+        ambIntensity: 2.35,
+        hemiIntensity: 1.25,
+        dirIntensity: 1.45,
+        wallEmissiveIntensity: 0.24,
         height: 3.2,
         wallChance: 0.56,
         furnished: false,
@@ -706,12 +735,13 @@
       },
       pitfalls: {
         name: 'LEVEL 0 // PITFALLS ROOM',
-        fogColor: 0xc9b868,
-        fogDensity: 0.042,
-        lightColor: 0xfff6cc,
-        ambIntensity: 1.75,
-        hemiIntensity: 0.9,
-        dirIntensity: 1.2,
+        fogColor: 0xd8c87a,
+        fogDensity: 0.034,
+        lightColor: 0xfff8d6,
+        ambIntensity: 2.25,
+        hemiIntensity: 1.2,
+        dirIntensity: 1.4,
+        wallEmissiveIntensity: 0.22,
         height: 3.4,
         wallChance: 0.2,
         furnished: false,
@@ -723,12 +753,13 @@
       },
       redcity: {
         name: 'LEVEL // THE RED CITY',
-        fogColor: 0x8f2922,
-        fogDensity: 0.046,
-        lightColor: 0xffb3a8,
-        ambIntensity: 1.7,
-        hemiIntensity: 0.85,
-        dirIntensity: 1.2,
+        fogColor: 0xa6352d,
+        fogDensity: 0.038,
+        lightColor: 0xffc7be,
+        ambIntensity: 2.2,
+        hemiIntensity: 1.15,
+        dirIntensity: 1.35,
+        wallEmissiveIntensity: 0.22,
         height: 4.0,
         wallChance: 0.45,
         furnished: false,
@@ -740,12 +771,13 @@
       },
       poolrooms: {
         name: 'SUB-LEVEL 37 // POOLROOMS',
-        fogColor: 0xa8e8ec,
-        fogDensity: 0.036,
-        lightColor: 0xf0ffff,
-        ambIntensity: 1.85,
-        hemiIntensity: 0.95,
-        dirIntensity: 1.25,
+        fogColor: 0xbcf2f5,
+        fogDensity: 0.03,
+        lightColor: 0xf6ffff,
+        ambIntensity: 2.4,
+        hemiIntensity: 1.25,
+        dirIntensity: 1.45,
+        wallEmissiveIntensity: 0.25,
         height: 3.6,
         wallChance: 0.48,
         furnished: false,
@@ -758,12 +790,13 @@
       },
       hotel: {
         name: 'LEVEL 5 // LIMINAL HOTEL',
-        fogColor: 0x7a343c,
-        fogDensity: 0.045,
-        lightColor: 0xffe0b2,
-        ambIntensity: 1.75,
-        hemiIntensity: 0.9,
-        dirIntensity: 1.2,
+        fogColor: 0x94434c,
+        fogDensity: 0.038,
+        lightColor: 0xffe8c6,
+        ambIntensity: 2.2,
+        hemiIntensity: 1.15,
+        dirIntensity: 1.35,
+        wallEmissiveIntensity: 0.22,
         height: 3.3,
         wallChance: 0.55,
         furnished: false,
@@ -775,12 +808,13 @@
       },
       basement: {
         name: 'BASEMENT -> FF1 COURTYARD HALLWAY',
-        fogColor: 0x8d877c,
-        fogDensity: 0.042,
-        lightColor: 0xfff0d4,
-        ambIntensity: 1.8,
-        hemiIntensity: 0.9,
-        dirIntensity: 1.2,
+        fogColor: 0xa6a094,
+        fogDensity: 0.035,
+        lightColor: 0xfff5e0,
+        ambIntensity: 2.25,
+        hemiIntensity: 1.2,
+        dirIntensity: 1.4,
+        wallEmissiveIntensity: 0.22,
         height: 3.2,
         wallChance: 0.35,
         furnished: false,
@@ -792,12 +826,13 @@
       },
       level94: {
         name: 'LEVEL 94 // MOTION',
-        fogColor: 0x6277b3,
-        fogDensity: 0.042,
-        lightColor: 0xfff3c9,
-        ambIntensity: 1.8,
-        hemiIntensity: 0.9,
-        dirIntensity: 1.2,
+        fogColor: 0x778ec9,
+        fogDensity: 0.035,
+        lightColor: 0xfff7d8,
+        ambIntensity: 2.25,
+        hemiIntensity: 1.2,
+        dirIntensity: 1.4,
+        wallEmissiveIntensity: 0.22,
         height: 3.4,
         wallChance: 0.48,
         furnished: false,
@@ -808,12 +843,13 @@
       },
       house: {
         name: 'MISREMEMBERED // FURNISHED HOUSE',
-        fogColor: 0x9e8c74,
-        fogDensity: 0.042,
-        lightColor: 0xffe8c2,
-        ambIntensity: 1.75,
-        hemiIntensity: 0.9,
-        dirIntensity: 1.15,
+        fogColor: 0xb5a288,
+        fogDensity: 0.036,
+        lightColor: 0xffefd4,
+        ambIntensity: 2.2,
+        hemiIntensity: 1.15,
+        dirIntensity: 1.35,
+        wallEmissiveIntensity: 0.22,
         height: 3.0,
         wallChance: 0.5,
         furnished: true,
@@ -825,12 +861,13 @@
       },
       mall: {
         name: 'MISREMEMBERED // THE MALL',
-        fogColor: 0x9b9384,
-        fogDensity: 0.04,
-        lightColor: 0xfff6e0,
-        ambIntensity: 1.8,
-        hemiIntensity: 0.9,
-        dirIntensity: 1.2,
+        fogColor: 0xb5ad9e,
+        fogDensity: 0.034,
+        lightColor: 0xfff9ea,
+        ambIntensity: 2.3,
+        hemiIntensity: 1.2,
+        dirIntensity: 1.4,
+        wallEmissiveIntensity: 0.24,
         height: 3.6,
         wallChance: 0.42,
         furnished: true,
@@ -842,12 +879,13 @@
       },
       library: {
         name: 'MISREMEMBERED // THE LIBRARY',
-        fogColor: 0x755a40,
-        fogDensity: 0.044,
-        lightColor: 0xffe3bd,
-        ambIntensity: 1.75,
-        hemiIntensity: 0.85,
-        dirIntensity: 1.15,
+        fogColor: 0x8e6e4f,
+        fogDensity: 0.038,
+        lightColor: 0xffebd0,
+        ambIntensity: 2.2,
+        hemiIntensity: 1.15,
+        dirIntensity: 1.35,
+        wallEmissiveIntensity: 0.22,
         height: 3.4,
         wallChance: 0.46,
         furnished: true,
@@ -1114,7 +1152,6 @@
       bacteriaGroup.position.y = Math.abs(wave) * (isChasing ? 0.09 : 0.03);
     }
 
-    // PIRATE CLARK RIG (Misremembered pirate figure in low-poly flat-shaded style matching Bacteria quality)
     function buildCaptainClarkMesh() {
       const g = new THREE.Group();
 
@@ -1147,7 +1184,6 @@
       hips.scale.set(1.18, 0.82, 0.92);
       g.add(hips);
 
-      // Sash & belt across waist
       const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.24, 0.14, 6), trimMat);
       sash.position.set(0, 1.08, 0);
       g.add(sash);
@@ -1158,7 +1194,6 @@
       g.add(torso);
       clarkParts.torso = torso;
 
-      // Pirate coat body + open shirt chest + wide turned collar
       const coatBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.82, 6), coatMat);
       coatBody.position.y = 0.39;
       coatBody.scale.set(1.22, 1, 0.86);
@@ -1173,7 +1208,6 @@
       collar.rotation.x = 0.22;
       torso.add(collar);
 
-      // Split pirate coat tails behind hips
       const tailLeft = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.46, 0.06), coatMat);
       tailLeft.position.set(-0.12, -0.18, -0.17);
       tailLeft.rotation.x = 0.22;
@@ -1192,7 +1226,6 @@
       skull.scale.set(0.92, 1.04, 0.98);
       head.add(skull);
 
-      // Swept pirate tricorn hat with front emblem
       const hatGroup = new THREE.Group();
       hatGroup.position.set(0, 0.16, 0.02);
       hatGroup.rotation.set(-0.18, 0.1, -0.12);
@@ -1304,7 +1337,6 @@
       clarkGroup.position.y = Math.abs(wave) * (isChasing ? 0.09 : 0.03);
     }
 
-    // SMILER RIG
     function buildSmilerMesh() {
       const g = new THREE.Group();
 
@@ -1485,7 +1517,7 @@
         map: doorTex,
         emissiveMap: doorTex,
         emissive: new THREE.Color(0xffffff),
-        emissiveIntensity: 0.35,
+        emissiveIntensity: 0.4,
         roughness: 0.65
       });
 
@@ -1507,12 +1539,12 @@
 
     function addFurnishedProps(grp, walls, cx, cz, zKey) {
       const propMatA = new THREE.MeshStandardMaterial({
-        color: zKey === 'library' ? 0x613e23 : zKey === 'mall' ? 0x4b6584 : 0x7c5333,
+        color: zKey === 'library' ? 0x7a4e2d : zKey === 'mall' ? 0x5c7a9e : 0x96653f,
         roughness: 0.72,
         flatShading: true
       });
       const propMatB = new THREE.MeshStandardMaterial({
-        color: zKey === 'library' ? 0xc2a878 : zKey === 'mall' ? 0xd9c7a3 : 0x9e744e,
+        color: zKey === 'library' ? 0xd4bc8e : zKey === 'mall' ? 0xe6d6b5 : 0xb5865d,
         roughness: 0.68,
         flatShading: true
       });
@@ -1585,7 +1617,7 @@
       grp.add(floorTile);
 
       const holeMat = new THREE.MeshBasicMaterial({ color: 0x0b0a08 });
-      const rimMat = new THREE.MeshStandardMaterial({ color: 0x3a3224, roughness: 0.75 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0x4f4534, roughness: 0.75 });
 
       for (const gx of gridOffsets) {
         for (const gz of gridOffsets) {
@@ -1620,13 +1652,12 @@
       }
 
       if (cx === 0 && cz === 0) {
-        addDoorToChunk(grp, [], { target: 'complex', label: 'DOOR -> THE COMPLEX' }, 0, -6.5);
         const doorTex = getTargetWallTexture('complex');
         const doorMat = new THREE.MeshStandardMaterial({
           map: doorTex,
           emissiveMap: doorTex,
           emissive: new THREE.Color(0xffffff),
-          emissiveIntensity: 0.35,
+          emissiveIntensity: 0.4,
           roughness: 0.65
         });
         const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.35, 0.18), doorMat);
@@ -1639,8 +1670,6 @@
     function buildBasementFF1Chunk(cx, cz, grp, walls, doors) {
       const z = ZONES.basement;
       const h = z.height;
-      const baseX = cx * CHUNK_SIZE;
-      const baseZ = cz * CHUNK_SIZE;
 
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
@@ -1657,7 +1686,7 @@
       ceil.position.y = h;
       grp.add(ceil);
 
-      const stepMat = new THREE.MeshStandardMaterial({ color: 0x5c554b, roughness: 0.8 });
+      const stepMat = new THREE.MeshStandardMaterial({ color: 0x736b5f, roughness: 0.8 });
       for (let s = 0; s < 5; s++) {
         const step = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.22, 0.45), stepMat);
         step.position.set(-2.5, 0.11 + s * 0.22, 3.5 - s * 0.42);
@@ -1672,7 +1701,7 @@
         roughness: 0.2
       });
       const courtyardWallMat = new THREE.MeshStandardMaterial({
-        color: 0xb8af9f,
+        color: 0xc9c0b0,
         roughness: 0.78
       });
       const paneMat = new THREE.MeshBasicMaterial({ color: 0xfff4d6 });
@@ -1917,16 +1946,22 @@
       activeChunks.set('lights', { group: lightGrp, walls: [], doors: [], holes: [] });
 
       activeMaterials = {
-        wall: new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.75 }),
-        floor: new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.78 }),
+        wall: new THREE.MeshStandardMaterial({
+          map: wallTex,
+          emissiveMap: wallTex,
+          emissive: new THREE.Color(z.lightColor),
+          emissiveIntensity: z.wallEmissiveIntensity || 0.22,
+          roughness: 0.72
+        }),
+        floor: new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.76 }),
         ceil: new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.72 }),
-        frame: new THREE.MeshStandardMaterial({ color: 0x3a3024, roughness: 0.68 }),
+        frame: new THREE.MeshStandardMaterial({ color: 0x4d4030, roughness: 0.68 }),
         light: lightTex
           ? new THREE.MeshStandardMaterial({
               map: lightTex,
               emissiveMap: lightTex,
               emissive: new THREE.Color(z.lightColor),
-              emissiveIntensity: 1.65,
+              emissiveIntensity: 1.75,
               roughness: 0.25
             })
           : null
