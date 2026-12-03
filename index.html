@@ -1008,14 +1008,14 @@
 
       const bodyMat = new THREE.MeshBasicMaterial({
         color: 0x1c1814,
-        roughness: 0.82,
+        
         metalness: 0.14,
         flatShading: true
       });
 
       const jointMat = new THREE.MeshBasicMaterial({
         color: 0x302920,
-        roughness: 0.7,
+       
         flatShading: true
       });
 
@@ -1157,24 +1157,24 @@
 
       const coatMat = new THREE.MeshBasicMaterial({
         color: 0x5c241d,
-        roughness: 0.72,
+         0.72,
         metalness: 0.14,
         flatShading: true
       });
       const shirtMat = new THREE.MeshBasicMaterial({
         color: 0xd8cdb2,
-        roughness: 0.78,
+         0.78,
         flatShading: true
       });
       const trimMat = new THREE.MeshBasicMaterial({
         color: 0xc99c3b,
-        roughness: 0.45,
+         0.45,
         metalness: 0.35,
         flatShading: true
       });
       const limbMat = new THREE.MeshBasicMaterial({
         color: 0x2b1d17,
-        roughness: 0.78,
+         0.78,
         flatShading: true
       });
       const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfff0a8 });
@@ -1342,13 +1342,13 @@
 
       const voidMat = new THREE.MeshBasicMaterial({
         color: 0x121014,
-        roughness: 0.88,
+         0.88,
         metalness: 0.08,
         flatShading: true
       });
       const ribMat = new THREE.MeshBasicMaterial({
         color: 0x26212c,
-        roughness: 0.75,
+         0.75,
         flatShading: true
       });
       const glowMat = new THREE.MeshBasicMaterial({ color: 0xfff7cc });
@@ -1518,7 +1518,7 @@
         emissiveMap: doorTex,
         emissive: new THREE.Color(0xffffff),
         emissiveIntensity: 0.4,
-        roughness: 0.65
+         0.65
       });
 
       const trim = new THREE.Mesh(new THREE.BoxGeometry(1.56, 2.48, 0.12), activeMaterials.frame);
@@ -1540,12 +1540,12 @@
     function addFurnishedProps(grp, walls, cx, cz, zKey) {
       const propMatA = new THREE.MeshBasicMaterial({
         color: zKey === 'library' ? 0x7a4e2d : zKey === 'mall' ? 0x5c7a9e : 0x96653f,
-        roughness: 0.72,
+         0.72,
         flatShading: true
       });
       const propMatB = new THREE.MeshBasicMaterial({
         color: zKey === 'library' ? 0xd4bc8e : zKey === 'mall' ? 0xe6d6b5 : 0xb5865d,
-        roughness: 0.68,
+         0.68,
         flatShading: true
       });
 
@@ -1617,7 +1617,7 @@
       grp.add(floorTile);
 
       const holeMat = new THREE.MeshBasicMaterial({ color: 0x0b0a08 });
-      const rimMat = new THREE.MeshBasicMaterial({ color: 0x4f4534, roughness: 0.75 });
+      const rimMat = new THREE.MeshBasicMaterial({ color: 0x4f4534,  0.75 });
 
       for (const gx of gridOffsets) {
         for (const gz of gridOffsets) {
@@ -1658,7 +1658,7 @@
           emissiveMap: doorTex,
           emissive: new THREE.Color(0xffffff),
           emissiveIntensity: 0.4,
-          roughness: 0.65
+           0.65
         });
         const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.35, 0.18), doorMat);
         doorMesh.position.set(0, 1.175, -6.5);
@@ -1686,7 +1686,7 @@
       ceil.position.y = h;
       grp.add(ceil);
 
-      const stepMat = new THREE.MeshBasicMaterial({ color: 0x736b5f, roughness: 0.8 });
+      const stepMat = new THREE.MeshBasicMaterial({ color: 0x736b5f,  0.8 });
       for (let s = 0; s < 5; s++) {
         const step = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.22, 0.45), stepMat);
         step.position.set(-2.5, 0.11 + s * 0.22, 3.5 - s * 0.42);
@@ -1698,11 +1698,11 @@
         color: 0xdbe8f5,
         emissive: new THREE.Color(0x9fb8d1),
         emissiveIntensity: 0.45,
-        roughness: 0.2
+         0.2
       });
       const courtyardWallMat = new THREE.MeshBasicMaterial({
         color: 0xc9c0b0,
-        roughness: 0.78
+         0.78
       });
       const paneMat = new THREE.MeshBasicMaterial({ color: 0xfff4d6 });
 
@@ -1864,7 +1864,7 @@
           color: 0x58d5e3,
           transparent: true,
           opacity: 0.52,
-          roughness: 0.15,
+           0.15,
           metalness: 0.25,
           flatShading: true
         });
@@ -1951,18 +1951,18 @@
           emissiveMap: wallTex,
           emissive: new THREE.Color(z.lightColor),
           emissiveIntensity: z.wallEmissiveIntensity || 0.22,
-          roughness: 0.72
+           0.72
         }),
-        floor: new THREE.MeshBasicMaterial({ map: floorTex, roughness: 0.76 }),
-        ceil: new THREE.MeshBasicMaterial({ map: ceilTex, roughness: 0.72 }),
-        frame: new THREE.MeshBasicMaterial({ color: 0x4d4030, roughness: 0.68 }),
+        floor: new THREE.MeshBasicMaterial({ map: floorTex,  0.76 }),
+        ceil: new THREE.MeshBasicMaterial({ map: ceilTex,  0.72 }),
+        frame: new THREE.MeshBasicMaterial({ color: 0x4d4030,  0.68 }),
         light: lightTex
           ? new THREE.MeshBasicMaterial({
               map: lightTex,
               emissiveMap: lightTex,
               emissive: new THREE.Color(z.lightColor),
               emissiveIntensity: 1.75,
-              roughness: 0.25
+               0.25
             })
           : null
       };
