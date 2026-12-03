@@ -347,6 +347,10 @@
     const CHUNK_SIZE = 16;
     const CHUNK_RADIUS = 2;
 
+    let audioCtx = null;
+    let masterGain = null;
+    let recDest = null;
+
     const audioTracks = {
       light: createLoopAudio('./audio/light.mp3', 0.55),
       pool: createLoopAudio('./audio/poolambience.mp3', 0.6),
@@ -363,10 +367,50 @@
       el.loop = true;
       el.preload = 'auto';
       el.volume = volume;
+      el.dataset.targetVolume = String(volume);
       return el;
     }
 
+    function ensureAudioGraph() {
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextCtor) return;
+      if (!audioCtx) {
+        audioCtx = new AudioContextCtor();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = audioMuted ? 0 : 1;
+        masterGain.connect(audioCtx.destination);
+        if (typeof audioCtx.createMediaStreamDestination === 'function') {
+          recDest = audioCtx.createMediaStreamDestination();
+          masterGain.connect(recDest);
+        }
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      for (const el of Object.values(audioTracks)) {
+        if (!el._sourceNode && audioCtx) {
+          try {
+            const srcNode = audioCtx.createMediaElementSource(el);
+            const trackGain = audioCtx.createGain();
+            trackGain.gain.value = Number(el.dataset.targetVolume || el.volume || 0.6);
+            srcNode.connect(trackGain);
+            trackGain.connect(masterGain);
+            el.volume = 1;
+            el._sourceNode = srcNode;
+            el._trackGain = trackGain;
+          } catch (_) {}
+        }
+      }
+    }
+
+    function syncMasterGain() {
+      if (masterGain && audioCtx) {
+        masterGain.gain.setTargetAtTime(audioMuted ? 0 : 1, audioCtx.currentTime, 0.02);
+      }
+    }
+
     function playZoneAudio(zoneKey) {
+      ensureAudioGraph();
       let nextKey = null;
       if (zoneKey === 'complex') nextKey = 'light';
       else if (zoneKey === 'poolrooms') nextKey = 'pool';
@@ -379,7 +423,7 @@
       }
 
       activeTrackKey = nextKey;
-      if (!audioMuted && nextKey && audioTracks[nextKey]) {
+      if (nextKey && audioTracks[nextKey]) {
         audioTracks[nextKey].play().catch(() => {});
       }
     }
@@ -387,7 +431,8 @@
     function setHowlAudio(shouldHowl) {
       if (shouldHowl && !howlingActive) {
         howlingActive = true;
-        if (!audioMuted && audioTracks.howl) {
+        ensureAudioGraph();
+        if (audioTracks.howl) {
           audioTracks.howl.currentTime = 0;
           audioTracks.howl.play().catch(() => {});
         }
@@ -1099,6 +1144,7 @@
     async function startCameraAndSensors() {
       startBtn.disabled = true;
       setStatus('Requesting camera & orientation sensors...');
+      ensureAudioGraph();
 
       for (const t of Object.values(audioTracks)) {
         t.load();
@@ -1293,14 +1339,22 @@
           setStatus('Recording is not supported in this browser.');
           return;
         }
+        ensureAudioGraph();
         recCanvas.width = Math.min(window.innerWidth, 1280);
         recCanvas.height = Math.min(window.innerHeight, 720);
         recordedChunks = [];
 
-        const stream = recCanvas.captureStream(30);
+        const videoStream = recCanvas.captureStream(30);
+        const tracks = [...videoStream.getVideoTracks()];
+        if (recDest && recDest.stream) {
+          tracks.push(...recDest.stream.getAudioTracks());
+        }
+        const stream = new MediaStream(tracks);
+
         const mimeOptions = [
+          'video/mp4;codecs=avc1,mp4a.40.2',
           'video/mp4',
-          'video/webm;codecs=vp9',
+          'video/webm;codecs=vp9,opus',
           'video/webm'
         ];
         const supportedMime = mimeOptions.find((m) => MediaRecorder.isTypeSupported(m)) || '';
@@ -1532,16 +1586,8 @@
     audioBtn.addEventListener('click', () => {
       audioMuted = !audioMuted;
       audioBtn.textContent = `AUDIO: ${audioMuted ? 'OFF' : 'ON'}`;
-      if (audioMuted) {
-        for (const t of Object.values(audioTracks)) t.pause();
-      } else if (mode === 'in_zone') {
-        if (activeTrackKey && audioTracks[activeTrackKey]) {
-          audioTracks[activeTrackKey].play().catch(() => {});
-        }
-        if (howlingActive && audioTracks.howl) {
-          audioTracks.howl.play().catch(() => {});
-        }
-      }
+      ensureAudioGraph();
+      syncMasterGain();
     });
 
     recBtn.addEventListener('click', toggleFoundFootageRecording);
