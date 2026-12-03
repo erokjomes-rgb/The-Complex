@@ -62,7 +62,7 @@
     }
 
     .panel {
-      background: rgba(12, 12, 8, 0.72);
+      background: rgba(12, 12, 8, 0.76);
       border: 1px solid rgba(244, 230, 140, 0.45);
       padding: 8px 12px;
       font-size: 12px;
@@ -82,7 +82,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      max-width: 260px;
+      max-width: 280px;
     }
 
     button {
@@ -101,6 +101,18 @@
     button:active, button.active {
       background: #f4e68c;
       color: #111108;
+    }
+
+    button.rec-active {
+      background: #c92a2a;
+      border-color: #ff8787;
+      color: #ffffff;
+    }
+
+    #rec-indicator {
+      display: none;
+      color: #ff6b6b;
+      font-weight: bold;
     }
 
     #start-screen {
@@ -161,7 +173,7 @@
       bottom: 92px;
       transform: translateX(-50%);
       z-index: 5;
-      background: rgba(14, 14, 9, 0.85);
+      background: rgba(14, 14, 9, 0.88);
       border: 1px solid #fff099;
       padding: 7px 14px;
       font-size: 12px;
@@ -181,14 +193,17 @@
   <div id="hud">
     <div class="hud-top">
       <div class="panel">
-        <div><strong>ASYNC // AR LINK</strong></div>
+        <div><strong>ASYNC // AR LINK</strong> <span id="rec-indicator">● REC</span></div>
         <div id="zone-label">REAL WORLD (SCAN FOR NULL ZONE)</div>
         <div id="coords-label">POS: 0.0, 0.0</div>
       </div>
       <div class="panel" style="text-align:right;">
         <div id="threat-label">ENTITY: DORMANT</div>
         <div id="cam-move-label">CAM WALK: ON</div>
-        <button id="exit-btn" style="margin-top:6px;padding:5px 8px;font-size:11px;">RESPAWN REAL</button>
+        <div style="margin-top:6px;display:flex;gap:6px;justify-content:flex-end;">
+          <button id="rec-btn" style="padding:5px 8px;font-size:11px;">REC FOOTAGE</button>
+          <button id="exit-btn" style="padding:5px 8px;font-size:11px;">RESPAWN REAL</button>
+        </div>
       </div>
     </div>
 
@@ -211,7 +226,7 @@
     <h1>THE COMPLEX</h1>
     <p>
       ASYNC RESEARCH FIELD PROTOTYPE // Scan your real space for a glowing yellow <strong>Null Zone</strong>,
-      move your iPad or controls to walk through multi-room zones, and evade the <strong>Bacteria</strong>.
+      step inside to cross into infinite fog-shrouded backrooms, record found footage, and evade the <strong>Bacteria</strong>.
     </p>
     <button id="start-btn" style="padding:13px 22px;font-size:14px;">INITIALIZE AR LINK</button>
     <div id="status-msg"></div>
@@ -233,8 +248,12 @@
     const camMoveLabel = document.getElementById('cam-move-label');
     const staticFlash = document.getElementById('static-flash');
     const promptBanner = document.getElementById('prompt-banner');
+    const recBtn = document.getElementById('rec-btn');
+    const recIndicator = document.getElementById('rec-indicator');
 
     const textureLoader = new THREE.TextureLoader();
+    const CHUNK_SIZE = 16;
+    const CHUNK_RADIUS = 2; // 5x5 active chunks around player (80m x 80m)
 
     function makeProceduralTexture(drawFn, repeatX = 1, repeatY = 1) {
       const c = document.createElement('canvas');
@@ -289,7 +308,7 @@
     }
 
     function createLevel94ProceduralTextures() {
-      const wallTex = createLevel94WallTexture(10, 1);
+      const wallTex = createLevel94WallTexture(4, 1);
 
       const floorTex = makeProceduralTexture((ctx, w, h) => {
         ctx.fillStyle = '#476e36';
@@ -298,14 +317,14 @@
         for (let i = 0; i < 900; i++) {
           ctx.fillRect((i * 43) % w, (i * 89) % h, 4, 2);
         }
-      }, 22, 22);
+      }, 8, 8);
 
       const ceilTex = makeProceduralTexture((ctx, w, h) => {
         ctx.fillStyle = '#29345c';
         ctx.fillRect(0, 0, w, h);
         ctx.fillStyle = '#f2e8b6';
         ctx.fillRect(w * 0.45, h * 0.35, 10, 10);
-      }, 8, 8);
+      }, 4, 4);
 
       return { wallTex, floorTex, ceilTex, lightTex: null };
     }
@@ -325,35 +344,35 @@
 
       if (key === 'complex') {
         return {
-          wallTex: loadFileTexture('ComplexWall.png', 10, 1),
-          floorTex: loadFileTexture('ComplexFloor.png', 18, 18),
-          ceilTex: loadFileTexture('ComplexTile.png', 14, 14),
+          wallTex: loadFileTexture('ComplexWall.png', 4, 1),
+          floorTex: loadFileTexture('ComplexFloor.png', 6, 6),
+          ceilTex: loadFileTexture('ComplexTile.png', 6, 6),
           lightTex: loadFileTexture('Light.png', 1, 1)
         };
       }
 
       if (key === 'poolrooms') {
         return {
-          wallTex: loadFileTexture('PoolTile.jpg', 10, 1),
-          floorTex: loadFileTexture('PoolTile.jpg', 20, 20),
-          ceilTex: loadFileTexture('PoolTile.jpg', 16, 16),
+          wallTex: loadFileTexture('PoolTile.jpg', 4, 1),
+          floorTex: loadFileTexture('PoolTile.jpg', 8, 8),
+          ceilTex: loadFileTexture('PoolTile.jpg', 6, 6),
           lightTex: loadFileTexture('Light.png', 1, 1)
         };
       }
 
       if (key === 'hotel') {
         return {
-          wallTex: loadFileTexture('HotelWall.png', 10, 1),
-          floorTex: loadFileTexture('HotelFloor.jpg', 18, 18),
-          ceilTex: loadFileTexture('ComplexTile.png', 14, 14),
+          wallTex: loadFileTexture('HotelWall.png', 4, 1),
+          floorTex: loadFileTexture('HotelFloor.jpg', 6, 6),
+          ceilTex: loadFileTexture('ComplexTile.png', 6, 6),
           lightTex: loadFileTexture('Light.png', 1, 1)
         };
       }
 
       return {
-        wallTex: loadFileTexture('ComplexWall.png', 10, 1),
-        floorTex: loadFileTexture('ComplexFloor.png', 16, 16),
-        ceilTex: loadFileTexture('ComplexTile.png', 12, 12),
+        wallTex: loadFileTexture('ComplexWall.png', 4, 1),
+        floorTex: loadFileTexture('ComplexFloor.png', 6, 6),
+        ceilTex: loadFileTexture('ComplexTile.png', 5, 5),
         lightTex: loadFileTexture('Light.png', 1, 1)
       };
     }
@@ -362,107 +381,63 @@
       complex: {
         name: 'LEVEL 0 // THE COMPLEX',
         fogColor: 0xb8a654,
-        fogDensity: 0.042,
+        fogDensity: 0.055,
         lightColor: 0xfff3b8,
-        spawn: [0, 1.65, 10],
-        walls: [
-          [-16, 0, -16, 16, 3.2],
-          [-16, 16, 16, 16, 3.2],
-          [16, 16, 16, -16, 3.2],
-          [16, -16, -16, -16, 3.2],
-          [-7, -16, -7, -6, 3.2],
-          [7, 6, 7, 16, 3.2],
-          [-16, 2, -8, 2, 3.2],
-          [8, -2, 16, -2, 3.2]
-        ],
-        doors: [
-          { x: -12, z: -12, target: 'poolrooms', label: 'DOOR -> POOLROOMS' },
-          { x: 12, z: -12, target: 'hotel', label: 'DOOR -> LIMINAL HOTEL' },
-          { x: -12, z: 12, target: 'basement', label: 'STAIRS -> BASEMENT' },
-          { x: 12, z: 12, target: 'level94', label: 'DOOR -> LEVEL 94' }
-        ],
-        bacteriaStart: [9, 0, -4]
+        height: 3.2,
+        wallChance: 0.62,
+        exitTargets: [
+          { target: 'poolrooms', label: 'DOOR -> POOLROOMS' },
+          { target: 'hotel', label: 'DOOR -> LIMINAL HOTEL' },
+          { target: 'basement', label: 'STAIRS -> BASEMENT' },
+          { target: 'level94', label: 'DOOR -> LEVEL 94' }
+        ]
       },
       poolrooms: {
         name: 'SUB-LEVEL 37 // POOLROOMS',
         fogColor: 0x8ad0d4,
-        fogDensity: 0.032,
+        fogDensity: 0.046,
         lightColor: 0xd8ffff,
-        spawn: [0, 1.65, 13],
-        walls: [
-          [-17, 0, -17, 17, 3.6],
-          [-17, 17, 17, 17, 3.6],
-          [17, 17, 17, -17, 3.6],
-          [17, -17, -17, -17, 3.6],
-          [-8, -17, -8, -7, 3.6],
-          [8, 7, 8, 17, 3.6],
-          [-17, 0, -9, 0, 3.6]
-        ],
-        doors: [
-          { x: 0, z: 15, target: 'complex', label: 'DOOR -> THE COMPLEX' },
-          { x: 13, z: -13, target: 'hotel', label: 'DOOR -> LIMINAL HOTEL' }
-        ],
-        bacteriaStart: [-12, 0, -12]
+        height: 3.6,
+        wallChance: 0.55,
+        exitTargets: [
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' },
+          { target: 'hotel', label: 'DOOR -> LIMINAL HOTEL' }
+        ]
       },
       hotel: {
         name: 'LEVEL 5 // LIMINAL HOTEL',
         fogColor: 0x471a20,
-        fogDensity: 0.052,
+        fogDensity: 0.062,
         lightColor: 0xffc882,
-        spawn: [0, 1.65, 12],
-        walls: [
-          [-16, 0, -16, 16, 3.3],
-          [-16, 16, 16, 16, 3.3],
-          [16, 16, 16, -16, 3.3],
-          [16, -16, -16, -16, 3.3],
-          [-6, -16, -6, -7, 3.3],
-          [6, 7, 6, 16, 3.3],
-          [8, 0, 16, 0, 3.3]
-        ],
-        doors: [
-          { x: 0, z: 14, target: 'complex', label: 'DOOR -> THE COMPLEX' },
-          { x: -13, z: -13, target: 'basement', label: 'DOOR -> BASEMENT' }
-        ],
-        bacteriaStart: [12, 0, 12]
+        height: 3.3,
+        wallChance: 0.6,
+        exitTargets: [
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' },
+          { target: 'basement', label: 'DOOR -> BASEMENT' }
+        ]
       },
       basement: {
         name: 'SUB-LEVEL // THE BASEMENT',
         fogColor: 0x161614,
-        fogDensity: 0.075,
+        fogDensity: 0.082,
         lightColor: 0xffaa55,
-        spawn: [0, 1.65, 11],
-        walls: [
-          [-15, 0, -15, 15, 2.7],
-          [-15, 15, 15, 15, 2.7],
-          [15, 15, 15, -15, 2.7],
-          [15, -15, -15, -15, 2.7],
-          [-6, -15, -6, -6, 2.7],
-          [6, 6, 6, 15, 2.7]
-        ],
-        doors: [
-          { x: 0, z: 13, target: 'complex', label: 'STAIRS -> THE COMPLEX' },
-          { x: 11, z: -11, target: 'level94', label: 'DOOR -> LEVEL 94' }
-        ],
-        bacteriaStart: [-10, 0, -10]
+        height: 2.7,
+        wallChance: 0.64,
+        exitTargets: [
+          { target: 'complex', label: 'STAIRS -> THE COMPLEX' },
+          { target: 'level94', label: 'DOOR -> LEVEL 94' }
+        ]
       },
       level94: {
         name: 'LEVEL 94 // MOTION',
         fogColor: 0x3b4870,
-        fogDensity: 0.045,
+        fogDensity: 0.054,
         lightColor: 0xffe49e,
-        spawn: [0, 1.65, 15],
-        walls: [
-          [-19, 0, -19, 19, 3.4],
-          [-19, 19, 19, 19, 3.4],
-          [19, 19, 19, -19, 3.4],
-          [19, -19, -19, -19, 3.4],
-          [-8, -19, -8, -9, 3.4],
-          [8, 9, 8, 19, 3.4]
-        ],
-        doors: [
-          { x: 0, z: 17, target: 'complex', label: 'DOOR -> THE COMPLEX' }
-        ],
-        bacteriaStart: [14, 0, -14]
+        height: 3.4,
+        wallChance: 0.52,
+        exitTargets: [
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
+        ]
       }
     };
 
@@ -470,11 +445,16 @@
     let worldGroup = new THREE.Group();
     let nullZoneMesh = null;
     let bacteriaGroup = null;
-    let doorMeshes = [];
+    let bacteriaParts = {};
+
+    // Infinite chunk state
+    let activeChunks = new Map(); // key "cx,cz" -> { group, walls: [], doors: [] }
+    let activeMaterials = null;
+    let zoneSeed = 1337;
 
     let mode = 'idle';
     let currentZoneKey = 'complex';
-    let playerPos = new THREE.Vector3(0, 1.65, 10);
+    let playerPos = new THREE.Vector3(0, 1.65, 0);
     let yaw = 0;
     let pitch = 0;
     let baseAlpha = null;
@@ -493,23 +473,41 @@
     let smoothFlowX = 0;
     let smoothFlowY = 0;
 
-    let bacteriaPos = new THREE.Vector3(9, 0, -4);
+    let bacteriaPos = new THREE.Vector3(20, 0, -20);
     let bacteriaState = 'stalk';
     let nearbyDoor = null;
     let lastTime = performance.now();
+
+    // Found-footage recorder state
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let recStartTime = 0;
+    const recCanvas = document.createElement('canvas');
+    const recCtx = recCanvas.getContext('2d');
 
     function setStatus(msg) {
       statusMsg.textContent = msg;
     }
 
+    function hash2D(x, z, salt = 0) {
+      const n = Math.sin(x * 127.1 + z * 311.7 + (zoneSeed + salt) * 74.7) * 43758.5453123;
+      return n - Math.floor(n);
+    }
+
     function initThree() {
-      renderer = new THREE.WebGLRenderer({ canvas: canvasEl, alpha: true, antialias: true });
+      renderer = new THREE.WebGLRenderer({
+        canvas: canvasEl,
+        alpha: true,
+        antialias: true,
+        preserveDrawingBuffer: true
+      });
       renderer.setClearColor(0x000000, 0);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
 
       scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 80);
+      camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 65);
       camera.rotation.order = 'YXZ';
 
       scene.add(worldGroup);
@@ -537,145 +535,391 @@
       });
     }
 
+    // Articulated low-poly humanoid/hound hybrid Bacteria entity
     function buildBacteriaMesh() {
       const g = new THREE.Group();
-      const mat = new THREE.MeshStandardMaterial({
-        color: 0x181512,
-        roughness: 0.9,
-        metalness: 0.1
+
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: 0x151310,
+        roughness: 0.88,
+        metalness: 0.12,
+        flatShading: true
       });
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 1.35, 8), mat);
-      torso.position.y = 1.1;
+
+      const jointMat = new THREE.MeshStandardMaterial({
+        color: 0x26211a,
+        roughness: 0.75,
+        flatShading: true
+      });
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
+
+      // Hunched pelvis & spine
+      const pelvis = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), bodyMat);
+      pelvis.position.set(0, 1.02, -0.05);
+      pelvis.scale.set(1.1, 0.85, 1.25);
+      g.add(pelvis);
+
+      const torso = new THREE.Group();
+      torso.position.set(0, 1.12, 0);
+      torso.rotation.x = 0.42; // Predatory forward hunch
       g.add(torso);
+      bacteriaParts.torso = torso;
 
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), mat);
-      head.scale.set(0.8, 1.3, 0.9);
-      head.position.y = 2.0;
-      g.add(head);
+      const ribcage = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.15, 0.78, 6), bodyMat);
+      ribcage.position.y = 0.36;
+      ribcage.scale.set(1.15, 1, 0.82);
+      torso.add(ribcage);
 
+      // Spine ridges along hunched back
       for (let i = 0; i < 4; i++) {
-        const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.02, 1.4, 6), mat);
-        const angle = (i / 4) * Math.PI * 2;
-        limb.position.set(Math.cos(angle) * 0.25, 0.7, Math.sin(angle) * 0.25);
-        limb.rotation.z = Math.cos(angle) * 0.35;
-        limb.rotation.x = Math.sin(angle) * 0.35;
-        g.add(limb);
+        const ridge = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.2, 4), jointMat);
+        ridge.position.set(0, 0.15 + i * 0.16, -0.18);
+        ridge.rotation.x = -1.1;
+        torso.add(ridge);
       }
+
+      // Elongated hound-like skull & neck
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.34, 5), bodyMat);
+      neck.position.set(0, 0.82, 0.12);
+      neck.rotation.x = 0.55;
+      torso.add(neck);
+
+      const head = new THREE.Group();
+      head.position.set(0, 0.96, 0.28);
+      head.rotation.x = -0.35;
+      torso.add(head);
+      bacteriaParts.head = head;
+
+      const cranium = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), bodyMat);
+      cranium.scale.set(0.85, 0.8, 1.25);
+      head.add(cranium);
+
+      const snout = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.32, 5), jointMat);
+      snout.rotation.x = Math.PI / 2;
+      snout.position.set(0, -0.02, 0.22);
+      head.add(snout);
+
+      const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 6), eyeMat);
+      leftEye.position.set(-0.075, 0.03, 0.16);
+      const rightEye = leftEye.clone();
+      rightEye.position.x = 0.075;
+      head.add(leftEye, rightEye);
+
+      // Long multi-jointed forelimbs with claws
+      bacteriaParts.leftArm = createArm(-1, bodyMat, jointMat);
+      bacteriaParts.leftArm.position.set(-0.27, 0.64, 0.04);
+      torso.add(bacteriaParts.leftArm);
+
+      bacteriaParts.rightArm = createArm(1, bodyMat, jointMat);
+      bacteriaParts.rightArm.position.set(0.27, 0.64, 0.04);
+      torso.add(bacteriaParts.rightArm);
+
+      // Digitigrade hound-like hind legs
+      bacteriaParts.leftLeg = createLeg(-1, bodyMat, jointMat);
+      bacteriaParts.leftLeg.position.set(-0.17, 0.98, -0.05);
+      g.add(bacteriaParts.leftLeg);
+
+      bacteriaParts.rightLeg = createLeg(1, bodyMat, jointMat);
+      bacteriaParts.rightLeg.position.set(0.17, 0.98, -0.05);
+      g.add(bacteriaParts.rightLeg);
+
       return g;
     }
 
-    function clearGroup(grp) {
-      while (grp.children.length > 0) {
-        const child = grp.children[0];
+    function createArm(side, bodyMat, jointMat) {
+      const arm = new THREE.Group();
+      const shoulder = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), jointMat);
+      arm.add(shoulder);
+
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.042, 0.68, 5), bodyMat);
+      upper.position.set(side * 0.06, -0.32, 0.06);
+      upper.rotation.z = side * 0.16;
+      upper.rotation.x = -0.22;
+      arm.add(upper);
+
+      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.026, 0.78, 5), bodyMat);
+      forearm.position.set(side * 0.11, -0.92, 0.24);
+      forearm.rotation.x = 0.35;
+      arm.add(forearm);
+
+      for (let c = -1; c <= 1; c++) {
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.16, 4), jointMat);
+        claw.position.set(side * 0.11 + c * 0.025, -1.32, 0.38);
+        claw.rotation.x = 0.65;
+        arm.add(claw);
+      }
+      return arm;
+    }
+
+    function createLeg(side, bodyMat, jointMat) {
+      const leg = new THREE.Group();
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.055, 0.52, 5), bodyMat);
+      thigh.position.set(0, -0.22, 0.1);
+      thigh.rotation.x = 0.42;
+      leg.add(thigh);
+
+      const hock = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), jointMat);
+      hock.position.set(0, -0.46, 0.21);
+      leg.add(hock);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.032, 0.54, 5), bodyMat);
+      shin.position.set(0, -0.72, 0.06);
+      shin.rotation.x = -0.35;
+      leg.add(shin);
+
+      const paw = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.06, 0.22), jointMat);
+      paw.position.set(0, -0.96, 0.04);
+      leg.add(paw);
+
+      return leg;
+    }
+
+    function animateBacteria(timeSec, isChasing) {
+      if (!bacteriaGroup.visible) return;
+      const rate = isChasing ? 11.5 : 4.2;
+      const stride = isChasing ? 0.52 : 0.24;
+      const wave = Math.sin(timeSec * rate);
+
+      bacteriaParts.leftLeg.rotation.x = wave * stride;
+      bacteriaParts.rightLeg.rotation.x = -wave * stride;
+      bacteriaParts.leftArm.rotation.x = -wave * stride * 0.85;
+      bacteriaParts.rightArm.rotation.x = wave * stride * 0.85;
+      bacteriaParts.torso.rotation.x = (isChasing ? 0.56 : 0.4) + Math.abs(wave) * 0.06;
+      bacteriaParts.head.rotation.z = Math.sin(timeSec * 2.3) * 0.14;
+      bacteriaGroup.position.y = Math.abs(wave) * (isChasing ? 0.09 : 0.03);
+    }
+
+    function disposeChunk(chunkObj) {
+      chunkObj.group.traverse((child) => {
         if (child.geometry) child.geometry.dispose();
-        if (child.material) {
+        if (child.material && child.userData.ownsMaterial) {
           if (child.material.map) child.material.map.dispose();
           if (child.material.emissiveMap) child.material.emissiveMap.dispose();
           child.material.dispose();
         }
-        grp.remove(child);
+      });
+      worldGroup.remove(chunkObj.group);
+    }
+
+    function clearAllChunks() {
+      for (const [, chunkObj] of activeChunks) {
+        disposeChunk(chunkObj);
       }
+      activeChunks.clear();
+
+      if (activeMaterials) {
+        for (const m of Object.values(activeMaterials)) {
+          if (!m) continue;
+          if (m.map) m.map.dispose();
+          if (m.emissiveMap) m.emissiveMap.dispose();
+          m.dispose();
+        }
+        activeMaterials = null;
+      }
+    }
+
+    function buildChunk(cx, cz) {
+      const z = ZONES[currentZoneKey];
+      const h = z.height;
+      const grp = new THREE.Group();
+      const baseX = cx * CHUNK_SIZE;
+      const baseZ = cz * CHUNK_SIZE;
+      grp.position.set(baseX, 0, baseZ);
+
+      const walls = [];
+      const doors = [];
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
+        activeMaterials.floor
+      );
+      floor.rotation.x = -Math.PI / 2;
+      grp.add(floor);
+
+      const ceil = new THREE.Mesh(
+        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
+        activeMaterials.ceil
+      );
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.y = h;
+      grp.add(ceil);
+
+      if (activeMaterials.light) {
+        const panelGeo = new THREE.PlaneGeometry(1.35, 1.35);
+        for (const ox of [-4, 4]) {
+          for (const oz of [-4, 4]) {
+            const panel = new THREE.Mesh(panelGeo, activeMaterials.light);
+            panel.rotation.x = Math.PI / 2;
+            panel.position.set(ox, h - 0.02, oz);
+            grp.add(panel);
+          }
+        }
+      }
+
+      // Keep the origin spawn chunk (0,0) open so the player never spawns inside a wall
+      const isOriginChunk = cx === 0 && cz === 0;
+      const r1 = hash2D(cx, cz, 1);
+      const r2 = hash2D(cx, cz, 2);
+      const r3 = hash2D(cx, cz, 3);
+
+      if (!isOriginChunk && r1 < z.wallChance) {
+        const segLen = 5.5 + r2 * 4.5;
+        const horizontal = r3 > 0.5;
+        const offset = (hash2D(cx, cz, 4) - 0.5) * 4.5;
+
+        const wallMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(horizontal ? segLen : 0.36, h, horizontal ? 0.36 : segLen),
+          activeMaterials.wall
+        );
+        wallMesh.position.set(horizontal ? offset : 0, h / 2, horizontal ? 0 : offset);
+        grp.add(wallMesh);
+
+        const wx = baseX + (horizontal ? offset : 0);
+        const wz = baseZ + (horizontal ? 0 : offset);
+        walls.push({
+          minX: wx - (horizontal ? segLen / 2 : 0.18),
+          maxX: wx + (horizontal ? segLen / 2 : 0.18),
+          minZ: wz - (horizontal ? 0.18 : segLen / 2),
+          maxZ: wz + (horizontal ? 0.18 : segLen / 2)
+        });
+      }
+
+      // Add a dimensional transition door on roughly 1 in 6 non-origin chunks
+      if (!isOriginChunk && hash2D(cx, cz, 7) > 0.83) {
+        const targets = z.exitTargets;
+        const pick = targets[Math.floor(hash2D(cx, cz, 8) * targets.length)];
+        const doorTex = getTargetWallTexture(pick.target);
+        const doorMat = new THREE.MeshStandardMaterial({
+          map: doorTex,
+          emissiveMap: doorTex,
+          emissive: new THREE.Color(0xffffff),
+          emissiveIntensity: 0.25,
+          roughness: 0.65
+        });
+
+        const dx = (hash2D(cx, cz, 9) - 0.5) * 6;
+        const dz = (hash2D(cx, cz, 10) - 0.5) * 6;
+
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(1.56, 2.48, 0.12), activeMaterials.frame);
+        trim.position.set(dx, 1.24, dz - 0.02);
+
+        const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.35, 0.18), doorMat);
+        doorMesh.position.set(dx, 1.175, dz);
+        doorMesh.userData.ownsMaterial = true;
+
+        grp.add(trim, doorMesh);
+        doors.push({
+          x: baseX + dx,
+          z: baseZ + dz,
+          target: pick.target,
+          label: pick.label
+        });
+      }
+
+      worldGroup.add(grp);
+      activeChunks.set(`${cx},${cz}`, { group: grp, walls, doors });
+    }
+
+    function updateStreamingChunks() {
+      if (mode !== 'in_zone') return;
+      const pcx = Math.round(playerPos.x / CHUNK_SIZE);
+      const pcz = Math.round(playerPos.z / CHUNK_SIZE);
+
+      const needed = new Set();
+      for (let dx = -CHUNK_RADIUS; dx <= CHUNK_RADIUS; dx++) {
+        for (let dz = -CHUNK_RADIUS; dz <= CHUNK_RADIUS; dz++) {
+          const cx = pcx + dx;
+          const cz = pcz + dz;
+          const id = `${cx},${cz}`;
+          needed.add(id);
+          if (!activeChunks.has(id)) {
+            buildChunk(cx, cz);
+          }
+        }
+      }
+
+      for (const [id, chunkObj] of activeChunks) {
+        if (!needed.has(id)) {
+          disposeChunk(chunkObj);
+          activeChunks.delete(id);
+        }
+      }
+    }
+
+    function spawnBacteriaFarFromPlayer() {
+      const minSpawnDist = 20;
+      const angle = yaw + Math.PI + (Math.random() - 0.5) * 1.4; // Spawn behind/far out in fog
+      const dist = minSpawnDist + Math.random() * 8;
+      bacteriaPos.set(
+        playerPos.x - Math.sin(angle) * dist,
+        0,
+        playerPos.z - Math.cos(angle) * dist
+      );
     }
 
     function loadZone(key) {
       currentZoneKey = key;
       const z = ZONES[key];
       const { wallTex, floorTex, ceilTex, lightTex } = createZoneTextures(key);
-      const ceilHeight = z.walls[0][4];
 
       mode = 'in_zone';
       nullZoneMesh.visible = false;
       bacteriaGroup.visible = true;
-      doorMeshes = [];
+      worldGroup.visible = true;
 
-      clearGroup(worldGroup);
+      clearAllChunks();
+      zoneSeed = Math.floor(Math.random() * 100000);
+
+      // Opaque background + matching exponential fog so the real-world camera is completely hidden inside zones
+      renderer.setClearColor(z.fogColor, 1);
+      scene.background = new THREE.Color(z.fogColor);
       scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
 
       const amb = new THREE.AmbientLight(z.lightColor, 0.88);
-      worldGroup.add(amb);
-
       const dir = new THREE.DirectionalLight(z.lightColor, 0.72);
       dir.position.set(6, 10, 4);
-      worldGroup.add(dir);
 
-      const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(46, 46),
-        new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.85 })
-      );
-      floor.rotation.x = -Math.PI / 2;
-      worldGroup.add(floor);
+      // Store lights in a persistent chunk key "lights"
+      const lightGrp = new THREE.Group();
+      lightGrp.add(amb, dir);
+      worldGroup.add(lightGrp);
+      activeChunks.set('lights', { group: lightGrp, walls: [], doors: [] });
 
-      const ceil = new THREE.Mesh(
-        new THREE.PlaneGeometry(46, 46),
-        new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.75 })
-      );
-      ceil.rotation.x = Math.PI / 2;
-      ceil.position.y = ceilHeight;
-      worldGroup.add(ceil);
+      activeMaterials = {
+        wall: new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.82 }),
+        floor: new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.86 }),
+        ceil: new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.76 }),
+        frame: new THREE.MeshStandardMaterial({ color: 0x241f18, roughness: 0.7 }),
+        light: lightTex
+          ? new THREE.MeshStandardMaterial({
+              map: lightTex,
+              emissiveMap: lightTex,
+              emissive: new THREE.Color(z.lightColor),
+              emissiveIntensity: 1.35,
+              roughness: 0.3
+            })
+          : null
+      };
 
-      if (lightTex) {
-        const lightMat = new THREE.MeshStandardMaterial({
-          map: lightTex,
-          emissiveMap: lightTex,
-          emissive: new THREE.Color(z.lightColor),
-          emissiveIntensity: 1.35,
-          roughness: 0.3
-        });
-        const lightGeo = new THREE.PlaneGeometry(1.4, 1.4);
-        for (let lx = -10; lx <= 10; lx += 7) {
-          for (let lz = -10; lz <= 10; lz += 7) {
-            const panel = new THREE.Mesh(lightGeo, lightMat);
-            panel.rotation.x = Math.PI / 2;
-            panel.position.set(lx, ceilHeight - 0.02, lz);
-            worldGroup.add(panel);
-          }
-        }
-      }
-
-      const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.8 });
-      for (const [x1, z1, x2, z2, h] of z.walls) {
-        const dx = x2 - x1;
-        const dz = z2 - z1;
-        const len = Math.hypot(dx, dz);
-        const wall = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.35), wallMat);
-        wall.position.set((x1 + x2) / 2, h / 2, (z1 + z2) / 2);
-        wall.rotation.y = -Math.atan2(dz, dx);
-        worldGroup.add(wall);
-      }
-
-      const frameMat = new THREE.MeshStandardMaterial({ color: 0x2a241b, roughness: 0.7 });
-      for (const d of z.doors) {
-        const doorTex = getTargetWallTexture(d.target);
-        const doorMat = new THREE.MeshStandardMaterial({
-          map: doorTex,
-          emissiveMap: doorTex,
-          emissive: new THREE.Color(0xffffff),
-          emissiveIntensity: 0.22,
-          roughness: 0.65
-        });
-        const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.35, 0.18), doorMat);
-        doorMesh.position.set(d.x, 1.175, d.z);
-
-        const trim = new THREE.Mesh(new THREE.BoxGeometry(1.56, 2.48, 0.12), frameMat);
-        trim.position.set(d.x, 1.24, d.z);
-        trim.position.z -= 0.02;
-
-        worldGroup.add(trim);
-        worldGroup.add(doorMesh);
-        doorMeshes.push({ mesh: doorMesh, data: d });
-      }
-
-      playerPos.set(z.spawn[0], z.spawn[1], z.spawn[2]);
-      bacteriaPos.set(z.bacteriaStart[0], z.bacteriaStart[1], z.bacteriaStart[2]);
+      playerPos.set(0, 1.65, 0);
+      updateStreamingChunks();
+      spawnBacteriaFarFromPlayer();
       bacteriaState = 'stalk';
       zoneLabel.textContent = z.name;
     }
 
     function startNullZoneHunt() {
       mode = 'null_hunt';
+      clearAllChunks();
       worldGroup.visible = false;
       bacteriaGroup.visible = false;
+
+      // Restore transparent AR overlay so your real room is visible again
+      renderer.setClearColor(0x000000, 0);
+      scene.background = null;
       scene.fog = null;
+
       playerPos.set(0, 1.65, 0);
       nullZoneMesh.visible = true;
       nullZoneMesh.position.set(0, 1.1, -2.6);
@@ -686,7 +930,6 @@
     }
 
     function enterTheComplex() {
-      worldGroup.visible = true;
       promptBanner.style.display = 'none';
       loadZone('complex');
     }
@@ -793,15 +1036,17 @@
     }
 
     function collidesWall(nx, nz) {
-      const z = ZONES[currentZoneKey];
       const pad = 0.45;
-      for (const [x1, z1, x2, z2] of z.walls) {
-        const minX = Math.min(x1, x2) - pad;
-        const maxX = Math.max(x1, x2) + pad;
-        const minZ = Math.min(z1, z2) - pad;
-        const maxZ = Math.max(z1, z2) + pad;
-        if (nx > minX && nx < maxX && nz > minZ && nz < maxZ) {
-          return true;
+      for (const [, chunkObj] of activeChunks) {
+        for (const w of chunkObj.walls) {
+          if (
+            nx > w.minX - pad &&
+            nx < w.maxX + pad &&
+            nz > w.minZ - pad &&
+            nz < w.maxZ + pad
+          ) {
+            return true;
+          }
         }
       }
       return false;
@@ -836,6 +1081,7 @@
         const nextZ = playerPos.z + mz;
         if (!collidesWall(nextX, playerPos.z)) playerPos.x = nextX;
         if (!collidesWall(playerPos.x, nextZ)) playerPos.z = nextZ;
+        updateStreamingChunks();
       }
     }
 
@@ -847,13 +1093,103 @@
       startNullZoneHunt();
     }
 
-    function updateSimulation(dt) {
+    // Composite video + WebGL + VHS found-footage overlay when recording
+    function drawFoundFootageFrame(now) {
+      if (!isRecording) return;
+      const w = recCanvas.width;
+      const h = recCanvas.height;
+
+      if (mode === 'null_hunt' && videoEl.readyState >= 2) {
+        recCtx.drawImage(videoEl, 0, 0, w, h);
+      } else {
+        recCtx.fillStyle = '#000';
+        recCtx.fillRect(0, 0, w, h);
+      }
+
+      recCtx.drawImage(canvasEl, 0, 0, w, h);
+
+      // Subtle scanlines & camcorder HUD burn-in
+      recCtx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+      for (let y = 0; y < h; y += 4) {
+        recCtx.fillRect(0, y, w, 1);
+      }
+
+      const elapsed = ((now - recStartTime) / 1000).toFixed(1);
+      recCtx.font = 'bold 16px "Courier New", monospace';
+      recCtx.fillStyle = '#ff5252';
+      recCtx.fillText(`● REC  ${elapsed}s`, 18, 28);
+      recCtx.fillStyle = '#fff2a6';
+      recCtx.fillText(`ASYNC ARCHIVE // ${zoneLabel.textContent}`, 18, h - 20);
+    }
+
+    function toggleFoundFootageRecording() {
+      if (!isRecording) {
+        if (typeof MediaRecorder === 'undefined') {
+          setStatus('Recording is not supported in this browser.');
+          return;
+        }
+        recCanvas.width = Math.min(window.innerWidth, 1280);
+        recCanvas.height = Math.min(window.innerHeight, 720);
+        recordedChunks = [];
+
+        const stream = recCanvas.captureStream(30);
+        const mimeOptions = [
+          'video/mp4',
+          'video/webm;codecs=vp9',
+          'video/webm'
+        ];
+        const supportedMime = mimeOptions.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+
+        try {
+          mediaRecorder = supportedMime
+            ? new MediaRecorder(stream, { mimeType: supportedMime })
+            : new MediaRecorder(stream);
+        } catch (err) {
+          mediaRecorder = new MediaRecorder(stream);
+        }
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          const blobType = mediaRecorder.mimeType || 'video/webm';
+          const ext = blobType.includes('mp4') ? 'mp4' : 'webm';
+          const blob = new Blob(recordedChunks, { type: blobType });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `async-found-footage-${Date.now()}.${ext}`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+        };
+
+        mediaRecorder.start(250);
+        isRecording = true;
+        recStartTime = performance.now();
+        recBtn.textContent = 'STOP & SAVE';
+        recBtn.classList.add('rec-active');
+        recIndicator.style.display = 'inline';
+      } else {
+        isRecording = false;
+        recBtn.textContent = 'REC FOOTAGE';
+        recBtn.classList.remove('rec-active');
+        recIndicator.style.display = 'none';
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+      }
+    }
+
+    function updateSimulation(dt, now) {
       updateOpticalFlow();
 
       let fwd = 0;
       let strafe = 0;
-      const moveSpeed = 3.2 * dt;
-      const turnSpeed = 1.8 * dt;
+      const moveSpeed = 3.3 * dt;
+      const turnSpeed = 1.85 * dt;
 
       if (holdFlags.fwd) fwd += moveSpeed;
       if (holdFlags.back) fwd -= moveSpeed;
@@ -885,12 +1221,15 @@
         coordsLabel.textContent = `POS: ${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)}`;
 
         nearbyDoor = null;
-        for (const item of doorMeshes) {
-          const dist = Math.hypot(playerPos.x - item.data.x, playerPos.z - item.data.z);
-          if (dist < 1.85) {
-            nearbyDoor = item.data;
-            break;
+        for (const [, chunkObj] of activeChunks) {
+          for (const d of chunkObj.doors) {
+            const dist = Math.hypot(playerPos.x - d.x, playerPos.z - d.z);
+            if (dist < 1.9) {
+              nearbyDoor = d;
+              break;
+            }
           }
+          if (nearbyDoor) break;
         }
 
         if (nearbyDoor) {
@@ -904,7 +1243,12 @@
         const toPlayerZ = playerPos.z - bacteriaPos.z;
         const distToPlayer = Math.hypot(toPlayerX, toPlayerZ);
 
-        if (distToPlayer < 8.5) {
+        // Keep entity within active fog ring if player sprints far away
+        if (distToPlayer > 36) {
+          spawnBacteriaFarFromPlayer();
+        }
+
+        if (distToPlayer < 9.5) {
           bacteriaState = 'chase';
           threatLabel.textContent = 'ENTITY: CHASING';
         } else {
@@ -912,7 +1256,7 @@
           threatLabel.textContent = 'ENTITY: STALKING';
         }
 
-        const speed = bacteriaState === 'chase' ? 2.35 * dt : 0.95 * dt;
+        const speed = bacteriaState === 'chase' ? 2.4 * dt : 0.9 * dt;
         if (distToPlayer > 0.1) {
           const stepX = (toPlayerX / distToPlayer) * speed;
           const stepZ = (toPlayerZ / distToPlayer) * speed;
@@ -920,8 +1264,10 @@
           if (!collidesWall(bacteriaPos.x, bacteriaPos.z + stepZ)) bacteriaPos.z += stepZ;
         }
 
-        bacteriaGroup.position.set(bacteriaPos.x, 0, bacteriaPos.z);
+        bacteriaGroup.position.x = bacteriaPos.x;
+        bacteriaGroup.position.z = bacteriaPos.z;
         bacteriaGroup.lookAt(playerPos.x, 0, playerPos.z);
+        animateBacteria(now / 1000, bacteriaState === 'chase');
 
         if (distToPlayer < 1.05) {
           triggerKillAndRespawn();
@@ -932,8 +1278,9 @@
     function loop(now) {
       const dt = Math.min(0.1, (now - lastTime) / 1000);
       lastTime = now;
-      updateSimulation(dt);
+      updateSimulation(dt, now);
       renderer.render(scene, camera);
+      drawFoundFootageFrame(now);
       requestAnimationFrame(loop);
     }
 
@@ -982,10 +1329,9 @@
       if (mode === 'null_hunt') {
         enterTheComplex();
       } else if (mode === 'in_zone') {
-        const nextX = playerPos.x - Math.sin(yaw) * 1.4;
-        const nextZ = playerPos.z - Math.cos(yaw) * 1.4;
-        playerPos.x = Math.max(-17.5, Math.min(17.5, nextX));
-        playerPos.z = Math.max(-17.5, Math.min(17.5, nextZ));
+        playerPos.x -= Math.sin(yaw) * 1.4;
+        playerPos.z -= Math.cos(yaw) * 1.4;
+        updateStreamingChunks();
       }
     });
 
@@ -999,6 +1345,7 @@
       startNullZoneHunt();
     });
 
+    recBtn.addEventListener('click', toggleFoundFootageRecording);
     startBtn.addEventListener('click', startCameraAndSensors);
   </script>
 </body>
