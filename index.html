@@ -3,29 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>THE COMPLEX // ASYNC AR</title>
+  <title>A-SYNC // LEVEL 0: THE COMPLEX (AR)</title>
   <style>
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #070705;
-      color: #f4e68c;
+      background: #050504;
       font-family: "Courier New", Courier, monospace;
-      touch-action: none;
+      color: #fff2a6;
     }
 
-    #cam-video {
+    #video-feed {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      z-index: 1;
-      background: #090906;
+      z-index: 0;
+      background: #050504;
     }
 
     #ar-canvas {
@@ -33,20 +38,75 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      z-index: 2;
+      z-index: 1;
       pointer-events: none;
     }
 
     #touch-layer {
       position: fixed;
       inset: 0;
-      z-index: 3;
+      z-index: 2;
+      background: transparent;
+    }
+
+    #static-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      opacity: 0;
+      background-image: repeating-radial-gradient(circle at 30% 40%, rgba(255,255,255,0.22) 0, rgba(0,0,0,0.65) 2px, rgba(255,255,255,0.12) 4px);
+      mix-blend-mode: screen;
+      transition: opacity 0.08s linear;
+    }
+
+    #blood-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 7;
+      pointer-events: none;
+      opacity: 0;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(120, 0, 0, 0.16) 22%, rgba(92, 0, 0, 0.78) 72%, rgba(42, 0, 0, 0.96) 100%),
+        linear-gradient(180deg, rgba(135, 0, 0, 0.72) 0%, rgba(70, 0, 0, 0.15) 35%, rgba(60, 0, 0, 0.2) 70%, rgba(110, 0, 0, 0.85) 100%);
+      transition: opacity 0.12s ease-out;
+    }
+
+    #death-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+      opacity: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(18, 0, 0, 0.92);
+      color: #ff4d4d;
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.25s ease-in;
+    }
+
+    #death-title {
+      font-size: clamp(28px, 7vw, 52px);
+      font-weight: bold;
+      letter-spacing: 5px;
+      text-shadow: 0 0 18px rgba(255, 40, 40, 0.65);
+      margin-bottom: 10px;
+    }
+
+    #death-sub {
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: #ffb8b8;
     }
 
     #hud {
       position: fixed;
       inset: 0;
-      z-index: 4;
+      z-index: 3;
       pointer-events: none;
       display: none;
       flex-direction: column;
@@ -59,15 +119,41 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 10px;
+      flex-wrap: wrap;
     }
 
-    .panel {
-      background: rgba(12, 12, 8, 0.78);
-      border: 1px solid rgba(244, 230, 140, 0.45);
+    .hud-panel {
+      background: rgba(12, 12, 8, 0.72);
+      border: 1px solid rgba(255, 240, 150, 0.35);
       padding: 8px 12px;
-      font-size: 12px;
-      line-height: 1.4;
       backdrop-filter: blur(4px);
+      font-size: 12px;
+      line-height: 1.45;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .hud-title {
+      font-weight: bold;
+      font-size: 13px;
+      color: #fff5b8;
+    }
+
+    .hud-sub {
+      color: #d8ca78;
+      font-size: 11px;
+    }
+
+    #prompt-banner {
+      align-self: center;
+      background: rgba(20, 18, 8, 0.85);
+      border: 1px solid #ffe875;
+      color: #fff6b3;
+      padding: 8px 16px;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      display: none;
     }
 
     .hud-bottom {
@@ -77,1539 +163,1659 @@
       gap: 12px;
     }
 
-    .controls-group {
-      pointer-events: auto;
+    .control-group {
       display: flex;
+      gap: 8px;
+      pointer-events: auto;
       flex-wrap: wrap;
-      gap: 6px;
-      max-width: 280px;
     }
 
-    button {
-      pointer-events: auto;
-      background: rgba(244, 230, 140, 0.14);
-      color: #fff2a6;
-      border: 1px solid #f4e68c;
-      padding: 9px 12px;
+    .hud-btn {
+      background: rgba(18, 18, 12, 0.82);
+      border: 1px solid rgba(255, 240, 150, 0.55);
+      color: #fff3ad;
       font-family: inherit;
       font-size: 12px;
       font-weight: bold;
-      letter-spacing: 0.05em;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 12px 14px;
       cursor: pointer;
     }
 
-    button:active, button.active {
-      background: #f4e68c;
-      color: #111108;
-    }
-
-    button.rec-active {
-      background: #c92a2a;
-      border-color: #ff8787;
+    .hud-btn:active,
+    .hud-btn.active {
+      background: rgba(255, 236, 128, 0.28);
+      border-color: #ffffff;
       color: #ffffff;
     }
 
-    #rec-indicator {
-      display: none;
-      color: #ff6b6b;
-      font-weight: bold;
+    .hud-btn.rec-active {
+      background: rgba(180, 24, 24, 0.88);
+      border-color: #ff9999;
+      color: #ffffff;
     }
 
-    #logo-splash {
-      position: fixed;
-      inset: 0;
-      z-index: 25;
-      background: #070705;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      opacity: 1;
-      transition: opacity 0.9s ease;
-    }
-
-    #logo-splash.fade-out {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    #async-logo-img {
-      max-width: min(320px, 76vw);
-      max-height: 45vh;
-      object-fit: contain;
-      display: block;
-    }
-
-    #logo-fallback {
-      display: none;
-      font-size: 24px;
-      letter-spacing: 0.22em;
-      color: #fff2a6;
-      border: 1px solid rgba(244, 230, 140, 0.5);
-      padding: 16px 24px;
-    }
-
-    .modal-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 12;
-      background: #080806;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: left;
-      padding: 24px;
+    .hud-btn.voice-active {
+      background: rgba(24, 118, 82, 0.88);
+      border-color: #9effd8;
+      color: #ffffff;
     }
 
     #start-screen {
-      display: none;
+      position: fixed;
+      inset: 0;
       z-index: 10;
-    }
-
-    .unit-box {
-      width: 100%;
-      max-width: 540px;
-      background: rgba(14, 14, 10, 0.94);
-      border: 1px solid rgba(244, 230, 140, 0.48);
-      padding: 20px 22px;
+      background: radial-gradient(circle at center, #1b190e 0%, #070705 100%);
       display: flex;
       flex-direction: column;
-      gap: 12px;
-    }
-
-    .unit-header {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      letter-spacing: 0.1em;
-      color: #b5a963;
-      border-bottom: 1px solid rgba(244, 230, 140, 0.22);
-      padding-bottom: 8px;
-    }
-
-    .unit-box h1 {
-      margin: 0;
-      font-size: 20px;
-      letter-spacing: 0.12em;
-      color: #fff2a6;
-    }
-
-    .unit-box p {
-      margin: 0;
-      font-size: 12px;
-      line-height: 1.55;
-      color: #d9ce8c;
-    }
-
-    .unit-specs {
-      font-size: 11px;
-      line-height: 1.5;
-      color: #a99e5d;
-      border-top: 1px solid rgba(244, 230, 140, 0.18);
-      padding-top: 10px;
-    }
-
-    .room-row {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
       align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      overflow-y: auto;
     }
 
-    input[type="text"] {
-      user-select: text;
-      -webkit-user-select: text;
+    .login-box {
       width: 100%;
-      background: rgba(244, 230, 140, 0.08);
-      border: 1px solid #f4e68c;
-      color: #fff7c2;
-      font-family: inherit;
-      font-size: 14px;
-      padding: 10px 12px;
-      outline: none;
+      max-width: 440px;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 235, 130, 0.5);
+      background: rgba(24, 22, 12, 0.82);
+      text-align: left;
     }
 
-    #room-code-input {
-      flex: 1 1 160px;
-      width: auto;
-      font-size: 12px;
-      padding: 9px 10px;
+    .login-label {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      color: #ffe875;
+      margin-bottom: 6px;
       text-transform: uppercase;
     }
 
-    #status-msg {
-      min-height: 18px;
-      font-size: 11px;
-      color: #ffbe6b;
-    }
-
-    #static-flash {
-      position: fixed;
-      inset: 0;
-      z-index: 9;
-      pointer-events: none;
-      opacity: 0;
-      background: repeating-linear-gradient(
-        0deg,
-        rgba(255, 255, 255, 0.14) 0px,
-        rgba(255, 255, 255, 0.14) 2px,
-        rgba(0, 0, 0, 0.25) 2px,
-        rgba(0, 0, 0, 0.25) 4px
-      );
-      transition: opacity 0.15s ease;
-    }
-
-    #blood-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 15;
-      pointer-events: none;
-      opacity: 0;
-      background: radial-gradient(circle at center, rgba(168, 12, 12, 0.84) 0%, rgba(88, 0, 0, 0.97) 100%);
-      transition: opacity 0.55s ease-in;
-    }
-
-    #death-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 16;
-      pointer-events: none;
-      opacity: 0;
-      background: #000000;
+    .login-row {
       display: flex;
+      gap: 8px;
       align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      transition: opacity 0.45s ease;
     }
 
-    #death-screen span {
-      color: #ece6da;
-      font-size: 22px;
+    .login-input {
+      flex: 1;
+      background: rgba(8, 8, 5, 0.9);
+      border: 1px solid rgba(255, 240, 150, 0.5);
+      color: #fff6b8;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 8px 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    .login-input:focus {
+      border-color: #ffffff;
+    }
+
+    .suit-preview-pill {
+      padding: 8px 10px;
+      border: 1px solid rgba(255, 240, 150, 0.45);
+      font-size: 11px;
       font-weight: bold;
-      letter-spacing: 0.22em;
+      letter-spacing: 1px;
+      white-space: nowrap;
+      text-transform: uppercase;
     }
 
-    #prompt-banner {
-      position: fixed;
-      left: 50%;
-      bottom: 92px;
-      transform: translateX(-50%);
-      z-index: 5;
-      background: rgba(14, 14, 9, 0.88);
-      border: 1px solid #fff099;
-      padding: 7px 14px;
+    .brand-frame {
+      border: 2px solid #ffe875;
+      padding: 14px 22px;
+      margin-bottom: 14px;
+      background: rgba(255, 235, 130, 0.06);
+      max-width: 440px;
+      width: 100%;
+    }
+
+    .brand-logo-img {
+      display: block;
+      max-width: 240px;
+      max-height: 76px;
+      width: auto;
+      height: auto;
+      margin: 0 auto 8px auto;
+      object-fit: contain;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: #d8ca78;
+      margin-bottom: 6px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: #fff5b8;
+    }
+
+    .start-desc {
+      max-width: 440px;
       font-size: 12px;
-      color: #fff099;
-      display: none;
-      white-space: nowrap;
+      line-height: 1.55;
+      color: #e3d68b;
+      margin-bottom: 14px;
+    }
+
+    .mp-box {
+      width: 100%;
+      max-width: 440px;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 235, 130, 0.42);
+      background: rgba(16, 15, 9, 0.85);
+      text-align: left;
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+
+    .mp-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mp-btn {
+      background: rgba(26, 24, 14, 0.92);
+      border: 1px solid rgba(255, 240, 150, 0.55);
+      color: #fff3ad;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+
+    .mp-btn:active {
+      background: rgba(255, 236, 128, 0.28);
+      color: #ffffff;
+    }
+
+    #mp-status {
+      margin-top: 8px;
+      color: #d8ca78;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    #start-btn {
+      background: #ffe875;
+      color: #141208;
+      border: none;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 14px 26px;
+      cursor: pointer;
+    }
+
+    #start-btn:active {
+      background: #ffffff;
+    }
+
+    #status-msg {
+      margin-top: 12px;
+      font-size: 11px;
+      color: #c7b868;
+      max-width: 400px;
+      min-height: 16px;
     }
   </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module">
+    import Peer from 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/+esm';
+    window.PeerJSClass = Peer;
+    window.dispatchEvent(new Event('peerjs-ready'));
+  </script>
 </head>
 <body>
-  <div id="logo-splash">
-    <img id="async-logo-img" src="./async.jpg" alt="ASYNC" />
-    <div id="logo-fallback">ASYNC</div>
-  </div>
-
-  <div id="login-screen" class="modal-screen">
-    <div class="unit-box">
-      <div class="unit-header">
-        <span>ASYNC PERSONNEL REGISTRY</span>
-        <span>AUTH REQUIRED</span>
-      </div>
-      <h1>RESEARCHER IDENTIFICATION</h1>
-      <p>
-        Enter your Async Researcher name for field telemetry logging and hazmat suit transponder identification inside the Complex.
-      </p>
-      <input id="researcher-input" type="text" maxlength="22" placeholder="ENTER RESEARCHER NAME..." autocomplete="off" />
-      <button id="login-btn" style="padding:12px 18px;font-size:13px;width:100%;">CONFIRM CREDENTIALS</button>
-    </div>
-  </div>
-
-  <div id="start-screen" class="modal-screen">
-    <div class="unit-box">
-      <div class="unit-header">
-        <span>ASYNC RESEARCH // UNIT 04-AR</span>
-        <span id="badge-header">OPERATOR</span>
-      </div>
-      <h1>OPTICAL FIELD TERMINAL</h1>
-      <p>
-        Calibrates optical sensor and orientation telemetry to detect spatial Null Zones and cross into the Complex with live audio capture, archive recording, and serverless PeerJS room codes.
-      </p>
-      <div class="room-row">
-        <input id="room-code-input" type="text" maxlength="24" placeholder="ROOM CODE (E.G. ASYNC-4821)" autocomplete="off" />
-        <button id="gen-room-btn" type="button" style="padding:9px 10px;font-size:11px;">NEW CODE</button>
-        <button id="host-room-btn" type="button" style="padding:9px 10px;font-size:11px;">HOST ROOM</button>
-        <button id="join-room-btn" type="button" style="padding:9px 10px;font-size:11px;">JOIN ROOM</button>
-      </div>
-      <div id="p2p-status" style="font-size:11px;color:#b5a963;">P2P LINK: OFFLINE (HOST OR JOIN A ROOM CODE)</div>
-      <div class="unit-specs">
-        OPTICS: REAR CAMERA STREAM // TELEMETRY: 6-DOF GYRO &amp; OPTICAL FLOW<br />
-        MULTIPLAYER: SERVERLESS WEBRTC (PEERJS ROOM CODES) // RECORDER: ASYNC ARCHIVE
-      </div>
-      <button id="start-btn" style="padding:12px 18px;font-size:13px;width:100%;">ENGAGE SENSOR LINK</button>
-      <div id="status-msg"></div>
-    </div>
-  </div>
-
-  <video id="cam-video" playsinline autoplay muted></video>
+  <video id="video-feed" autoplay playsinline muted></video>
   <canvas id="ar-canvas"></canvas>
   <div id="touch-layer"></div>
   <div id="static-flash"></div>
   <div id="blood-overlay"></div>
-  <div id="death-screen"><span>YOU DID NOT ESCAPE</span></div>
-  <div id="prompt-banner"></div>
+
+  <div id="death-screen">
+    <div id="death-title">SUBJECT TERMINATED</div>
+    <div id="death-sub">SUIT INTEGRITY LOST // RE-INSERTING INTO LEVEL 0</div>
+  </div>
 
   <div id="hud">
     <div class="hud-top">
-      <div class="panel">
-        <div><strong>ASYNC // <span id="hud-researcher">RESEARCHER</span></strong> <span id="rec-indicator">● REC</span></div>
-        <div id="zone-label">REAL WORLD (TAP OR WALK INTO NULL ZONE)</div>
-        <div id="coords-label">POS: 0.0, 0.0</div>
-        <div id="hud-p2p-label" style="color:#b5a963;font-size:11px;">P2P: SOLO</div>
+      <div class="hud-panel">
+        <div class="hud-title" id="zone-label">LEVEL 0 // THE COMPLEX</div>
+        <div class="hud-sub" id="coords-label">POS: 0.0, 0.0</div>
+        <div class="hud-sub" id="researcher-hud-label">RESEARCHER: RESEARCHER-01</div>
+        <div class="hud-sub" id="mp-hud-label">LINK: OFFLINE // SOLO</div>
+        <div class="hud-sub" id="voice-hud-label">VOICE: MUTED</div>
       </div>
-      <div class="panel" style="text-align:right;">
-        <div id="threat-label">ENTITY: DORMANT</div>
-        <div id="cam-move-label">CAM WALK: ON</div>
-        <div style="margin-top:6px;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;">
-          <button id="recenter-gyro-btn" style="padding:5px 8px;font-size:11px;">RECENTER GYRO</button>
-          <button id="audio-btn" style="padding:5px 8px;font-size:11px;">AUDIO: ON</button>
-          <button id="rec-btn" style="padding:5px 8px;font-size:11px;">REC FOOTAGE</button>
-        </div>
+      <div class="hud-panel" style="text-align: right;">
+        <div class="hud-title" id="threat-label">BACTERIA STALKING</div>
+        <div class="hud-sub" id="cam-move-label">CAM WALK: OFF</div>
+        <div class="hud-sub" id="rec-indicator" style="color:#ff6b6b; display:none;">● REC ACTIVE</div>
       </div>
     </div>
 
+    <div id="prompt-banner"></div>
+
     <div class="hud-bottom">
-      <div class="controls-group">
-        <button id="btn-fwd">WALK</button>
-        <button id="btn-camwalk" class="active">CAM WALK</button>
+      <div class="control-group">
+        <button class="hud-btn" id="btn-fwd">WALK FWD</button>
+        <button class="hud-btn" id="btn-camwalk">CAM WALK</button>
+        <button class="hud-btn" id="btn-recenter">RECENTER</button>
       </div>
-      <div class="controls-group" style="justify-content:flex-end;">
-        <button id="btn-interact">USE DOOR</button>
+      <div class="control-group">
+        <button class="hud-btn" id="btn-interact">USE DOOR</button>
+        <button class="hud-btn" id="btn-voice">VOICE: OFF</button>
+        <button class="hud-btn" id="btn-audio">AUDIO: ON</button>
+        <button class="hud-btn" id="btn-rec">REC FOOTAGE</button>
       </div>
     </div>
   </div>
 
+  <div id="start-screen">
+    <div class="login-box">
+      <label class="login-label" for="researcher-name-input">01 // RESEARCHER LOGIN NAME (SHOWN ABOVE SUIT)</label>
+      <div class="login-row">
+        <input
+          id="researcher-name-input"
+          class="login-input"
+          type="text"
+          maxlength="18"
+          placeholder="ENTER CALLSIGN (E.G. KANE)"
+          autocomplete="off"
+        />
+        <div id="suit-preview-pill" class="suit-preview-pill">SUIT #1</div>
+      </div>
+    </div>
+
+    <div class="brand-frame">
+      <img id="async-logo-img" class="brand-logo-img" src="async.jpg" alt="A-SYNC" onerror="this.style.display='none'" />
+      <div class="brand-sub">A-SYNC RESEARCH DIVISION // OPTIC RIFT</div>
+      <div class="brand-title">LEVEL 0: THE COMPLEX</div>
+    </div>
+
+    <p class="start-desc">
+      Drag to look around (or use device gyro), walk with <strong>WALK FWD</strong> or <strong>CAM WALK</strong>,
+      and enter the Null Zone rift to cross into shared levels. Teammates in the same zone appear with distinct
+      suit colors, floating name tags, and live voice chat.
+    </p>
+
+    <div class="mp-box">
+      <div><strong>02 // MULTIPLAYER ROOM CODE</strong></div>
+      <div class="mp-row">
+        <input id="room-code-input" class="login-input" type="text" maxlength="12" placeholder="ROOM CODE" />
+        <button type="button" class="mp-btn" id="btn-gen-room">NEW CODE</button>
+        <button type="button" class="mp-btn" id="btn-host-room">HOST ROOM</button>
+        <button type="button" class="mp-btn" id="btn-join-room">JOIN ROOM</button>
+      </div>
+      <div id="mp-status">STATUS: SOLO MODE // HOST OR JOIN A ROOM BEFORE ENGAGING</div>
+    </div>
+
+    <button id="start-btn">ENGAGE SENSOR LINK</button>
+    <div id="status-msg"></div>
+  </div>
+
   <script type="module">
-    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js';
-    import { Peer } from 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/+esm';
+    import * as THREE from 'three';
 
-    const logoSplash = document.getElementById('logo-splash');
-    const logoImg = document.getElementById('async-logo-img');
-    const logoFallback = document.getElementById('logo-fallback');
-    const loginScreen = document.getElementById('login-screen');
-    const researcherInput = document.getElementById('researcher-input');
-    const loginBtn = document.getElementById('login-btn');
-    const badgeHeader = document.getElementById('badge-header');
-    const hudResearcher = document.getElementById('hud-researcher');
+    const SUIT_PALETTES = [
+      { name: 'HAZARD YELLOW', suit: 0xf4c430, accent: 0xfff394, badgeBg: '#2b2305', badgeBorder: '#ffe875', badgeText: '#fff6b3' },
+      { name: 'CRYO CYAN',     suit: 0x26c6da, accent: 0x9cf4ff, badgeBg: '#062429', badgeBorder: '#6eeeff', badgeText: '#c8faff' },
+      { name: 'CRIMSON RIG',   suit: 0xe53935, accent: 0xff9e9c, badgeBg: '#2b0707', badgeBorder: '#ff7875', badgeText: '#ffd2d1' },
+      { name: 'VIOLET LAB',    suit: 0x9c27b0, accent: 0xea9eff, badgeBg: '#220629', badgeBorder: '#df85f2', badgeText: '#f7d6ff' },
+      { name: 'BIO LIME',      suit: 0x7cb342, accent: 0xc8f28d, badgeBg: '#172607', badgeBorder: '#b2e673', badgeText: '#e6ffc7' },
+      { name: 'AMBER ORANGE',  suit: 0xf57c00, accent: 0xffbe73, badgeBg: '#291503', badgeBorder: '#ffa94d', badgeText: '#ffe2c2' },
+      { name: 'COBALT BLUE',   suit: 0x3949ab, accent: 0x9aa8ff, badgeBg: '#090e29', badgeBorder: '#7c8eff', badgeText: '#d4dbff' },
+      { name: 'MAGMA ROSE',    suit: 0xd81b60, accent: 0xff8cb8, badgeBg: '#290514', badgeBorder: '#ff6ba3', badgeText: '#ffd1e3' }
+    ];
 
-    const roomCodeInput = document.getElementById('room-code-input');
-    const genRoomBtn = document.getElementById('gen-room-btn');
-    const hostRoomBtn = document.getElementById('host-room-btn');
-    const joinRoomBtn = document.getElementById('join-room-btn');
-    const p2pStatusEl = document.getElementById('p2p-status');
-    const hudP2pLabel = document.getElementById('hud-p2p-label');
-
-    let researcherName = localStorage.getItem('async_researcher_name') || '';
-    if (researcherName) {
-      researcherInput.value = researcherName;
+    function hashStringToIndex(str, modulo) {
+      const s = String(str || 'RESEARCHER');
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Math.abs(h) % modulo;
     }
 
-    function generateRoomCode() {
-      const num = Math.floor(1000 + Math.random() * 9000);
-      return `ASYNC-${num}`;
+    function getSuitPaletteForKey(key) {
+      return SUIT_PALETTES[hashStringToIndex(key, SUIT_PALETTES.length)];
     }
 
-    function normalizeRoomCode(raw) {
+    function accentForSuitHex(suitHex) {
+      const match = SUIT_PALETTES.find((p) => p.suit === suitHex);
+      if (match) return match.accent;
+      const c = new THREE.Color(suitHex);
+      c.offsetHSL(0, 0.1, 0.25);
+      return c.getHex();
+    }
+
+    function paletteForSuitHex(suitHex) {
+      return SUIT_PALETTES.find((p) => p.suit === suitHex) || SUIT_PALETTES[0];
+    }
+
+    const STORAGE_NAME_KEY = 'async_researcher_name_v1';
+    const researcherInputEl = document.getElementById('researcher-name-input');
+    const suitPreviewPillEl = document.getElementById('suit-preview-pill');
+    const researcherHudLabelEl = document.getElementById('researcher-hud-label');
+
+    function sanitizeResearcherName(raw) {
       const cleaned = String(raw || '')
+        .replace(/\s+/g, ' ')
         .trim()
         .toUpperCase()
-        .replace(/[^A-Z0-9_-]/g, '');
-      return cleaned || generateRoomCode();
+        .slice(0, 18);
+      return cleaned || 'RESEARCHER-01';
     }
 
-    roomCodeInput.value = generateRoomCode();
+    let researcherName = sanitizeResearcherName(localStorage.getItem(STORAGE_NAME_KEY) || '');
+    researcherInputEl.value = researcherName;
+    let localSuitPalette = getSuitPaletteForKey(researcherName);
 
-    logoImg.addEventListener('error', () => {
-      logoImg.style.display = 'none';
-      logoFallback.style.display = 'block';
+    function applyResearcherIdentityUI() {
+      researcherName = sanitizeResearcherName(researcherInputEl.value);
+      localStorage.setItem(STORAGE_NAME_KEY, researcherName);
+      localSuitPalette = getSuitPaletteForKey(researcherName);
+
+      const hexStr = `#${localSuitPalette.suit.toString(16).padStart(6, '0')}`;
+      suitPreviewPillEl.textContent = localSuitPalette.name;
+      suitPreviewPillEl.style.backgroundColor = localSuitPalette.badgeBg;
+      suitPreviewPillEl.style.borderColor = hexStr;
+      suitPreviewPillEl.style.color = localSuitPalette.badgeText;
+
+      if (researcherHudLabelEl) {
+        researcherHudLabelEl.textContent = `NAME: ${researcherName} // ${localSuitPalette.name}`;
+      }
+    }
+
+    applyResearcherIdentityUI();
+    researcherInputEl.addEventListener('input', () => {
+      applyResearcherIdentityUI();
+      if (typeof sendLocalPlayerState === 'function') {
+        sendLocalPlayerState(false, performance.now(), true);
+      }
     });
 
-    setTimeout(() => {
-      logoSplash.classList.add('fade-out');
-      setTimeout(() => {
-        logoSplash.remove();
-      }, 950);
-    }, 2200);
-
-    loginBtn.addEventListener('click', () => {
-      const clean = researcherInput.value.trim().toUpperCase() || 'RESEARCHER-01';
-      researcherName = clean;
-      localStorage.setItem('async_researcher_name', researcherName);
-      badgeHeader.textContent = researcherName;
-      hudResearcher.textContent = researcherName;
-      loginScreen.style.display = 'none';
-      startScreen.style.display = 'flex';
-    });
-
-    researcherInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') loginBtn.click();
-    });
-
-    const videoEl = document.getElementById('cam-video');
+    const videoEl = document.getElementById('video-feed');
     const canvasEl = document.getElementById('ar-canvas');
     const touchLayer = document.getElementById('touch-layer');
+    const staticFlash = document.getElementById('static-flash');
+    const bloodOverlay = document.getElementById('blood-overlay');
+    const deathScreen = document.getElementById('death-screen');
     const hudEl = document.getElementById('hud');
     const startScreen = document.getElementById('start-screen');
     const startBtn = document.getElementById('start-btn');
     const statusMsg = document.getElementById('status-msg');
     const zoneLabel = document.getElementById('zone-label');
     const coordsLabel = document.getElementById('coords-label');
+    const mpHudLabel = document.getElementById('mp-hud-label');
+    const voiceHudLabel = document.getElementById('voice-hud-label');
     const threatLabel = document.getElementById('threat-label');
     const camMoveLabel = document.getElementById('cam-move-label');
-    const staticFlash = document.getElementById('static-flash');
-    const bloodOverlay = document.getElementById('blood-overlay');
-    const deathScreen = document.getElementById('death-screen');
     const promptBanner = document.getElementById('prompt-banner');
-    const recBtn = document.getElementById('rec-btn');
+    const recBtn = document.getElementById('btn-rec');
+    const voiceBtn = document.getElementById('btn-voice');
+    const audioBtn = document.getElementById('btn-audio');
     const recIndicator = document.getElementById('rec-indicator');
-    const audioBtn = document.getElementById('audio-btn');
-    const recenterGyroBtn = document.getElementById('recenter-gyro-btn');
+    const recenterGyroBtn = document.getElementById('btn-recenter');
+    const roomCodeInput = document.getElementById('room-code-input');
+    const genRoomBtn = document.getElementById('btn-gen-room');
+    const hostRoomBtn = document.getElementById('btn-host-room');
+    const joinRoomBtn = document.getElementById('btn-join-room');
+    const mpStatusEl = document.getElementById('mp-status');
 
-    const textureLoader = new THREE.TextureLoader();
-    const CHUNK_SIZE = 16;
-    const CHUNK_RADIUS = 2;
-    const PITFALL_SPAWN_RADIUS = 30.0;
+    const flowCanvas = document.createElement('canvas');
+    flowCanvas.width = 96;
+    flowCanvas.height = 72;
+    const flowCtx = flowCanvas.getContext('2d', { willReadFrequently: true });
 
-    // Serverless PeerJS WebRTC room mesh state
-    let peerInstance = null;
-    let peerId = null;
-    let isRoomHost = false;
-    let activeRoomCode = '';
-    let peerConns = new Map(); // remotePeerId -> DataConnection
-    let peerPlayerStates = new Map(); // peerId -> player state object
-    let latestRemotePlayers = [];
+    const recCanvas = document.createElement('canvas');
+    const recCtx = recCanvas.getContext('2d');
+
+    let renderer, scene, camera;
+    let worldGroup = new THREE.Group();
+    let nullZoneMesh = null;
+    let hazmatGroup = null;
+    let waterMesh = null;
+    let activeMaterials = {};
+
+    let mode = 'idle';
+    let currentZoneKey = 'complex';
+    let zoneSeed = 101;
+    let activeChunks = new Map();
+    let radialPitfalls = [];
+    let nearbyDoor = null;
+    let pitfallCooldown = 0;
+
+    let activeEntities = [];
+    let jumpscareEntityGroup = null;
+    let jumpscareEntityType = 'clark';
+
+    let playerPos = new THREE.Vector3(0, 1.65, 0);
+    let yaw = 0;
+    let pitch = 0;
+    let walkPhase = 0;
+    let lastTime = performance.now();
+
+    let gyroActive = false;
+    let baseAlpha = null;
+    let baseBeta = null;
+    let lastRawAlpha = null;
+    let lastRawBeta = null;
+    let gyroPitchOffset = 0;
+
+    let lastTouchX = null;
+    let lastTouchY = null;
+    let pointerDownPos = null;
+    let holdFlags = { fwd: false };
+
+    let camWalkEnabled = false;
+    let prevFrame = null;
+    let smoothFlowX = 0;
+    let smoothFlowY = 0;
+
+    let jumpscareActive = false;
     let localIsDead = false;
+    let jumpscareElapsed = 0;
+    let jumpscareDuration = 1.65;
+    let jumpscareBloodShown = false;
+    let jumpscareDeathShown = false;
+    let jumpscareAnchorYaw = 0;
+
+    let audioCtx = null;
+    let masterGain = null;
+    let recDest = null;
+    let voiceMixGain = null;
+    let localMicSourceNode = null;
+    let audioMuted = false;
+    let voiceEnabled = false;
+    let localVoiceStream = null;
+    let ambientSource = null;
+    let ambientGain = null;
+    let howlOsc1 = null;
+    let howlOsc2 = null;
+    let howlGain = null;
+    let scareOsc = null;
+    let scareGain = null;
+    let lastWaterStepTime = 0;
+
+    let isRecording = false;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recStartTime = 0;
+
+    const ROOM_PREFIX = 'ASYNC_L0_MP_';
+    let peerInstance = null;
+    let peerId = '';
+    let peerRole = 'solo';
+    let activeRoomCode = '';
+    let hostConn = null;
+    let clientConns = new Map();
+    let voiceCalls = new Map();
+    let remoteVoiceAudios = new Map();
+    let remotePlayerStates = new Map();
+    let remoteHazmatRigs = new Map();
+    let latestRemotePlayers = [];
     let lastNetSend = 0;
 
-    function updateP2pUi() {
-      const peerCount = peerPlayerStates.size;
-      if (!peerInstance) {
-        p2pStatusEl.textContent = 'P2P LINK: OFFLINE (HOST OR JOIN A ROOM CODE)';
-        hudP2pLabel.textContent = 'P2P: SOLO';
-        return;
+    const CHUNK_SIZE = 16;
+    const CHUNK_RADIUS = 2;
+    const PITFALL_RADIUS = 30;
+
+    const ZONES = {
+      complex: {
+        name: 'LEVEL 0 // THE COMPLEX',
+        wallColor: '#cfc278',
+        floorColor: '#9e9252',
+        ceilColor: '#b8ab68',
+        lightColor: '#fff9cc',
+        fogColor: 0xc2b56b,
+        wallChance: 0.46,
+        height: 3.2,
+        entityTypes: ['bacteria'],
+        exitTargets: [
+          { target: 'poolrooms', label: 'DOOR -> LEVEL 37 POOLROOMS' },
+          { target: 'hotel', label: 'DOOR -> LEVEL 5 TERROR HOTEL' },
+          { target: 'pitfalls', label: 'DOOR -> MOSAIC PITFALLS' }
+        ]
+      },
+      poolrooms: {
+        name: 'LEVEL 37 // THE POOLROOMS',
+        wallColor: '#d8eff5',
+        floorColor: '#8ad4e3',
+        ceilColor: '#e9f7fa',
+        lightColor: '#ffffff',
+        fogColor: 0xb7e6f0,
+        wallChance: 0.34,
+        height: 3.8,
+        hasWater: true,
+        entityTypes: ['starfish'],
+        exitTargets: [
+          { target: 'complex', label: 'DOOR -> LEVEL 0 COMPLEX' },
+          { target: 'mall', label: 'DOOR -> LEVEL 33 THE MALL' }
+        ]
+      },
+      hotel: {
+        name: 'LEVEL 5 // TERROR HOTEL',
+        wallColor: '#6e2323',
+        floorColor: '#3b1515',
+        ceilColor: '#240c0c',
+        lightColor: '#ff9e7a',
+        fogColor: 0x361111,
+        wallChance: 0.52,
+        height: 3.3,
+        entityTypes: ['clark'],
+        exitTargets: [
+          { target: 'complex', label: 'DOOR -> LEVEL 0 COMPLEX' },
+          { target: 'redcity', label: 'DOOR -> RED CITY OUTSKIRTS' },
+          { target: 'library', label: 'DOOR -> THE ENDLESS LIBRARY' }
+        ]
+      },
+      redcity: {
+        name: 'RED CITY // CRIMSON RUINS',
+        wallColor: '#7a1c18',
+        floorColor: '#47100e',
+        ceilColor: '#290706',
+        lightColor: '#ff6b57',
+        fogColor: 0x420d0b,
+        wallChance: 0.5,
+        height: 4.0,
+        isRedCity: true,
+        entityTypes: ['clark', 'bacteria'],
+        exitTargets: [
+          { target: 'hotel', label: 'DOOR -> LEVEL 5 HOTEL' },
+          { target: 'level94', label: 'DOOR -> LEVEL 94 MOTION' },
+          { target: 'redrooms', label: 'DOOR -> REDROOMS' }
+        ]
+      },
+      redcity_yellow_hall: {
+        name: 'RED CITY // YELLOW COMPLEX HALLWAY',
+        wallColor: '#cfc278',
+        floorColor: '#9e9252',
+        ceilColor: '#b8ab68',
+        lightColor: '#fff9cc',
+        fogColor: 0xc2b56b,
+        wallChance: 0.0,
+        height: 3.2,
+        isRedCityYellowHall: true,
+        entityTypes: ['bacteria'],
+        exitTargets: [
+          { target: 'redcity', label: 'DOOR -> RED CITY STREET' }
+        ]
+      },
+      level94: {
+        name: 'LEVEL 94 // MOTION',
+        wallColor: '#5c7854',
+        floorColor: '#3c5237',
+        ceilColor: '#8fa8b8',
+        lightColor: '#fff2b2',
+        fogColor: 0x6b8273,
+        wallChance: 0.38,
+        height: 3.4,
+        entityTypes: ['clark'],
+        exitTargets: [
+          { target: 'redcity', label: 'DOOR -> RED CITY' },
+          { target: 'house', label: 'DOOR -> SINGULAR HOUSE' }
+        ]
+      },
+      pitfalls: {
+        name: 'THE PITFALLS // MOSAIC SHAFT',
+        wallColor: '#544c3f',
+        floorColor: '#2e2922',
+        ceilColor: '#1c1915',
+        lightColor: '#e8c574',
+        fogColor: 0x24201a,
+        wallChance: 0.0,
+        height: 3.6,
+        isSingularMosaicPitfalls: true,
+        entityTypes: ['bacteria', 'clark'],
+        exitTargets: [
+          { target: 'complex', label: 'DOOR -> LEVEL 0 COMPLEX' }
+        ]
+      },
+      basement: {
+        name: 'SINGULAR HOUSE // BASEMENT',
+        wallColor: '#524b42',
+        floorColor: '#332e28',
+        ceilColor: '#211e1a',
+        lightColor: '#ffd48a',
+        fogColor: 0x26221d,
+        wallChance: 0.0,
+        height: 3.1,
+        isSingleHoleBasement: true,
+        isSingularHouseBasement: true,
+        entityTypes: ['smiler'],
+        exitTargets: []
+      },
+      ff1_hallway: {
+        name: 'FF1 // SUB-LEVEL HALLWAY',
+        wallColor: '#8f846b',
+        floorColor: '#5e5645',
+        ceilColor: '#423c30',
+        lightColor: '#fff0bd',
+        fogColor: 0x474033,
+        wallChance: 0.0,
+        height: 3.2,
+        isFF1Hallway: true,
+        entityTypes: ['bacteria'],
+        exitTargets: [
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
+        ]
+      },
+      redrooms: {
+        name: 'THE REDROOMS // CRIMSON CORRIDOR',
+        wallColor: '#590808',
+        floorColor: '#2e0303',
+        ceilColor: '#1a0101',
+        lightColor: '#ff2e2e',
+        fogColor: 0x290202,
+        wallChance: 0.56,
+        height: 3.0,
+        darkZone: true,
+        entityTypes: ['smiler'],
+        exitTargets: [
+          { target: 'complex', label: 'DOOR -> LEVEL 0 COMPLEX' },
+          { target: 'redcity', label: 'DOOR -> RED CITY' }
+        ]
+      },
+      house: {
+        name: 'SINGULAR HOUSE // LIVING HALL',
+        wallColor: '#8f7d63',
+        floorColor: '#5c4938',
+        ceilColor: '#736552',
+        lightColor: '#ffeaad',
+        fogColor: 0x544838,
+        wallChance: 0.28,
+        height: 3.0,
+        furnished: true,
+        entityTypes: ['clark', 'smiler'],
+        exitTargets: [
+          { target: 'level94', label: 'DOOR -> LEVEL 94' },
+          { target: 'library', label: 'DOOR -> THE LIBRARY' }
+        ]
+      },
+      mall: {
+        name: 'LEVEL 33 // INFINITE MALL',
+        wallColor: '#b8ada0',
+        floorColor: '#857b70',
+        ceilColor: '#9c9286',
+        lightColor: '#ffffff',
+        fogColor: 0x8c8277,
+        wallChance: 0.32,
+        height: 3.6,
+        furnished: true,
+        entityTypes: ['bacteria', 'smiler'],
+        exitTargets: [
+          { target: 'poolrooms', label: 'DOOR -> LEVEL 37 POOLROOMS' },
+          { target: 'library', label: 'DOOR -> THE LIBRARY' }
+        ]
+      },
+      library: {
+        name: 'THE ENDLESS LIBRARY // ARCHIVES',
+        wallColor: '#6b4c32',
+        floorColor: '#422d1c',
+        ceilColor: '#2e1f13',
+        lightColor: '#ffe3a3',
+        fogColor: 0x362517,
+        wallChance: 0.42,
+        height: 3.5,
+        furnished: true,
+        entityTypes: ['smiler'],
+        exitTargets: [
+          { target: 'house', label: 'DOOR -> SINGULAR HOUSE' },
+          { target: 'mall', label: 'DOOR -> LEVEL 33 MALL' }
+        ]
       }
-      const role = isRoomHost ? 'HOST' : 'CLIENT';
-      const codeDisp = activeRoomCode || peerId || 'CONNECTED';
-      p2pStatusEl.textContent = `P2P LINK: ${role} // ROOM ${codeDisp} (${peerCount + 1} IN ROOM)`;
-      hudP2pLabel.textContent = `P2P: ${codeDisp} (${peerCount + 1}P)`;
+    };
+
+    function setStatus(msg) {
+      statusMsg.textContent = msg;
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 6; i++) {
+        out += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return out;
+    }
+
+    function normalizeRoomCode(raw) {
+      return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    }
+
+    function setMpStatus(msg) {
+      if (mpStatusEl) mpStatusEl.textContent = msg;
+    }
+
+    function updateVoiceUi() {
+      if (!voiceBtn || !voiceHudLabel) return;
+      voiceBtn.classList.toggle('voice-active', voiceEnabled);
+      voiceBtn.textContent = voiceEnabled ? 'VOICE: ON' : 'VOICE: OFF';
+      const activeCallsCount = Array.from(voiceCalls.values()).filter((c) => c && c.open).length;
+      if (!voiceEnabled) {
+        voiceHudLabel.textContent = 'VOICE: MUTED';
+      } else if (activeCallsCount > 0) {
+        voiceHudLabel.textContent = `VOICE: LIVE (${activeCallsCount} PEER${activeCallsCount > 1 ? 'S' : ''})`;
+      } else {
+        voiceHudLabel.textContent = 'VOICE: MIC READY';
+      }
+    }
+
+    function updateP2pUi() {
+      if (!mpHudLabel) return;
+      const sharedZoneCount = latestRemotePlayers.length;
+      if (peerRole === 'host') {
+        mpHudLabel.textContent = `HOST // ${activeRoomCode} (${sharedZoneCount} IN ZONE)`;
+      } else if (peerRole === 'client') {
+        mpHudLabel.textContent = `CLIENT // ${activeRoomCode} (${sharedZoneCount} IN ZONE)`;
+      } else {
+        mpHudLabel.textContent = `LINK: OFFLINE (${sharedZoneCount} IN ZONE)`;
+      }
+      updateVoiceUi();
     }
 
     function refreshRemotePlayersList() {
       const list = [];
-      for (const [id, st] of peerPlayerStates.entries()) {
+      for (const [id, st] of remotePlayerStates.entries()) {
         if (!id || id === peerId) continue;
-        if (st && st.zone === currentZoneKey) {
-          list.push({ ...st, id });
+        if (mode === 'in_zone' && st.zone === currentZoneKey) {
+          list.push(st);
         }
       }
       latestRemotePlayers = list;
       updateP2pUi();
     }
 
-    function broadcastPayload(payload, excludePeerId = null) {
-      for (const [remoteId, conn] of peerConns.entries()) {
-        if (remoteId === excludePeerId) continue;
-        if (conn && conn.open) {
-          try {
-            conn.send(payload);
-          } catch (_) {}
+    function attachLocalMicToAudioGraph() {
+      if (!audioCtx || !recDest || !localVoiceStream) return;
+      if (localMicSourceNode) {
+        try { localMicSourceNode.disconnect(); } catch (_) {}
+        localMicSourceNode = null;
+      }
+      const tracks = localVoiceStream.getAudioTracks();
+      if (tracks.length > 0) {
+        localMicSourceNode = audioCtx.createMediaStreamSource(new MediaStream([tracks[0]]));
+        localMicSourceNode.connect(recDest);
+      }
+    }
+
+    function routeRemoteVoiceStream(remotePeerId, stream) {
+      if (!remotePeerId || !stream) return;
+      let audioEl = remoteVoiceAudios.get(remotePeerId);
+      if (!audioEl) {
+        audioEl = document.createElement('audio');
+        audioEl.autoplay = true;
+        audioEl.playsInline = true;
+        document.body.appendChild(audioEl);
+        remoteVoiceAudios.set(remotePeerId, audioEl);
+      }
+      audioEl.srcObject = stream;
+      audioEl.muted = !voiceEnabled || audioMuted;
+      audioEl.play().catch(() => {});
+
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        if (!voiceMixGain) {
+          voiceMixGain = audioCtx.createGain();
+          voiceMixGain.gain.value = 1.0;
+          voiceMixGain.connect(audioCtx.destination);
+          if (recDest) {
+            voiceMixGain.connect(recDest);
+          }
+        }
+        try {
+          const srcNode = audioCtx.createMediaStreamSource(stream);
+          srcNode.connect(voiceMixGain);
+        } catch (_) {}
+      }
+      updateVoiceUi();
+    }
+
+    function syncRemoteVoicePlaybackState() {
+      const shouldHear = voiceEnabled && !audioMuted;
+      for (const audioEl of remoteVoiceAudios.values()) {
+        audioEl.muted = !shouldHear;
+        if (shouldHear && audioEl.srcObject) {
+          audioEl.play().catch(() => {});
+        }
+      }
+      if (voiceMixGain && audioCtx) {
+        voiceMixGain.gain.setTargetAtTime(shouldHear ? 1.0 : 0.0, audioCtx.currentTime, 0.03);
+      }
+      updateVoiceUi();
+    }
+
+    function callPeerForVoice(targetPeerId) {
+      if (!voiceEnabled || !localVoiceStream || !peerInstance || !targetPeerId || targetPeerId === peerId) return;
+      if (voiceCalls.has(targetPeerId)) return;
+      try {
+        const call = peerInstance.call(targetPeerId, localVoiceStream);
+        if (!call) return;
+        voiceCalls.set(targetPeerId, call);
+        call.on('stream', (remoteStream) => {
+          routeRemoteVoiceStream(targetPeerId, remoteStream);
+        });
+        call.on('close', () => {
+          voiceCalls.delete(targetPeerId);
+          updateVoiceUi();
+        });
+        call.on('error', () => {
+          voiceCalls.delete(targetPeerId);
+          updateVoiceUi();
+        });
+      } catch (_) {}
+    }
+
+    function initiateVoiceCallsToConnectedPeers() {
+      if (!voiceEnabled || !localVoiceStream || !peerInstance) return;
+      if (peerRole === 'host') {
+        for (const remoteId of clientConns.keys()) {
+          callPeerForVoice(remoteId);
+        }
+      } else if (peerRole === 'client' && hostConn && hostConn.peer) {
+        callPeerForVoice(hostConn.peer);
+      }
+    }
+
+    async function toggleVoiceChat() {
+      ensureAudioGraph();
+      if (!voiceEnabled) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          setStatus('Microphone API unavailable in this browser.');
+          return;
+        }
+        try {
+          if (!localVoiceStream) {
+            localVoiceStream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true
+              },
+              video: false
+            });
+          } else {
+            for (const t of localVoiceStream.getAudioTracks()) {
+              t.enabled = true;
+            }
+          }
+          attachLocalMicToAudioGraph();
+          voiceEnabled = true;
+          syncRemoteVoicePlaybackState();
+          initiateVoiceCallsToConnectedPeers();
+          setStatus('Voice chat active — speaking & recording mixed into footage.');
+        } catch (err) {
+          setStatus(`Microphone permission error: ${err.message}`);
+        }
+      } else {
+        voiceEnabled = false;
+        if (localVoiceStream) {
+          for (const t of localVoiceStream.getAudioTracks()) {
+            t.enabled = false;
+          }
+        }
+        syncRemoteVoicePlaybackState();
+        setStatus('Voice chat muted.');
+      }
+    }
+
+    function broadcastPayload(payload, excludePeerId = '') {
+      if (peerRole === 'host') {
+        for (const [cid, conn] of clientConns.entries()) {
+          if (cid !== excludePeerId && conn && conn.open) {
+            try { conn.send(payload); } catch (_) {}
+          }
+        }
+      } else if (peerRole === 'client' && hostConn && hostConn.open) {
+        try { hostConn.send(payload); } catch (_) {}
+      }
+    }
+
+    function broadcastRosterSnapshot() {
+      if (peerRole !== 'host') return;
+      const players = [];
+      for (const st of remotePlayerStates.values()) {
+        if (st && st.id) players.push(st);
+      }
+      broadcastPayload({ type: 'roster_sync', players });
+    }
+
+    function handleNetMessage(msg, senderPeerId = '') {
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'player_state' && msg.state && msg.state.id) {
+        const st = msg.state;
+        if (st.id === peerId) return;
+        remotePlayerStates.set(st.id, st);
+        refreshRemotePlayersList();
+
+        if (peerRole === 'host') {
+          broadcastPayload({ type: 'player_state', state: st }, senderPeerId || st.id);
+        }
+      } else if (msg.type === 'roster_sync' && Array.isArray(msg.players)) {
+        for (const st of msg.players) {
+          if (!st || !st.id || st.id === peerId) continue;
+          remotePlayerStates.set(st.id, st);
+        }
+        refreshRemotePlayersList();
+      } else if (msg.type === 'player_leave' && msg.id) {
+        remotePlayerStates.delete(msg.id);
+        const call = voiceCalls.get(msg.id);
+        if (call) {
+          try { call.close(); } catch (_) {}
+          voiceCalls.delete(msg.id);
+        }
+        const audioEl = remoteVoiceAudios.get(msg.id);
+        if (audioEl) {
+          audioEl.srcObject = null;
+          audioEl.remove();
+          remoteVoiceAudios.delete(msg.id);
+        }
+        refreshRemotePlayersList();
+        if (peerRole === 'host') {
+          broadcastPayload({ type: 'player_leave', id: msg.id }, senderPeerId);
         }
       }
     }
 
-    function attachPeerConnection(conn) {
-      const remoteId = conn.peer;
-      peerConns.set(remoteId, conn);
-
+    function wireDataConnection(conn, asHost) {
       conn.on('open', () => {
-        updateP2pUi();
-        sendLocalPlayerState(false, performance.now(), true);
-        if (isRoomHost) {
-          const snapshot = [];
-          for (const [id, st] of peerPlayerStates.entries()) {
-            snapshot.push({ ...st, id });
+        if (asHost) {
+          clientConns.set(conn.peer, conn);
+          setMpStatus(`HOST // ROOM ${activeRoomCode} (${clientConns.size} PEER CONNECTED)`);
+          broadcastRosterSnapshot();
+          if (voiceEnabled && localVoiceStream) {
+            callPeerForVoice(conn.peer);
           }
-          try {
-            conn.send({ type: 'roster_sync', players: snapshot });
-          } catch (_) {}
+        } else {
+          setMpStatus(`CLIENT // CONNECTED TO ROOM ${activeRoomCode}`);
+          if (voiceEnabled && localVoiceStream) {
+            callPeerForVoice(conn.peer);
+          }
+        }
+        updateP2pUi();
+        if (typeof sendLocalPlayerState === 'function') {
+          sendLocalPlayerState(false, performance.now(), true);
         }
       });
 
-      conn.on('data', (msg) => {
-        if (!msg || typeof msg !== 'object') return;
-        if (msg.type === 'player_state' && msg.state && msg.state.id) {
-          const senderId = msg.state.id;
-          peerPlayerStates.set(senderId, msg.state);
-          refreshRemotePlayersList();
-          if (isRoomHost) {
-            broadcastPayload(msg, remoteId);
-          }
-        } else if (msg.type === 'roster_sync' && Array.isArray(msg.players)) {
-          for (const p of msg.players) {
-            if (p && p.id && p.id !== peerId) {
-              peerPlayerStates.set(p.id, p);
-            }
-          }
-          refreshRemotePlayersList();
-        } else if (msg.type === 'player_leave' && msg.id) {
-          peerPlayerStates.delete(msg.id);
-          refreshRemotePlayersList();
-          if (isRoomHost) {
-            broadcastPayload(msg, remoteId);
-          }
-        }
+      conn.on('data', (data) => {
+        handleNetMessage(data, conn.peer);
       });
 
       conn.on('close', () => {
-        peerConns.delete(remoteId);
-        peerPlayerStates.delete(remoteId);
-        refreshRemotePlayersList();
-        if (isRoomHost) {
-          broadcastPayload({ type: 'player_leave', id: remoteId });
+        if (asHost) {
+          clientConns.delete(conn.peer);
+          remotePlayerStates.delete(conn.peer);
+          refreshRemotePlayersList();
+          broadcastPayload({ type: 'player_leave', id: conn.peer });
+          setMpStatus(`HOST // ROOM ${activeRoomCode} (${clientConns.size} PEER CONNECTED)`);
+        } else {
+          setMpStatus(`CLIENT // DISCONNECTED FROM ROOM ${activeRoomCode}`);
         }
+        const call = voiceCalls.get(conn.peer);
+        if (call) {
+          try { call.close(); } catch (_) {}
+          voiceCalls.delete(conn.peer);
+        }
+        updateP2pUi();
       });
 
-      conn.on('error', () => {
-        peerConns.delete(remoteId);
-        updateP2pUi();
+      conn.on('error', (err) => {
+        setMpStatus(`LINK ERROR: ${err && err.message ? err.message : 'CONNECTION FAILED'}`);
       });
     }
 
-    function tearDownPeer() {
-      for (const conn of peerConns.values()) {
-        try { conn.close(); } catch (_) {}
-      }
-      peerConns.clear();
-      peerPlayerStates.clear();
+    function setupPeerCallListener(peer) {
+      peer.on('call', (incomingCall) => {
+        const callerId = incomingCall.peer;
+        voiceCalls.set(callerId, incomingCall);
+        if (voiceEnabled && localVoiceStream) {
+          incomingCall.answer(localVoiceStream);
+        } else {
+          incomingCall.answer();
+        }
+        incomingCall.on('stream', (remoteStream) => {
+          routeRemoteVoiceStream(callerId, remoteStream);
+        });
+        incomingCall.on('close', () => {
+          voiceCalls.delete(callerId);
+          updateVoiceUi();
+        });
+        incomingCall.on('error', () => {
+          voiceCalls.delete(callerId);
+          updateVoiceUi();
+        });
+      });
+    }
+
+    function teardownPeer() {
+      remotePlayerStates.clear();
       latestRemotePlayers = [];
+      clientConns.clear();
+      for (const call of voiceCalls.values()) {
+        try { call.close(); } catch (_) {}
+      }
+      voiceCalls.clear();
+      for (const audioEl of remoteVoiceAudios.values()) {
+        audioEl.srcObject = null;
+        audioEl.remove();
+      }
+      remoteVoiceAudios.clear();
+      hostConn = null;
       if (peerInstance) {
         try { peerInstance.destroy(); } catch (_) {}
         peerInstance = null;
       }
-      peerId = null;
-      isRoomHost = false;
-      activeRoomCode = '';
+      peerId = '';
+      peerRole = 'solo';
       updateP2pUi();
     }
 
-    function hostPeerRoom(code) {
-      const normalized = normalizeRoomCode(code);
-      roomCodeInput.value = normalized;
-      tearDownPeer();
-      isRoomHost = true;
-      activeRoomCode = normalized;
-      p2pStatusEl.textContent = `P2P LINK: REGISTERING HOST ${normalized}...`;
+    function hostPeerRoom(rawCode) {
+      const code = normalizeRoomCode(rawCode) || generateRoomCode();
+      roomCodeInput.value = code;
+      if (!window.PeerJSClass) {
+        setMpStatus('PEERJS LOADING... TRY AGAIN IN A SECOND.');
+        return;
+      }
+      teardownPeer();
+      activeRoomCode = code;
+      peerRole = 'host';
+      const hostPeerId = `${ROOM_PREFIX}${code}_HOST`;
+      setMpStatus(`HOSTING ROOM ${code}...`);
 
-      const peer = new Peer(normalized);
+      const peer = new window.PeerJSClass(hostPeerId);
       peerInstance = peer;
+      setupPeerCallListener(peer);
 
       peer.on('open', (id) => {
         peerId = id;
+        setMpStatus(`HOST // ROOM ${code} READY — SHARE CODE WITH PEERS`);
         updateP2pUi();
-        sendLocalPlayerState(false, performance.now(), true);
       });
 
       peer.on('connection', (conn) => {
-        attachPeerConnection(conn);
+        wireDataConnection(conn, true);
       });
 
       peer.on('error', (err) => {
-        if (err && err.type === 'unavailable-id') {
-          p2pStatusEl.textContent = `P2P LINK: CODE ${normalized} IN USE — TRY NEW CODE OR JOIN`;
-        } else {
-          p2pStatusEl.textContent = `P2P LINK ERROR: ${err?.message || err?.type || 'FAILED'}`;
-        }
+        setMpStatus(`HOST ERROR: ${err && err.type ? err.type : err.message}`);
       });
     }
 
-    function joinPeerRoom(code) {
-      const targetCode = normalizeRoomCode(code);
-      roomCodeInput.value = targetCode;
-      tearDownPeer();
-      isRoomHost = false;
-      activeRoomCode = targetCode;
-      p2pStatusEl.textContent = `P2P LINK: CONNECTING TO ${targetCode}...`;
+    function joinPeerRoom(rawCode) {
+      const code = normalizeRoomCode(rawCode);
+      if (!code) {
+        setMpStatus('ENTER A ROOM CODE FIRST.');
+        return;
+      }
+      roomCodeInput.value = code;
+      if (!window.PeerJSClass) {
+        setMpStatus('PEERJS LOADING... TRY AGAIN IN A SECOND.');
+        return;
+      }
+      teardownPeer();
+      activeRoomCode = code;
+      peerRole = 'client';
+      const clientPeerId = `${ROOM_PREFIX}${code}_C_${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+      const targetHostId = `${ROOM_PREFIX}${code}_HOST`;
+      setMpStatus(`JOINING ROOM ${code}...`);
 
-      const peer = new Peer();
+      const peer = new window.PeerJSClass(clientPeerId);
       peerInstance = peer;
+      setupPeerCallListener(peer);
 
       peer.on('open', (id) => {
         peerId = id;
+        const conn = peer.connect(targetHostId, { reliable: true });
+        hostConn = conn;
+        wireDataConnection(conn, false);
         updateP2pUi();
-        const conn = peer.connect(targetCode, { reliable: true });
-        attachPeerConnection(conn);
-      });
-
-      peer.on('connection', (conn) => {
-        attachPeerConnection(conn);
       });
 
       peer.on('error', (err) => {
-        p2pStatusEl.textContent = `P2P LINK ERROR: ${err?.message || err?.type || 'UNREACHABLE'}`;
+        setMpStatus(`JOIN ERROR: ${err && err.type ? err.type : err.message}`);
       });
-    }
-
-    let audioCtx = null;
-    let masterGain = null;
-    let recDest = null;
-
-    const audioTracks = {
-      light: createLoopAudio('./audio/light.mp3', 0.55),
-      pool: createLoopAudio('./audio/poolambience.mp3', 0.6),
-      hotel: createLoopAudio('./audio/hotelambience.wav', 0.58),
-      birds: createLoopAudio('./audio/nightbirds.wav', 0.6),
-      howl: createLoopAudio('./audio/entityhowl.wav', 0.85)
-    };
-    const jumpscareAudio = createLoopAudio('./audio/jumpscare.m4a', 0.95);
-    jumpscareAudio.loop = false;
-
-    let audioMuted = false;
-    let activeTrackKey = null;
-    let howlingActive = false;
-    let lastWaterStepTime = 0;
-
-    function createLoopAudio(src, volume) {
-      const el = new Audio(src);
-      el.loop = true;
-      el.preload = 'auto';
-      el.volume = volume;
-      el.dataset.targetVolume = String(volume);
-      return el;
-    }
-
-    function bindAudioNode(el) {
-      if (!el || el._sourceNode || !audioCtx) return;
-      try {
-        const srcNode = audioCtx.createMediaElementSource(el);
-        const trackGain = audioCtx.createGain();
-        trackGain.gain.value = Number(el.dataset.targetVolume || el.volume || 0.6);
-        srcNode.connect(trackGain);
-        trackGain.connect(masterGain);
-        el.volume = 1;
-        el._sourceNode = srcNode;
-        el._trackGain = trackGain;
-      } catch (_) {}
     }
 
     function ensureAudioGraph() {
-      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextCtor) return;
       if (!audioCtx) {
-        audioCtx = new AudioContextCtor();
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        audioCtx = new AudioContextClass();
         masterGain = audioCtx.createGain();
-        masterGain.gain.value = audioMuted ? 0 : 1;
+        masterGain.gain.value = audioMuted ? 0 : 0.72;
         masterGain.connect(audioCtx.destination);
-        if (typeof audioCtx.createMediaStreamDestination === 'function') {
-          recDest = audioCtx.createMediaStreamDestination();
-          masterGain.connect(recDest);
+
+        recDest = audioCtx.createMediaStreamDestination();
+        masterGain.connect(recDest);
+
+        if (voiceMixGain) {
+          try { voiceMixGain.connect(recDest); } catch (_) {}
+        }
+        if (localVoiceStream) {
+          attachLocalMicToAudioGraph();
         }
       }
-      if (audioCtx.state === 'suspended') {
+      if (audioCtx && audioCtx.state === 'suspended') {
         audioCtx.resume().catch(() => {});
-      }
-      for (const el of Object.values(audioTracks)) {
-        bindAudioNode(el);
-      }
-      bindAudioNode(jumpscareAudio);
-    }
-
-    function playProceduralWaterStep(intensity = 1.0) {
-      ensureAudioGraph();
-      if (!audioCtx || !masterGain || audioMuted) return;
-
-      const now = audioCtx.currentTime;
-      const duration = 0.14;
-      const bufferSize = Math.max(1, Math.floor(audioCtx.sampleRate * duration));
-      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        const env = Math.sin((i / bufferSize) * Math.PI);
-        data[i] = (Math.random() * 2 - 1) * env;
-      }
-
-      const noise = audioCtx.createBufferSource();
-      noise.buffer = buffer;
-
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(520 + Math.random() * 260, now);
-      filter.Q.setValueAtTime(2.2, now);
-
-      const gain = audioCtx.createGain();
-      gain.gain.setValueAtTime(0.28 * intensity, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      noise.connect(filter);
-      filter.connect(gain);
-      gain.connect(masterGain);
-      noise.start(now);
-      noise.stop(now + duration);
-    }
-
-    function playJumpscareAudio(silentStarfish = false) {
-      ensureAudioGraph();
-      if (silentStarfish) {
-        playProceduralWaterStep(1.35);
-        return;
-      }
-      if (jumpscareAudio) {
-        jumpscareAudio.currentTime = 0;
-        jumpscareAudio.play().catch(() => {});
-      }
-    }
-
-    function stopJumpscareAudio() {
-      if (jumpscareAudio) {
-        jumpscareAudio.pause();
-        jumpscareAudio.currentTime = 0;
       }
     }
 
     function syncMasterGain() {
       if (masterGain && audioCtx) {
-        masterGain.gain.setTargetAtTime(audioMuted ? 0 : 1, audioCtx.currentTime, 0.02);
+        masterGain.gain.setTargetAtTime(audioMuted ? 0 : 0.72, audioCtx.currentTime, 0.04);
+      }
+      syncRemoteVoicePlaybackState();
+    }
+
+    function stopAmbientAudio() {
+      if (ambientSource) {
+        try { ambientSource.stop(); } catch (_) {}
+        try { ambientSource.disconnect(); } catch (_) {}
+        ambientSource = null;
+      }
+      if (ambientGain) {
+        try { ambientGain.disconnect(); } catch (_) {}
+        ambientGain = null;
       }
     }
 
     function playZoneAudio(zoneKey) {
       ensureAudioGraph();
-      let nextKey = null;
-      if (
-        zoneKey === 'complex' ||
-        zoneKey === 'pitfalls' ||
-        zoneKey === 'basement_drop' ||
-        zoneKey === 'redcity_yellow_hall'
-      ) {
-        nextKey = 'light';
-      } else if (zoneKey === 'poolrooms') {
-        nextKey = 'pool';
-      } else if (
-        zoneKey === 'hotel' ||
-        zoneKey === 'house' ||
-        zoneKey === 'mall' ||
-        zoneKey === 'library' ||
-        zoneKey === 'basement' ||
-        zoneKey === 'ff1_hallway'
-      ) {
-        nextKey = 'hotel';
-      } else if (zoneKey === 'level94' || zoneKey === 'redcity' || zoneKey === 'redrooms') {
-        nextKey = 'birds';
+      if (!audioCtx || !masterGain) return;
+      stopAmbientAudio();
+
+      const durationSec = 4.0;
+      const sampleRate = audioCtx.sampleRate;
+      const length = sampleRate * durationSec;
+      const buffer = audioCtx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99765 * b0 + white * 0.099046;
+        b1 = 0.96300 * b1 + white * 0.2965164;
+        b2 = 0.57000 * b2 + white * 1.0526913;
+        const pink = (b0 + b1 + b2 + white * 0.1848) * 0.08;
+        const hum = zoneKey === 'poolrooms'
+          ? Math.sin((2 * Math.PI * 92 * i) / sampleRate) * 0.035
+          : Math.sin((2 * Math.PI * 58 * i) / sampleRate) * 0.065;
+        data[i] = pink + hum;
       }
 
-      if (activeTrackKey && activeTrackKey !== nextKey && audioTracks[activeTrackKey]) {
-        audioTracks[activeTrackKey].pause();
-        audioTracks[activeTrackKey].currentTime = 0;
-      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
 
-      activeTrackKey = nextKey;
-      if (nextKey && audioTracks[nextKey]) {
-        audioTracks[nextKey].play().catch(() => {});
-      }
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = zoneKey === 'poolrooms' ? 520 : zoneKey === 'redrooms' ? 260 : 380;
+
+      const gain = audioCtx.createGain();
+      gain.gain.value = zoneKey === 'poolrooms' ? 0.22 : 0.34;
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+      src.start();
+
+      ambientSource = src;
+      ambientGain = gain;
     }
 
-    function setHowlAudio(shouldHowl) {
-      if (shouldHowl && !howlingActive) {
-        howlingActive = true;
-        ensureAudioGraph();
-        if (audioTracks.howl) {
-          audioTracks.howl.currentTime = 0;
-          audioTracks.howl.play().catch(() => {});
+    function playProceduralWaterStep(proximityFactor = 0.7) {
+      ensureAudioGraph();
+      if (!audioCtx || !masterGain || audioMuted) return;
+      const now = audioCtx.currentTime;
+      const clamped = Math.max(0.15, Math.min(1.0, proximityFactor));
+
+      const dur = 0.16;
+      const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) {
+        const env = Math.pow(1 - i / ch.length, 1.8);
+        ch[i] = (Math.random() * 2 - 1) * env;
+      }
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buf;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(520 + Math.random() * 240, now);
+      filter.Q.value = 1.6;
+
+      const osc = audioCtx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(155 + Math.random() * 45, now);
+      osc.frequency.exponentialRampToValueAtTime(68, now + dur);
+
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.42 * clamped, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      noise.connect(filter);
+      filter.connect(g);
+      osc.connect(g);
+      g.connect(masterGain);
+
+      noise.start(now);
+      osc.start(now);
+      osc.stop(now + dur);
+    }
+
+    function setHowlAudio(active) {
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+      if (active) {
+        if (!howlOsc1) {
+          howlOsc1 = audioCtx.createOscillator();
+          howlOsc2 = audioCtx.createOscillator();
+          howlGain = audioCtx.createGain();
+          howlGain.gain.value = 0.001;
+
+          howlOsc1.type = 'sawtooth';
+          howlOsc2.type = 'triangle';
+          howlOsc1.frequency.setValueAtTime(195, now);
+          howlOsc2.frequency.setValueAtTime(292, now);
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 640;
+          filter.Q.value = 2.4;
+
+          howlOsc1.connect(filter);
+          howlOsc2.connect(filter);
+          filter.connect(howlGain);
+          howlGain.connect(masterGain);
+
+          howlOsc1.start(now);
+          howlOsc2.start(now);
         }
-      } else if (!shouldHowl && howlingActive) {
-        howlingActive = false;
-        if (audioTracks.howl) {
-          audioTracks.howl.pause();
-          audioTracks.howl.currentTime = 0;
-        }
+        howlOsc1.frequency.setTargetAtTime(210 + Math.sin(now * 7) * 45, now, 0.08);
+        howlOsc2.frequency.setTargetAtTime(318 + Math.cos(now * 5.5) * 60, now, 0.08);
+        howlGain.gain.setTargetAtTime(0.24, now, 0.08);
+      } else if (howlGain) {
+        howlGain.gain.setTargetAtTime(0.0001, now, 0.08);
       }
     }
 
-    function setStatus(msg) {
-      statusMsg.textContent = msg;
+    function playJumpscareAudio(isStarfish = false) {
+      ensureAudioGraph();
+      if (!audioCtx || !masterGain) return;
+      stopJumpscareAudio();
+      const now = audioCtx.currentTime;
+      scareOsc = audioCtx.createOscillator();
+      scareGain = audioCtx.createGain();
+      scareOsc.type = isStarfish ? 'triangle' : 'sawtooth';
+      scareOsc.frequency.setValueAtTime(isStarfish ? 190 : 120, now);
+      scareOsc.frequency.exponentialRampToValueAtTime(isStarfish ? 65 : 540, now + 0.22);
+      scareOsc.frequency.exponentialRampToValueAtTime(48, now + 1.2);
+
+      scareGain.gain.setValueAtTime(0.9, now);
+      scareGain.gain.exponentialRampToValueAtTime(0.01, now + 1.25);
+
+      scareOsc.connect(scareGain);
+      scareGain.connect(masterGain);
+      scareOsc.start(now);
+      scareOsc.stop(now + 1.28);
     }
 
-    function makeProceduralTexture(drawFn, repeatX = 1, repeatY = 1) {
-      const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 256;
-      const ctx = c.getContext('2d');
-      drawFn(ctx, c.width, c.height);
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(repeatX, repeatY);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
+    function stopJumpscareAudio() {
+      if (scareOsc) {
+        try { scareOsc.stop(); } catch (_) {}
+        try { scareOsc.disconnect(); } catch (_) {}
+        scareOsc = null;
+      }
+      if (scareGain) {
+        try { scareGain.disconnect(); } catch (_) {}
+        scareGain = null;
+      }
     }
 
-    function loadFileTexture(fileName, repeatX = 1, repeatY = 1, fallbackFn = null) {
-      const url = `./textures/${fileName}`;
-      const tex = textureLoader.load(
-        url,
-        (loaded) => {
-          loaded.wrapS = THREE.RepeatWrapping;
-          loaded.wrapT = THREE.RepeatWrapping;
-          loaded.repeat.set(repeatX, repeatY);
-          loaded.colorSpace = THREE.SRGBColorSpace;
-          loaded.needsUpdate = true;
-        },
-        undefined,
-        () => {
-          if (fallbackFn) {
-            const fb = makeProceduralTexture(fallbackFn, repeatX, repeatY);
-            tex.image = fb.image;
-            tex.needsUpdate = true;
+    function hash2D(x, z, seedOffset = 0) {
+      const n = Math.sin(x * 127.1 + z * 311.7 + (zoneSeed + seedOffset) * 74.7) * 43758.5453123;
+      return n - Math.floor(n);
+    }
+
+    function clearRadialPitfalls() {
+      for (const p of radialPitfalls) {
+        if (p.mesh) {
+          worldGroup.remove(p.mesh);
+        }
+      }
+      radialPitfalls = [];
+    }
+
+    function refreshPitfallsAroundPlayer30m() {
+      const z = ZONES[currentZoneKey];
+      clearRadialPitfalls();
+      if (!z || z.isSingleHoleBasement || z.isSingularMosaicPitfalls || z.isRedCity || z.isRedCityYellowHall) return;
+
+      const pool = ['complex', 'poolrooms', 'hotel', 'redcity', 'level94', 'pitfalls', 'basement', 'redrooms', 'house', 'mall', 'library'];
+      const minX = Math.floor((playerPos.x - PITFALL_RADIUS) / CHUNK_SIZE);
+      const maxX = Math.floor((playerPos.x + PITFALL_RADIUS) / CHUNK_SIZE);
+      const minZ = Math.floor((playerPos.z - PITFALL_RADIUS) / CHUNK_SIZE);
+      const maxZ = Math.floor((playerPos.z + PITFALL_RADIUS) / CHUNK_SIZE);
+
+      const holeMat = new THREE.MeshBasicMaterial({ color: 0x020202 });
+      const rimMat = new THREE.MeshBasicMaterial({ color: 0x2a2417 });
+
+      for (let gx = minX; gx <= maxX; gx++) {
+        for (let gz = minZ; gz <= maxZ; gz++) {
+          const rVal = hash2D(gx, gz, 513);
+          if (rVal > 0.78) {
+            const hx = gx * CHUNK_SIZE + 8;
+            const hz = gz * CHUNK_SIZE + 8;
+            const dist = Math.hypot(hx - playerPos.x, hz - playerPos.z);
+            if (dist < 2.6 || dist > PITFALL_RADIUS) continue;
+
+            const tIdx = Math.floor(hash2D(gx, gz, 907) * pool.length) % pool.length;
+            const targetZone = pool[tIdx];
+            const holeSize = 1.9;
+
+            const pitGroup = new THREE.Group();
+            const holeWell = new THREE.Mesh(new THREE.BoxGeometry(holeSize, 0.22, holeSize), holeMat);
+            holeWell.position.set(0, 0.02, 0);
+            const rim = new THREE.Mesh(new THREE.RingGeometry(holeSize * 0.5, holeSize * 0.56, 4), rimMat);
+            rim.rotation.x = -Math.PI / 2;
+            rim.rotation.z = Math.PI / 4;
+            rim.position.set(0, 0.04, 0);
+            pitGroup.add(holeWell, rim);
+            pitGroup.position.set(hx, 0, hz);
+            worldGroup.add(pitGroup);
+
+            for (const [, chunk] of activeChunks.entries()) {
+              chunk.objects.push(pitGroup);
+            }
+
+            radialPitfalls.push({
+              x: hx,
+              z: hz,
+              halfW: holeSize * 0.44,
+              halfD: holeSize * 0.44,
+              targetZone,
+              spawnPos: { x: 0, z: 0 },
+              mesh: pitGroup
+            });
           }
         }
+      }
+    }
+
+    function getVisorCameraWorldPosition(targetVec, bobOffset = 0) {
+      const localEye = new THREE.Vector3(0.06, 1.99 + bobOffset, 0.32);
+      localEye.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+      return targetVec.set(
+        playerPos.x + localEye.x,
+        localEye.y,
+        playerPos.z + localEye.z
       );
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(repeatX, repeatY);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
     }
-
-    function createComplexWallFallback(repeatX = 4, repeatY = 1) {
-      return makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#d4c16a';
-        ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = '#a8933d';
-        ctx.lineWidth = 3;
-        for (let x = 0; x < w; x += 32) {
-          ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x, h);
-          ctx.stroke();
-        }
-        ctx.fillStyle = '#c4af57';
-        ctx.fillRect(0, h - 14, w, 14);
-      }, repeatX, repeatY);
-    }
-
-    function createLevel94WallTexture(repeatX = 1, repeatY = 1) {
-      return makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#78ab5e';
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#527e3e';
-        for (let x = 0; x < w; x += 16) {
-          ctx.fillRect(x, h * 0.65, 8, h * 0.35);
-        }
-      }, repeatX, repeatY);
-    }
-
-    function createLevel94ProceduralTextures() {
-      const wallTex = createLevel94WallTexture(4, 1);
-      const floorTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#5e8f48';
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#76a85d';
-        for (let i = 0; i < 900; i++) {
-          ctx.fillRect((i * 43) % w, (i * 89) % h, 4, 2);
-        }
-      }, 8, 8);
-      const ceilTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#475b96';
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#fff5cf';
-        ctx.fillRect(w * 0.45, h * 0.35, 10, 10);
-      }, 4, 4);
-      return { wallTex, floorTex, ceilTex, lightTex: null };
-    }
-
-    function createRedCityProceduralTextures() {
-      const wallTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#7a1f1b';
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#3b100e';
-        for (let y = 24; y < h - 20; y += 44) {
-          for (let x = 20; x < w - 20; x += 44) {
-            ctx.fillRect(x, y, 20, 24);
-          }
-        }
-      }, 2, 3);
-
-      const floorTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#1c1818';
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#591a16';
-        ctx.fillRect(w * 0.46, 0, w * 0.08, h);
-        ctx.fillRect(0, h * 0.46, w, h * 0.08);
-      }, 6, 6);
-
-      const ceilTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 0, w, h);
-      }, 2, 2);
-
-      return { wallTex, floorTex, ceilTex, lightTex: null };
-    }
-
-    function createRedRoomsProceduralTextures() {
-      const wallTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#9e2620';
-        ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = '#c93a32';
-        ctx.lineWidth = 3;
-        for (let y = 0; y < h; y += 32) {
-          ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(w, y);
-          ctx.stroke();
-        }
-      }, 4, 1);
-
-      const floorTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#6e1915';
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#8c221d';
-        for (let i = 0; i < 450; i++) {
-          ctx.fillRect((i * 47) % w, (i * 83) % h, 5, 4);
-        }
-      }, 6, 6);
-
-      const ceilTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#4d110e';
-        ctx.fillRect(0, 0, w, h);
-      }, 4, 4);
-
-      return { wallTex, floorTex, ceilTex, lightTex: null };
-    }
-
-    function createBasementProceduralTextures() {
-      const wallTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#5c5852';
-        ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = '#3f3c37';
-        ctx.lineWidth = 3;
-        for (let y = 0; y < h; y += 32) {
-          ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(w, y);
-          ctx.stroke();
-        }
-      }, 4, 2);
-
-      const floorTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#47443f';
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#36332e';
-        for (let i = 0; i < 420; i++) {
-          ctx.fillRect((i * 37) % w, (i * 71) % h, 6, 6);
-        }
-      }, 6, 6);
-
-      const ceilTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#3a3834';
-        ctx.fillRect(0, 0, w, h);
-      }, 4, 4);
-
-      return { wallTex, floorTex, ceilTex, lightTex: null };
-    }
-
-    function createHouseProceduralTextures() {
-      const wallTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#d6c3a5';
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#b59d7c';
-        ctx.fillRect(0, h * 0.52, w, 6);
-      }, 3, 1);
-      const floorTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#9e6f44';
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#734b28';
-        for (let y = 0; y < h; y += 16) {
-          ctx.fillRect(0, y, w, 2);
-        }
-      }, 6, 6);
-      const ceilTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#eae2d3';
-        ctx.fillRect(0, 0, w, h);
-      }, 4, 4);
-      return { wallTex, floorTex, ceilTex, lightTex: null };
-    }
-
-    function createMallProceduralTextures() {
-      const wallTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#d8c7ad';
-        ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = '#9b866a';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(8, 8, w - 16, h - 16);
-      }, 3, 1);
-      const floorTex = makeProceduralTexture((ctx, w, h) => {
-        const s = 32;
-        for (let gx = 0; gx < w / s; gx++) {
-          for (let gy = 0; gy < h / s; gy++) {
-            ctx.fillStyle = (gx + gy) % 2 === 0 ? '#e3dbd0' : '#c4b9a8';
-            ctx.fillRect(gx * s, gy * s, s, s);
-          }
-        }
-      }, 6, 6);
-      const ceilTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#c8c2b6';
-        ctx.fillRect(0, 0, w, h);
-      }, 6, 6);
-      return { wallTex, floorTex, ceilTex, lightTex: loadFileTexture('Light.png', 1, 1) };
-    }
-
-    function createLibraryProceduralTextures() {
-      const wallTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#916744';
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#69472b';
-        for (let y = 24; y < h; y += 48) {
-          ctx.fillRect(0, y, w, 8);
-        }
-      }, 3, 1);
-      const floorTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#7e5737';
-        ctx.fillRect(0, 0, w, h);
-      }, 6, 6);
-      const ceilTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#9d7c5c';
-        ctx.fillRect(0, 0, w, h);
-      }, 4, 4);
-      return { wallTex, floorTex, ceilTex, lightTex: null };
-    }
-
-    function getTargetWallTexture(targetKey) {
-      if (targetKey === 'level94') return createLevel94WallTexture(1, 1);
-      if (
-        targetKey === 'complex' ||
-        targetKey === 'pitfalls' ||
-        targetKey === 'basement_drop' ||
-        targetKey === 'redcity_yellow_hall'
-      ) {
-        return loadFileTexture('ComplexWall.png', 1, 1, (ctx, w, h) => {
-          const fb = createComplexWallFallback(1, 1);
-          ctx.drawImage(fb.image, 0, 0, w, h);
-        });
-      }
-      if (targetKey === 'poolrooms') return loadFileTexture('PoolTile.jpg', 1, 1);
-      if (targetKey === 'hotel') return loadFileTexture('HotelWall.png', 1, 1);
-      if (targetKey === 'redcity') return createRedCityProceduralTextures().wallTex;
-      if (targetKey === 'redrooms') return createRedRoomsProceduralTextures().wallTex;
-      if (targetKey === 'basement' || targetKey === 'ff1_hallway') return createBasementProceduralTextures().wallTex;
-      if (targetKey === 'house') return createHouseProceduralTextures().wallTex;
-      if (targetKey === 'mall') return createMallProceduralTextures().wallTex;
-      if (targetKey === 'library') return createLibraryProceduralTextures().wallTex;
-      return createComplexWallFallback(1, 1);
-    }
-
-    function createZoneTextures(key) {
-      if (key === 'level94') return createLevel94ProceduralTextures();
-      if (key === 'redcity') return createRedCityProceduralTextures();
-      if (key === 'redrooms') return createRedRoomsProceduralTextures();
-      if (key === 'basement' || key === 'ff1_hallway') return createBasementProceduralTextures();
-      if (key === 'house') return createHouseProceduralTextures();
-      if (key === 'mall') return createMallProceduralTextures();
-      if (key === 'library') return createLibraryProceduralTextures();
-
-      if (
-        key === 'complex' ||
-        key === 'pitfalls' ||
-        key === 'basement_drop' ||
-        key === 'redcity_yellow_hall'
-      ) {
-        return {
-          wallTex: loadFileTexture('ComplexWall.png', 4, 1, (ctx, w, h) => {
-            const fb = createComplexWallFallback(1, 1);
-            ctx.drawImage(fb.image, 0, 0, w, h);
-          }),
-          floorTex: loadFileTexture('ComplexFloor.png', 6, 6),
-          ceilTex: loadFileTexture('ComplexTile.png', 6, 6),
-          lightTex: loadFileTexture('Light.png', 1, 1)
-        };
-      }
-
-      if (key === 'poolrooms') {
-        return {
-          wallTex: loadFileTexture('PoolTile.jpg', 4, 1),
-          floorTex: loadFileTexture('PoolTile.jpg', 8, 8),
-          ceilTex: loadFileTexture('PoolTile.jpg', 6, 6),
-          lightTex: loadFileTexture('Light.png', 1, 1)
-        };
-      }
-
-      if (key === 'hotel') {
-        return {
-          wallTex: loadFileTexture('HotelWall.png', 4, 1),
-          floorTex: loadFileTexture('HotelFloor.jpg', 6, 6),
-          ceilTex: loadFileTexture('ComplexTile.png', 6, 6),
-          lightTex: loadFileTexture('Light.png', 1, 1)
-        };
-      }
-
-      return {
-        wallTex: loadFileTexture('ComplexWall.png', 4, 1, (ctx, w, h) => {
-          const fb = createComplexWallFallback(1, 1);
-          ctx.drawImage(fb.image, 0, 0, w, h);
-        }),
-        floorTex: loadFileTexture('ComplexFloor.png', 6, 6),
-        ceilTex: loadFileTexture('ComplexTile.png', 5, 5),
-        lightTex: loadFileTexture('Light.png', 1, 1)
-      };
-    }
-
-    const ZONES = {
-      complex: {
-        name: 'LEVEL 0 // THE COMPLEX',
-        backdropColor: 0xd8be48,
-        fogColor: 0xd8be48,
-        fogDensity: 0.068,
-        height: 3.2,
-        wallChance: 0.62,
-        furnished: false,
-        darkZone: false,
-        entityTypes: ['clark', 'bacteria'],
-        exitTargets: [
-          { target: 'pitfalls', label: 'DOOR -> PITFALLS ROOM' },
-          { target: 'poolrooms', label: 'DOOR -> POOLROOMS' },
-          { target: 'hotel', label: 'DOOR -> LIMINAL HOTEL' },
-          { target: 'basement_drop', label: 'DOOR -> SINGULAR HOLE CHAMBER' },
-          { target: 'redcity', label: 'DOOR -> THE RED CITY' },
-          { target: 'redrooms', label: 'DOOR -> RED ROOMS' },
-          { target: 'house', label: 'DOOR -> FURNISHED HOUSE' },
-          { target: 'mall', label: 'DOOR -> MALL' },
-          { target: 'library', label: 'DOOR -> LIBRARY' }
-        ]
-      },
-      basement_drop: {
-        name: 'LEVEL 0 // SINGULAR HOLE CHAMBER',
-        backdropColor: 0x8c7324,
-        fogColor: 0x8c7324,
-        fogDensity: 0.075,
-        height: 3.3,
-        wallChance: 0.15,
-        furnished: false,
-        darkZone: true,
-        isSingleHoleBasement: true,
-        entityTypes: ['smiler'],
-        exitTargets: []
-      },
-      basement: {
-        name: 'HOUSE BASEMENT -> ENCLOSED STAIRS',
-        backdropColor: 0x3b3833,
-        fogColor: 0x3b3833,
-        fogDensity: 0.074,
-        height: 3.2,
-        wallChance: 0.0,
-        furnished: false,
-        darkZone: true,
-        isSingularHouseBasement: true,
-        entityTypes: ['smiler'],
-        exitTargets: []
-      },
-      ff1_hallway: {
-        name: 'FF1 HALLWAY // WINDOW TO COMPLEX DOOR',
-        backdropColor: 0x4d4942,
-        fogColor: 0x4d4942,
-        fogDensity: 0.068,
-        height: 3.2,
-        wallChance: 0.0,
-        furnished: false,
-        darkZone: false,
-        isFF1Hallway: true,
-        entityTypes: ['bacteria'],
-        exitTargets: []
-      },
-      pitfalls: {
-        name: 'LEVEL 0 // MOSAIC PITFALLS ROOM',
-        backdropColor: 0x8c7324,
-        fogColor: 0x8c7324,
-        fogDensity: 0.075,
-        height: 3.4,
-        wallChance: 0.0,
-        furnished: false,
-        darkZone: true,
-        isSingularMosaicPitfalls: true,
-        entityTypes: ['smiler'],
-        exitTargets: []
-      },
-      redcity: {
-        name: 'LEVEL // THE RED CITY',
-        backdropColor: 0x000000,
-        fogColor: 0x260807,
-        fogDensity: 0.052,
-        height: 3.6,
-        wallChance: 0.0,
-        furnished: false,
-        darkZone: true,
-        isRedCity: true,
-        entityTypes: ['smiler'],
-        exitTargets: []
-      },
-      redcity_yellow_hall: {
-        name: 'RED CITY BUILDING // YELLOW COMPLEX HALLWAY',
-        backdropColor: 0xd8be48,
-        fogColor: 0xd8be48,
-        fogDensity: 0.068,
-        height: 3.2,
-        wallChance: 0.0,
-        furnished: false,
-        darkZone: false,
-        isRedCityYellowHall: true,
-        entityTypes: ['clark'],
-        exitTargets: []
-      },
-      redrooms: {
-        name: 'LEVEL // RED ROOMS',
-        backdropColor: 0x4d110e,
-        fogColor: 0x4d110e,
-        fogDensity: 0.074,
-        height: 3.3,
-        wallChance: 0.54,
-        furnished: false,
-        darkZone: true,
-        entityTypes: ['smiler', 'bacteria'],
-        exitTargets: [
-          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
-        ]
-      },
-      poolrooms: {
-        name: 'SUB-LEVEL 37 // POOLROOMS',
-        backdropColor: 0x9de6ee,
-        fogColor: 0x9de6ee,
-        fogDensity: 0.062,
-        height: 3.6,
-        wallChance: 0.48,
-        furnished: false,
-        darkZone: false,
-        hasWater: true,
-        entityTypes: ['starfish'],
-        exitTargets: [
-          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
-        ]
-      },
-      hotel: {
-        name: 'LEVEL 5 // LIMINAL HOTEL',
-        backdropColor: 0x8a3b44,
-        fogColor: 0x8a3b44,
-        fogDensity: 0.068,
-        height: 3.3,
-        wallChance: 0.55,
-        furnished: false,
-        darkZone: false,
-        entityTypes: ['clark'],
-        exitTargets: [
-          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
-        ]
-      },
-      level94: {
-        name: 'LEVEL 94 // MOTION',
-        backdropColor: 0x6b82bd,
-        fogColor: 0x6b82bd,
-        fogDensity: 0.065,
-        height: 3.4,
-        wallChance: 0.48,
-        furnished: false,
-        darkZone: false,
-        entityTypes: ['smiler'],
-        exitTargets: []
-      },
-      house: {
-        name: 'MISREMEMBERED // FURNISHED HOUSE',
-        backdropColor: 0xa89479,
-        fogColor: 0xa89479,
-        fogDensity: 0.066,
-        height: 3.0,
-        wallChance: 0.5,
-        furnished: true,
-        darkZone: false,
-        entityTypes: ['smiler'],
-        exitTargets: [
-          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
-        ]
-      },
-      mall: {
-        name: 'MISREMEMBERED // THE MALL',
-        backdropColor: 0xa8a091,
-        fogColor: 0xa8a091,
-        fogDensity: 0.064,
-        height: 3.6,
-        wallChance: 0.42,
-        furnished: true,
-        darkZone: false,
-        entityTypes: ['smiler'],
-        exitTargets: [
-          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
-        ]
-      },
-      library: {
-        name: 'MISREMEMBERED // THE LIBRARY',
-        backdropColor: 0x453222,
-        fogColor: 0x453222,
-        fogDensity: 0.075,
-        height: 3.4,
-        wallChance: 0.46,
-        furnished: true,
-        darkZone: true,
-        entityTypes: ['clark', 'smiler'],
-        exitTargets: [
-          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
-        ]
-      }
-    };
-
-    const VISOR_EYE_HEIGHT = 1.77;
-    const VISOR_FRONT_OFFSET = 0.24;
-
-    let renderer, scene, camera;
-    let worldGroup = new THREE.Group();
-    let nullZoneMesh = null;
-
-    let radialPitfalls = [];
-    let activeEntities = [];
-    let jumpscareEntityType = 'clark';
-    let jumpscareEntityGroup = null;
-    let jumpscareAnchorYaw = 0;
-
-    let hazmatGroup = new THREE.Group();
-    let remoteHazmatRigs = new Map();
-
-    let waterMesh = null;
-    let activeChunks = new Map();
-    let activeMaterials = null;
-    let zoneSeed = 1337;
-
-    let mode = 'idle';
-    let currentZoneKey = 'complex';
-    let playerPos = new THREE.Vector3(0, 1.65, 0);
-    let yaw = 0;
-    let pitch = 0;
-    let baseAlpha = null;
-    let baseBeta = null;
-    let lastRawAlpha = null;
-    let lastRawBeta = null;
-    let gyroPitchOffset = 0;
-    let gyroActive = false;
-    let camWalkEnabled = true;
-
-    let holdFlags = { fwd: false };
-    let pointerDownPos = null;
-    let lastTouchX = null;
-    let lastTouchY = null;
-
-    const flowCanvas = document.createElement('canvas');
-    flowCanvas.width = 64;
-    flowCanvas.height = 48;
-    const flowCtx = flowCanvas.getContext('2d', { willReadFrequently: true });
-    let prevFrame = null;
-    let smoothFlowX = 0;
-    let smoothFlowY = 0;
-
-    let jumpscareActive = false;
-    let jumpscareElapsed = 0;
-    let jumpscareDuration = 1.65;
-    let jumpscareBloodShown = false;
-    let jumpscareDeathShown = false;
-
-    let nearbyDoor = null;
-    let pitfallCooldown = 0;
-    let lastTime = performance.now();
-    let walkPhase = 0;
-
-    let mediaRecorder = null;
-    let recordedChunks = [];
-    let isRecording = false;
-    let recStartTime = 0;
-    const recCanvas = document.createElement('canvas');
-    const recCtx = recCanvas.getContext('2d');
 
     function applyEnvironmentBackdropForMode() {
-      if (!renderer || !scene) return;
-      if (mode === 'in_zone') {
-        const z = ZONES[currentZoneKey] || ZONES.complex;
-        const bgHex = z.backdropColor !== undefined ? z.backdropColor : z.fogColor;
-        videoEl.style.display = 'none';
-        scene.background = new THREE.Color(bgHex);
-        scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
-        renderer.setClearColor(bgHex, 1);
-      } else {
-        videoEl.style.display = 'block';
-        scene.background = null;
+      if (!scene) return;
+      if (mode === 'scanning_real') {
         scene.fog = null;
-        renderer.setClearColor(0x000000, 0);
+        videoEl.style.opacity = '1';
+      } else {
+        const z = ZONES[currentZoneKey] || ZONES.complex;
+        scene.fog = new THREE.FogExp2(z.fogColor, z.darkZone ? 0.065 : 0.036);
+        videoEl.style.opacity = '0';
       }
     }
 
-    function getVisorCameraWorldPosition(outVec = new THREE.Vector3(), bobOffset = 0) {
-      const rigY = playerPos.y - 1.65 + bobOffset;
-      const forwardX = -Math.sin(yaw);
-      const forwardZ = -Math.cos(yaw);
-      outVec.set(
-        playerPos.x + forwardX * VISOR_FRONT_OFFSET,
-        rigY + VISOR_EYE_HEIGHT,
-        playerPos.z + forwardZ * VISOR_FRONT_OFFSET
-      );
-      return outVec;
+    function recenterGyro() {
+      if (lastRawAlpha !== null) baseAlpha = lastRawAlpha;
+      if (lastRawBeta !== null) baseBeta = lastRawBeta;
+      gyroPitchOffset = 0;
+      yaw = 0;
+      pitch = 0;
+      if (mode === 'in_zone') {
+        playerPos.set(0, 1.65, 0);
+        updateChunksAroundPlayer();
+      }
+      setStatus('View & position recentered.');
     }
 
     function enterComplexFromNullZone() {
-      if (mode !== 'scanning_real' || jumpscareActive) return;
+      if (mode === 'in_zone') return;
       mode = 'in_zone';
-      nullZoneMesh.visible = false;
-      promptBanner.style.display = 'none';
+      playerPos.set(0, 1.65, 0);
+      yaw = 0;
+      pitch = 0;
       loadZone('complex', { x: 0, z: 0 });
     }
 
     function checkNullZoneTap(clientX, clientY) {
-      if (mode !== 'scanning_real' || jumpscareActive || !nullZoneMesh || !nullZoneMesh.visible || !camera) {
-        return false;
-      }
-      camera.updateMatrixWorld();
-      nullZoneMesh.updateMatrixWorld();
-
+      if (mode !== 'scanning_real' || !nullZoneMesh || !nullZoneMesh.visible || !camera) return;
       const ndc = new THREE.Vector2(
         (clientX / window.innerWidth) * 2 - 1,
         -(clientY / window.innerHeight) * 2 + 1
       );
       const raycaster = new THREE.Raycaster();
       raycaster.setFromCamera(ndc, camera);
-
-      const center = new THREE.Vector3();
-      nullZoneMesh.getWorldPosition(center);
-      const hitPoint = new THREE.Vector3();
-      const closest = raycaster.ray.closestPointToPoint(center, hitPoint);
-      if (closest.distanceTo(center) <= 0.95) {
+      const hits = raycaster.intersectObject(nullZoneMesh, true);
+      if (hits.length > 0 || camera.position.distanceTo(nullZoneMesh.position) < 2.2) {
         enterComplexFromNullZone();
-        return true;
-      }
-      return false;
-    }
-
-    function recenterGyro() {
-      if (typeof lastRawAlpha === 'number') {
-        baseAlpha = lastRawAlpha;
-      }
-      if (typeof lastRawBeta === 'number') {
-        baseBeta = lastRawBeta;
-      }
-      gyroPitchOffset = 0;
-      pitch = 0;
-      if (camera) {
-        camera.rotation.set(pitch, yaw, 0);
       }
     }
 
-    function hash2D(x, z, salt = 0) {
-      const n = Math.sin(x * 127.1 + z * 311.7 + (zoneSeed + salt) * 74.7) * 43758.5453123;
-      return n - Math.floor(n);
-    }
-
-    function clearRadialPitfalls() {
-      for (const p of radialPitfalls) {
-        if (p.mesh) worldGroup.remove(p.mesh);
-      }
-      radialPitfalls = [];
-    }
-
-    function spawnPitfallAtRadius(originX, originZ, angleRad, radiusM, targetZone = 'pitfalls') {
-      const px = originX + Math.sin(angleRad) * radiusM;
-      const pz = originZ + Math.cos(angleRad) * radiusM;
-      const holeSize = 2.8;
-      const holeMat = new THREE.MeshBasicMaterial({ color: 0x020202 });
-      const rimMat = new THREE.MeshBasicMaterial({ color: 0x2a2417 });
-
-      const pitGroup = new THREE.Group();
-      const holeWell = new THREE.Mesh(new THREE.BoxGeometry(holeSize, 0.24, holeSize), holeMat);
-      holeWell.position.set(0, 0.02, 0);
-      const rim = new THREE.Mesh(new THREE.RingGeometry(holeSize * 0.5, holeSize * 0.56, 4), rimMat);
-      rim.rotation.x = -Math.PI / 2;
-      rim.rotation.z = Math.PI / 4;
-      rim.position.set(0, 0.04, 0);
-      pitGroup.add(holeWell, rim);
-      pitGroup.position.set(px, 0, pz);
-      worldGroup.add(pitGroup);
-
-      radialPitfalls.push({
-        x: px,
-        z: pz,
-        halfW: holeSize * 0.45,
-        halfD: holeSize * 0.45,
-        targetZone,
-        spawnPos: { x: 0, z: 0 },
-        mesh: pitGroup
-      });
-    }
-
-    function refreshPitfallsAroundPlayer30m() {
-      if (mode !== 'in_zone') return;
-      const z = ZONES[currentZoneKey];
-      if (
-        !z ||
-        z.isSingleHoleBasement ||
-        z.isSingularHouseBasement ||
-        z.isFF1Hallway ||
-        z.isSingularMosaicPitfalls ||
-        z.isRedCity ||
-        z.isRedCityYellowHall
-      ) {
-        return;
-      }
-
-      const activeCount = radialPitfalls.filter(
-        (p) => Math.hypot(p.x - playerPos.x, p.z - playerPos.z) < PITFALL_SPAWN_RADIUS + 18
-      ).length;
-
-      if (activeCount < 4) {
-        const baseAngle = Math.random() * Math.PI * 2;
-        for (let i = 0; i < 4; i++) {
-          const angle = baseAngle + (i / 4) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
-          spawnPitfallAtRadius(playerPos.x, playerPos.z, angle, PITFALL_SPAWN_RADIUS, 'pitfalls');
-        }
-      }
-    }
-
-    function createNameSprite(labelText, accentColor = '#fff2a6') {
+    function createProceduralTexture(baseHex, accentHex, patternType) {
       const c = document.createElement('canvas');
       c.width = 256;
-      c.height = 64;
+      c.height = 256;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = 'rgba(10, 10, 7, 0.78)';
-      ctx.fillRect(12, 10, 232, 42);
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(12, 10, 232, 42);
-      ctx.font = 'bold 20px "Courier New", monospace';
-      ctx.fillStyle = accentColor;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(labelText.slice(0, 18), 128, 32);
+
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+
+      if (patternType === 'wallpaper') {
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 2;
+        for (let y = 0; y < 256; y += 32) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(256, y);
+          ctx.stroke();
+        }
+        ctx.fillStyle = accentHex;
+        for (let y = 16; y < 256; y += 64) {
+          for (let x = 16; x < 256; x += 64) {
+            ctx.fillRect(x, y, 10, 18);
+          }
+        }
+      } else if (patternType === 'carpet') {
+        ctx.fillStyle = accentHex;
+        for (let i = 0; i < 1400; i++) {
+          const x = (i * 73) % 256;
+          const y = (i * 137) % 256;
+          ctx.fillRect(x, y, 2, 2);
+        }
+      } else if (patternType === 'tiles') {
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 3;
+        for (let g = 0; g <= 256; g += 64) {
+          ctx.beginPath();
+          ctx.moveTo(g, 0);
+          ctx.lineTo(g, 256);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, g);
+          ctx.lineTo(256, g);
+          ctx.stroke();
+        }
+      } else {
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(4, 4, 248, 248);
+      }
 
       const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+      return tex;
+    }
+
+    function loadZoneTextureFile(zoneKey, slotName, fallbackTex) {
+      const loader = new THREE.TextureLoader();
+      const candidatePaths = [
+        `textures/${zoneKey}_${slotName}.jpg`,
+        `textures/${zoneKey}_${slotName}.png`,
+        `textures/${slotName}.jpg`,
+        `textures/${slotName}.png`
+      ];
+
+      let idx = 0;
+      function tryNext() {
+        if (idx >= candidatePaths.length) return;
+        const url = candidatePaths[idx++];
+        loader.load(
+          url,
+          (loadedTex) => {
+            loadedTex.wrapS = THREE.RepeatWrapping;
+            loadedTex.wrapT = THREE.RepeatWrapping;
+            loadedTex.repeat.set(2, 2);
+            fallbackTex.image = loadedTex.image;
+            fallbackTex.needsUpdate = true;
+          },
+          undefined,
+          tryNext
+        );
+      }
+      tryNext();
+    }
+
+    function createZoneTextures(zoneKey) {
+      const z = ZONES[zoneKey] || ZONES.complex;
+      const wallPattern = zoneKey === 'complex' ? 'wallpaper' : zoneKey === 'poolrooms' ? 'tiles' : 'grid';
+      const floorPattern = zoneKey === 'complex' ? 'carpet' : zoneKey === 'poolrooms' ? 'tiles' : 'grid';
+
+      const wallTex = createProceduralTexture(z.wallColor, 'rgba(55, 48, 22, 0.32)', wallPattern);
+      const floorTex = createProceduralTexture(z.floorColor, 'rgba(35, 30, 14, 0.28)', floorPattern);
+      const ceilTex = createProceduralTexture(z.ceilColor, 'rgba(40, 35, 18, 0.25)', 'tiles');
+
+      loadZoneTextureFile(zoneKey, 'wall', wallTex);
+      loadZoneTextureFile(zoneKey, 'floor', floorTex);
+      loadZoneTextureFile(zoneKey, 'ceil', ceilTex);
+
+      const lightCanvas = document.createElement('canvas');
+      lightCanvas.width = 64;
+      lightCanvas.height = 64;
+      const lctx = lightCanvas.getContext('2d');
+      lctx.fillStyle = z.lightColor;
+      lctx.fillRect(0, 0, 64, 64);
+      const lightTex = new THREE.CanvasTexture(lightCanvas);
+
+      return { wallTex, floorTex, ceilTex, lightTex };
+    }
+
+    function getTargetWallTexture(targetZoneKey) {
+      const tz = ZONES[targetZoneKey] || ZONES.complex;
+      const pattern = targetZoneKey === 'poolrooms' ? 'tiles' : targetZoneKey === 'complex' ? 'wallpaper' : 'grid';
+      return createProceduralTexture(tz.wallColor, 'rgba(45, 38, 18, 0.35)', pattern);
+    }
+
+    function renderNameTagCanvas(canvas, text, suitHex) {
+      const ctx = canvas.getContext('2d');
+      const label = sanitizeResearcherName(text);
+      const pal = paletteForSuitHex(suitHex);
+      const borderHex = `#${suitHex.toString(16).padStart(6, '0')}`;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = pal.badgeBg || 'rgba(14, 14, 9, 0.88)';
+      ctx.fillRect(10, 12, canvas.width - 20, canvas.height - 24);
+
+      ctx.strokeStyle = borderHex;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(10, 12, canvas.width - 20, canvas.height - 24);
+
+      ctx.fillStyle = pal.badgeText || '#fff6b3';
+      ctx.font = 'bold 28px "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, canvas.width / 2, canvas.height / 2 + 1);
+    }
+
+    function createNameSprite(labelText, suitHex) {
+      const c = document.createElement('canvas');
+      c.width = 320;
+      c.height = 76;
+      renderNameTagCanvas(c, labelText, suitHex);
+      const tex = new THREE.CanvasTexture(c);
+      tex.minFilter = THREE.LinearFilter;
+      const mat = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        depthTest: false
+      });
       const sprite = new THREE.Sprite(mat);
-      sprite.scale.set(1.15, 0.29, 1);
+      sprite.scale.set(1.18, 0.28, 1);
+      sprite.userData = {
+        canvas: c,
+        tex,
+        lastLabel: sanitizeResearcherName(labelText),
+        lastSuitHex: suitHex
+      };
       return sprite;
     }
 
-    function createHazmatPlayerRig(labelText, suitHex = 0xe3b324, accentHex = '#fff2a6', isFirstPersonRig = false) {
+    function updateNameSprite(sprite, labelText, suitHex) {
+      if (!sprite || !sprite.userData) return;
+      const clean = sanitizeResearcherName(labelText);
+      if (sprite.userData.lastLabel === clean && sprite.userData.lastSuitHex === suitHex) return;
+      sprite.userData.lastLabel = clean;
+      sprite.userData.lastSuitHex = suitHex;
+      renderNameTagCanvas(sprite.userData.canvas, clean, suitHex);
+      if (sprite.userData.tex) {
+        sprite.userData.tex.needsUpdate = true;
+      }
+    }
+
+    function createHazmatPlayerRig(labelText, suitHex, accentHex, isFirstPersonRig = false) {
       const g = new THREE.Group();
 
       const suitMat = new THREE.MeshBasicMaterial({ color: suitHex });
-      const tornMat = new THREE.MeshBasicMaterial({ color: 0x7a0c0c });
-      const darkGearMat = new THREE.MeshBasicMaterial({ color: 0x242320 });
-      const visorMat = new THREE.MeshBasicMaterial({ color: 0x7fd4e6 });
-      const camBodyMat = new THREE.MeshBasicMaterial({ color: 0x3b3d42 });
-      const lensMat = new THREE.MeshBasicMaterial({ color: 0x9ec5ff });
+      const accentMat = new THREE.MeshBasicMaterial({ color: accentHex });
+      const darkGearMat = new THREE.MeshBasicMaterial({ color: 0x24221c });
+      const visorMat = new THREE.MeshBasicMaterial({ color: 0x151c24, transparent: true, opacity: 0.86 });
+      const tornMat = new THREE.MeshBasicMaterial({ color: 0x3b1212 });
 
-      const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.22, 7), suitMat);
+      const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.22, 8), suitMat);
       hips.position.set(0, 0.96, 0);
       g.add(hips);
 
@@ -1617,17 +1823,20 @@
       torso.position.set(0, 1.07, 0);
       g.add(torso);
 
-      const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.56, 7), suitMat);
-      chest.position.y = 0.28;
-      chest.scale.set(1.12, 1, 0.85);
+      const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.54, 8), suitMat);
+      chest.position.set(0, 0.27, 0);
       torso.add(chest);
 
-      const coreTear = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), tornMat);
-      coreTear.position.set(0, 0.3, 0.04);
+      const coreTear = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14, 0), tornMat);
+      coreTear.position.set(0, 0.25, 0.08);
       coreTear.visible = false;
       torso.add(coreTear);
 
-      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.42, 6), darkGearMat);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.05, 0.27), accentMat);
+      stripe.position.set(0, 0.34, 0.01);
+      torso.add(stripe);
+
+      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.42, 8), darkGearMat);
       tank.position.set(0, 0.3, -0.18);
       torso.add(tank);
 
@@ -1635,41 +1844,33 @@
       headGroup.position.set(0, 0.68, 0.02);
       torso.add(headGroup);
 
-      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), suitMat);
-      hood.scale.set(0.96, 1.04, 1.02);
-      if (!isFirstPersonRig) {
-        headGroup.add(hood);
-      }
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 10), suitMat);
+      hood.scale.set(0.96, 1.04, 1.04);
+      headGroup.add(hood);
 
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.12), visorMat);
-      visor.position.set(0, 0.02, 0.13);
-      if (!isFirstPersonRig) {
-        headGroup.add(visor);
-      }
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.08), visorMat);
+      visor.position.set(0, 0.02, 0.165);
+      headGroup.add(visor);
 
       const camGroup = new THREE.Group();
       camGroup.position.set(0.06, 0.34, 0.32);
       torso.add(camGroup);
 
-      const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.22), camBodyMat);
-      const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.07, 8), lensMat);
+      const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, 0.11), darkGearMat);
+      const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.04, 8), accentMat);
       camLens.rotation.x = Math.PI / 2;
-      camLens.position.set(0, 0, 0.13);
-      const recLight = new THREE.Mesh(
-        new THREE.SphereGeometry(0.015, 6, 6),
-        new THREE.MeshBasicMaterial({ color: 0xff4444 })
-      );
-      recLight.position.set(0.05, 0.045, 0.11);
-      camGroup.add(camBody, camLens, recLight);
+      camLens.position.set(0, 0, 0.065);
+      camGroup.add(camBody, camLens);
 
       function makeSuitArm(side) {
         const arm = new THREE.Group();
-        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.3, 6), suitMat);
-        upper.position.set(side * 0.04, -0.14, 0.12);
-        upper.rotation.x = -0.75;
-        const glove = new THREE.Mesh(new THREE.SphereGeometry(0.058, 6, 6), darkGearMat);
-        glove.position.set(side * 0.05, -0.24, 0.28);
-        arm.add(upper, glove);
+        const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), suitMat);
+        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.05, 0.3, 7), suitMat);
+        upper.position.set(side * 0.03, -0.16, 0.02);
+        upper.rotation.z = side * 0.12;
+        const glove = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.1), darkGearMat);
+        glove.position.set(side * 0.05, -0.35, 0.05);
+        arm.add(shoulder, upper, glove);
         return arm;
       }
 
@@ -1679,7 +1880,7 @@
       rightArm.position.set(0.23, 0.48, 0.02);
       torso.add(leftArm, rightArm);
 
-      function makeSuitLeg(side) {
+      function makeSuitLeg() {
         const leg = new THREE.Group();
         const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.068, 0.46, 6), suitMat);
         thigh.position.set(0, -0.23, 0);
@@ -1689,9 +1890,9 @@
         return leg;
       }
 
-      const leftLeg = makeSuitLeg(-1);
+      const leftLeg = makeSuitLeg();
       leftLeg.position.set(-0.1, 0.9, 0);
-      const rightLeg = makeSuitLeg(1);
+      const rightLeg = makeSuitLeg();
       rightLeg.position.set(0.1, 0.9, 0);
       g.add(leftLeg, rightLeg);
 
@@ -1712,14 +1913,16 @@
         scraps.push(scrap);
       }
 
-      const tagSprite = createNameSprite(labelText, accentHex);
-      tagSprite.position.set(0, 2.08, 0);
+      const tagSprite = createNameSprite(labelText, suitHex);
+      tagSprite.position.set(0, 2.12, 0);
       if (!isFirstPersonRig) {
         g.add(tagSprite);
       }
 
       return {
         group: g,
+        suitMat,
+        accentMat,
         hips,
         torso,
         chest,
@@ -1736,6 +1939,19 @@
         deathProgress: 0,
         wasDead: false
       };
+    }
+
+    function applyHazmatRigIdentity(rig, labelText, suitHex) {
+      if (!rig) return;
+      const finalHex = typeof suitHex === 'number' ? suitHex : getSuitPaletteForKey(labelText).suit;
+      const accentHex = accentForSuitHex(finalHex);
+      if (rig.suitMat && rig.suitMat.color.getHex() !== finalHex) {
+        rig.suitMat.color.setHex(finalHex);
+      }
+      if (rig.accentMat && rig.accentMat.color.getHex() !== accentHex) {
+        rig.accentMat.color.setHex(accentHex);
+      }
+      updateNameSprite(rig.tagSprite, labelText || 'RESEARCHER-01', finalHex);
     }
 
     function resetHazmatRigPose(rig) {
@@ -1779,6 +1995,9 @@
       rig.camGroup.position.x = 0.06 + Math.cos(timeSec * 3.0) * 0.012;
       rig.camGroup.position.y = 0.34 + Math.sin(timeSec * 4.5) * 0.01;
       rig.headGroup.rotation.y = Math.sin(timeSec * 1.8) * 0.08;
+      if (rig.tagSprite && rig.tagSprite.visible) {
+        rig.tagSprite.position.y = 2.12 + Math.abs(wave) * (moving ? 0.035 : 0.008);
+      }
     }
 
     function animateHazmatTearApart(rig, dt) {
@@ -1831,13 +2050,20 @@
       for (const p of playerList || []) {
         if (!p || !p.id || p.id === 'local' || p.id === peerId) continue;
         seen.add(p.id);
+        const palette = getSuitPaletteForKey(`${p.name || ''}_${p.id}`);
+        const suitHex = typeof p.suitColor === 'number' ? p.suitColor : palette.suit;
+        const accentHex = accentForSuitHex(suitHex);
+
         let rig = remoteHazmatRigs.get(p.id);
         if (!rig) {
-          rig = createHazmatPlayerRig(p.name || 'RESEARCHER', p.suitColor || 0xd9822b, '#ffe49e', false);
+          rig = createHazmatPlayerRig(p.name || 'RESEARCHER-01', suitHex, accentHex, false);
           remoteHazmatRigs.set(p.id, rig);
           scene.add(rig.group);
+        } else {
+          applyHazmatRigIdentity(rig, p.name || 'RESEARCHER-01', suitHex);
         }
-        rig.group.visible = mode === 'in_zone' && currentZoneKey === 'complex' && !jumpscareActive;
+
+        rig.group.visible = mode === 'in_zone' && !jumpscareActive;
         rig.group.position.set(p.x || 0, 0, p.z || 0);
 
         if (p.isDead) {
@@ -1868,7 +2094,7 @@
       const stateObj = {
         id: peerId,
         name: researcherName || 'RESEARCHER-01',
-        suitColor: 0xe6b822,
+        suitColor: localSuitPalette.suit,
         zone: mode === 'in_zone' ? currentZoneKey : 'real_world',
         x: playerPos.x,
         z: playerPos.z,
@@ -1883,9 +2109,10 @@
     }
 
     function syncLocalPlayerTelemetry(moving, dt = 0.016) {
-      const inComplex = mode === 'in_zone' && currentZoneKey === 'complex' && !jumpscareActive;
-      hazmatGroup.visible = inComplex;
-      if (inComplex) {
+      const inAnyLevel = mode === 'in_zone' && !jumpscareActive;
+      hazmatGroup.visible = inAnyLevel;
+      if (inAnyLevel) {
+        applyHazmatRigIdentity(hazmatGroup.userData.rig, researcherName || 'RESEARCHER-01', localSuitPalette.suit);
         hazmatGroup.position.set(playerPos.x, playerPos.y - 1.65, playerPos.z);
         animateHazmatRig(hazmatGroup.userData.rig, performance.now() / 1000, moving, yaw);
       }
@@ -1921,7 +2148,12 @@
       nullZoneMesh.visible = false;
       scene.add(nullZoneMesh);
 
-      const localHazmatRig = createHazmatPlayerRig(researcherName || 'RESEARCHER-01', 0xe6b822, '#fff2a6', true);
+      const localHazmatRig = createHazmatPlayerRig(
+        researcherName || 'RESEARCHER-01',
+        localSuitPalette.suit,
+        localSuitPalette.accent,
+        true
+      );
       hazmatGroup = localHazmatRig.group;
       hazmatGroup.userData.rig = localHazmatRig;
       hazmatGroup.visible = false;
@@ -3388,13 +3620,13 @@
       const secs = String(elapsedSec % 60).padStart(2, '0');
 
       recCtx.fillStyle = 'rgba(10, 10, 7, 0.72)';
-      recCtx.fillRect(14, 14, 330, 52);
+      recCtx.fillRect(14, 14, 350, 54);
       recCtx.fillStyle = '#ff6b6b';
       recCtx.font = 'bold 16px "Courier New", monospace';
       recCtx.fillText(`● REC ${mins}:${secs} // ${researcherName || 'RESEARCHER-01'}`, 24, 36);
       recCtx.fillStyle = '#fff2a6';
       recCtx.font = '12px "Courier New", monospace';
-      recCtx.fillText(zoneLabel.textContent, 24, 55);
+      recCtx.fillText(`${zoneLabel.textContent} ${voiceEnabled ? '+ VOICE' : ''}`, 24, 56);
     }
 
     function toggleRecording() {
@@ -3404,6 +3636,9 @@
           return;
         }
         ensureAudioGraph();
+        if (voiceEnabled && localVoiceStream) {
+          attachLocalMicToAudioGraph();
+        }
         recCanvas.width = Math.min(1280, window.innerWidth || 720);
         recCanvas.height = Math.min(720, window.innerHeight || 1280);
 
@@ -3595,6 +3830,10 @@
       loadZone(nearbyDoor.targetZone, nearbyDoor.spawnPos || { x: 0, z: 0 });
     });
 
+    voiceBtn.addEventListener('click', () => {
+      toggleVoiceChat();
+    });
+
     audioBtn.addEventListener('click', () => {
       ensureAudioGraph();
       audioMuted = !audioMuted;
@@ -3654,9 +3893,15 @@
       if (peerId) {
         broadcastPayload({ type: 'player_leave', id: peerId });
       }
+      if (localVoiceStream) {
+        for (const t of localVoiceStream.getTracks()) {
+          t.stop();
+        }
+      }
     });
 
     startBtn.addEventListener('click', async () => {
+      applyResearcherIdentityUI();
       startBtn.disabled = true;
       setStatus('Initializing optical & audio subsystems...');
       ensureAudioGraph();
