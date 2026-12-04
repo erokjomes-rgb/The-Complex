@@ -571,9 +571,16 @@
     function playZoneAudio(zoneKey) {
       ensureAudioGraph();
       let nextKey = null;
-      if (zoneKey === 'complex' || zoneKey === 'pitfalls' || zoneKey === 'basement_drop') nextKey = 'light';
-      else if (zoneKey === 'poolrooms') nextKey = 'pool';
-      else if (
+      if (
+        zoneKey === 'complex' ||
+        zoneKey === 'pitfalls' ||
+        zoneKey === 'basement_drop' ||
+        zoneKey === 'redcity_yellow_hall'
+      ) {
+        nextKey = 'light';
+      } else if (zoneKey === 'poolrooms') {
+        nextKey = 'pool';
+      } else if (
         zoneKey === 'hotel' ||
         zoneKey === 'house' ||
         zoneKey === 'mall' ||
@@ -582,7 +589,9 @@
         zoneKey === 'ff1_hallway'
       ) {
         nextKey = 'hotel';
-      } else if (zoneKey === 'level94' || zoneKey === 'redcity') nextKey = 'birds';
+      } else if (zoneKey === 'level94' || zoneKey === 'redcity' || zoneKey === 'redrooms') {
+        nextKey = 'birds';
+      }
 
       if (activeTrackKey && activeTrackKey !== nextKey && audioTracks[activeTrackKey]) {
         audioTracks[activeTrackKey].pause();
@@ -610,16 +619,6 @@
           audioTracks.howl.currentTime = 0;
         }
       }
-    }
-
-    function stopAllAudio() {
-      setHowlAudio(false);
-      stopJumpscareAudio();
-      for (const t of Object.values(audioTracks)) {
-        t.pause();
-        t.currentTime = 0;
-      }
-      activeTrackKey = null;
     }
 
     function setStatus(msg) {
@@ -716,9 +715,37 @@
 
     function createRedCityProceduralTextures() {
       const wallTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#b63d34';
+        ctx.fillStyle = '#7a1f1b';
         ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = '#dc5b4c';
+        ctx.fillStyle = '#3b100e';
+        for (let y = 24; y < h - 20; y += 44) {
+          for (let x = 20; x < w - 20; x += 44) {
+            ctx.fillRect(x, y, 20, 24);
+          }
+        }
+      }, 2, 3);
+
+      const floorTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#1c1818';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#591a16';
+        ctx.fillRect(w * 0.46, 0, w * 0.08, h);
+        ctx.fillRect(0, h * 0.46, w, h * 0.08);
+      }, 6, 6);
+
+      const ceilTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, w, h);
+      }, 2, 2);
+
+      return { wallTex, floorTex, ceilTex, lightTex: null };
+    }
+
+    function createRedRoomsProceduralTextures() {
+      const wallTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#9e2620';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#c93a32';
         ctx.lineWidth = 3;
         for (let y = 0; y < h; y += 32) {
           ctx.beginPath();
@@ -726,19 +753,19 @@
           ctx.lineTo(w, y);
           ctx.stroke();
         }
-      }, 4, 2);
+      }, 4, 1);
 
       const floorTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#8b2f28';
+        ctx.fillStyle = '#6e1915';
         ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#b44339';
-        for (let i = 0; i < 600; i++) {
-          ctx.fillRect((i * 53) % w, (i * 97) % h, 5, 3);
+        ctx.fillStyle = '#8c221d';
+        for (let i = 0; i < 450; i++) {
+          ctx.fillRect((i * 47) % w, (i * 83) % h, 5, 4);
         }
-      }, 8, 8);
+      }, 6, 6);
 
       const ceilTex = makeProceduralTexture((ctx, w, h) => {
-        ctx.fillStyle = '#6d2522';
+        ctx.fillStyle = '#4d110e';
         ctx.fillRect(0, 0, w, h);
       }, 4, 4);
 
@@ -844,7 +871,12 @@
 
     function getTargetWallTexture(targetKey) {
       if (targetKey === 'level94') return createLevel94WallTexture(1, 1);
-      if (targetKey === 'complex' || targetKey === 'pitfalls' || targetKey === 'basement_drop') {
+      if (
+        targetKey === 'complex' ||
+        targetKey === 'pitfalls' ||
+        targetKey === 'basement_drop' ||
+        targetKey === 'redcity_yellow_hall'
+      ) {
         return loadFileTexture('ComplexWall.png', 1, 1, (ctx, w, h) => {
           const fb = createComplexWallFallback(1, 1);
           ctx.drawImage(fb.image, 0, 0, w, h);
@@ -853,6 +885,7 @@
       if (targetKey === 'poolrooms') return loadFileTexture('PoolTile.jpg', 1, 1);
       if (targetKey === 'hotel') return loadFileTexture('HotelWall.png', 1, 1);
       if (targetKey === 'redcity') return createRedCityProceduralTextures().wallTex;
+      if (targetKey === 'redrooms') return createRedRoomsProceduralTextures().wallTex;
       if (targetKey === 'basement' || targetKey === 'ff1_hallway') return createBasementProceduralTextures().wallTex;
       if (targetKey === 'house') return createHouseProceduralTextures().wallTex;
       if (targetKey === 'mall') return createMallProceduralTextures().wallTex;
@@ -863,12 +896,18 @@
     function createZoneTextures(key) {
       if (key === 'level94') return createLevel94ProceduralTextures();
       if (key === 'redcity') return createRedCityProceduralTextures();
+      if (key === 'redrooms') return createRedRoomsProceduralTextures();
       if (key === 'basement' || key === 'ff1_hallway') return createBasementProceduralTextures();
       if (key === 'house') return createHouseProceduralTextures();
       if (key === 'mall') return createMallProceduralTextures();
       if (key === 'library') return createLibraryProceduralTextures();
 
-      if (key === 'complex' || key === 'pitfalls' || key === 'basement_drop') {
+      if (
+        key === 'complex' ||
+        key === 'pitfalls' ||
+        key === 'basement_drop' ||
+        key === 'redcity_yellow_hall'
+      ) {
         return {
           wallTex: loadFileTexture('ComplexWall.png', 4, 1, (ctx, w, h) => {
             const fb = createComplexWallFallback(1, 1);
@@ -912,6 +951,7 @@
     const ZONES = {
       complex: {
         name: 'LEVEL 0 // THE COMPLEX',
+        backdropColor: 0xd8be48,
         fogColor: 0xd8be48,
         fogDensity: 0.068,
         height: 3.2,
@@ -924,6 +964,8 @@
           { target: 'poolrooms', label: 'DOOR -> POOLROOMS' },
           { target: 'hotel', label: 'DOOR -> LIMINAL HOTEL' },
           { target: 'basement_drop', label: 'DOOR -> SINGULAR HOLE CHAMBER' },
+          { target: 'redcity', label: 'DOOR -> THE RED CITY' },
+          { target: 'redrooms', label: 'DOOR -> RED ROOMS' },
           { target: 'house', label: 'DOOR -> FURNISHED HOUSE' },
           { target: 'mall', label: 'DOOR -> MALL' },
           { target: 'library', label: 'DOOR -> LIBRARY' }
@@ -931,6 +973,7 @@
       },
       basement_drop: {
         name: 'LEVEL 0 // SINGULAR HOLE CHAMBER',
+        backdropColor: 0x8c7324,
         fogColor: 0x8c7324,
         fogDensity: 0.075,
         height: 3.3,
@@ -943,6 +986,7 @@
       },
       basement: {
         name: 'HOUSE BASEMENT -> ENCLOSED STAIRS',
+        backdropColor: 0x3b3833,
         fogColor: 0x3b3833,
         fogDensity: 0.074,
         height: 3.2,
@@ -955,6 +999,7 @@
       },
       ff1_hallway: {
         name: 'FF1 HALLWAY // WINDOW TO COMPLEX DOOR',
+        backdropColor: 0x4d4942,
         fogColor: 0x4d4942,
         fogDensity: 0.068,
         height: 3.2,
@@ -967,6 +1012,7 @@
       },
       pitfalls: {
         name: 'LEVEL 0 // MOSAIC PITFALLS ROOM',
+        backdropColor: 0x8c7324,
         fogColor: 0x8c7324,
         fogDensity: 0.075,
         height: 3.4,
@@ -979,17 +1025,47 @@
       },
       redcity: {
         name: 'LEVEL // THE RED CITY',
-        fogColor: 0x591815,
-        fogDensity: 0.072,
-        height: 4.0,
-        wallChance: 0.45,
+        backdropColor: 0x000000,
+        fogColor: 0x260807,
+        fogDensity: 0.052,
+        height: 3.6,
+        wallChance: 0.0,
         furnished: false,
         darkZone: true,
+        isRedCity: true,
         entityTypes: ['smiler'],
         exitTargets: []
       },
+      redcity_yellow_hall: {
+        name: 'RED CITY BUILDING // YELLOW COMPLEX HALLWAY',
+        backdropColor: 0xd8be48,
+        fogColor: 0xd8be48,
+        fogDensity: 0.068,
+        height: 3.2,
+        wallChance: 0.0,
+        furnished: false,
+        darkZone: false,
+        isRedCityYellowHall: true,
+        entityTypes: ['clark'],
+        exitTargets: []
+      },
+      redrooms: {
+        name: 'LEVEL // RED ROOMS',
+        backdropColor: 0x4d110e,
+        fogColor: 0x4d110e,
+        fogDensity: 0.074,
+        height: 3.3,
+        wallChance: 0.54,
+        furnished: false,
+        darkZone: true,
+        entityTypes: ['smiler', 'bacteria'],
+        exitTargets: [
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
+        ]
+      },
       poolrooms: {
         name: 'SUB-LEVEL 37 // POOLROOMS',
+        backdropColor: 0x9de6ee,
         fogColor: 0x9de6ee,
         fogDensity: 0.062,
         height: 3.6,
@@ -1004,6 +1080,7 @@
       },
       hotel: {
         name: 'LEVEL 5 // LIMINAL HOTEL',
+        backdropColor: 0x8a3b44,
         fogColor: 0x8a3b44,
         fogDensity: 0.068,
         height: 3.3,
@@ -1017,6 +1094,7 @@
       },
       level94: {
         name: 'LEVEL 94 // MOTION',
+        backdropColor: 0x6b82bd,
         fogColor: 0x6b82bd,
         fogDensity: 0.065,
         height: 3.4,
@@ -1028,6 +1106,7 @@
       },
       house: {
         name: 'MISREMEMBERED // FURNISHED HOUSE',
+        backdropColor: 0xa89479,
         fogColor: 0xa89479,
         fogDensity: 0.066,
         height: 3.0,
@@ -1041,6 +1120,7 @@
       },
       mall: {
         name: 'MISREMEMBERED // THE MALL',
+        backdropColor: 0xa8a091,
         fogColor: 0xa8a091,
         fogDensity: 0.064,
         height: 3.6,
@@ -1054,6 +1134,7 @@
       },
       library: {
         name: 'MISREMEMBERED // THE LIBRARY',
+        backdropColor: 0x453222,
         fogColor: 0x453222,
         fogDensity: 0.075,
         height: 3.4,
@@ -1136,10 +1217,11 @@
       if (!renderer || !scene) return;
       if (mode === 'in_zone') {
         const z = ZONES[currentZoneKey] || ZONES.complex;
+        const bgHex = z.backdropColor !== undefined ? z.backdropColor : z.fogColor;
         videoEl.style.display = 'none';
-        scene.background = new THREE.Color(z.fogColor);
+        scene.background = new THREE.Color(bgHex);
         scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
-        renderer.setClearColor(z.fogColor, 1);
+        renderer.setClearColor(bgHex, 1);
       } else {
         videoEl.style.display = 'block';
         scene.background = null;
@@ -1243,6 +1325,7 @@
         halfW: holeSize * 0.45,
         halfD: holeSize * 0.45,
         targetZone,
+        spawnPos: { x: 0, z: 0 },
         mesh: pitGroup
       });
     }
@@ -1255,7 +1338,9 @@
         z.isSingleHoleBasement ||
         z.isSingularHouseBasement ||
         z.isFF1Hallway ||
-        z.isSingularMosaicPitfalls
+        z.isSingularMosaicPitfalls ||
+        z.isRedCity ||
+        z.isRedCityYellowHall
       ) {
         return;
       }
@@ -1636,7 +1721,7 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
 
       scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 70);
+      camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 85);
       camera.rotation.order = 'YXZ';
 
       scene.add(worldGroup);
@@ -2077,8 +2162,8 @@
 
       types.forEach((type, idx) => {
         const mesh = createEntityMesh(type);
-        const angle = idx === 0 ? 0.45 : -1.85;
-        const dist = idx === 0 ? 15 : 19;
+        const angle = idx === 0 ? 0.55 : -1.95;
+        const dist = idx === 0 ? 24 : 28;
         const pos = new THREE.Vector3(
           playerPos.x + Math.sin(angle) * dist,
           0,
@@ -2184,6 +2269,128 @@
       });
     }
 
+    function buildRedCityWorld(objects, colliders, doors) {
+      const groundSize = 140;
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(groundSize, groundSize), activeMaterials.floorMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.set(0, 0, 0);
+      objects.push(ground);
+      worldGroup.add(ground);
+
+      const bldgMatA = new THREE.MeshBasicMaterial({ color: 0x691915 });
+      const bldgMatB = new THREE.MeshBasicMaterial({ color: 0x4d1210 });
+      const hallBuildingMat = new THREE.MeshBasicMaterial({ color: 0x85241e });
+
+      const buildings = [
+        { x: -11, z: -12, w: 9, h: 16, d: 9, mat: bldgMatA },
+        { x: 11, z: -12, w: 10, h: 20, d: 9, mat: bldgMatB },
+        { x: -12, z: 8, w: 8, h: 13, d: 10, mat: bldgMatB },
+        { x: 12, z: 8, w: 9, h: 18, d: 8, mat: bldgMatA },
+        { x: -24, z: -24, w: 11, h: 22, d: 11, mat: bldgMatB },
+        { x: 24, z: -24, w: 11, h: 17, d: 11, mat: bldgMatA },
+        { x: 0, z: -24, w: 10, h: 14, d: 9, mat: hallBuildingMat }
+      ];
+
+      for (const b of buildings) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), b.mat);
+        mesh.position.set(b.x, b.h / 2, b.z);
+        objects.push(mesh);
+        worldGroup.add(mesh);
+
+        colliders.push({
+          minX: b.x - b.w / 2 - 0.35,
+          maxX: b.x + b.w / 2 + 0.35,
+          minZ: b.z - b.d / 2 - 0.35,
+          maxZ: b.z + b.d / 2 + 0.35
+        });
+      }
+
+      // Building door leading into the small yellow Complex hallway with Pirate Clark
+      const hallDoorX = 0;
+      const hallDoorZ = -19.35;
+      const hallDoor = createDoorObject(
+        'redcity_yellow_hall',
+        'DOOR -> YELLOW COMPLEX HALLWAY',
+        hallDoorX,
+        0,
+        hallDoorZ,
+        0
+      );
+      objects.push(hallDoor);
+      worldGroup.add(hallDoor);
+
+      doors.push({
+        x: hallDoorX,
+        z: hallDoorZ,
+        targetZone: 'redcity_yellow_hall',
+        spawnPos: { x: 0, z: 5.5 },
+        label: 'DOOR -> YELLOW COMPLEX HALLWAY'
+      });
+    }
+
+    function buildRedCityYellowHall(objects, colliders, doors) {
+      const h = getZoneHeight('redcity_yellow_hall');
+      const hallW = 4.2;
+      const hallLen = 14;
+
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(hallW, hallLen), activeMaterials.floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(0, 0, 0);
+
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(hallW, hallLen), activeMaterials.ceilMat);
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.set(0, h, 0);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.45, h, hallLen), activeMaterials.wallMat);
+      leftWall.position.set(-hallW / 2, h / 2, 0);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.45, h, hallLen), activeMaterials.wallMat);
+      rightWall.position.set(hallW / 2, h / 2, 0);
+
+      const northWall = new THREE.Mesh(new THREE.BoxGeometry(hallW, h, 0.45), activeMaterials.wallMat);
+      northWall.position.set(0, h / 2, -hallLen / 2);
+
+      const southWall = new THREE.Mesh(new THREE.BoxGeometry(hallW, h, 0.45), activeMaterials.wallMat);
+      southWall.position.set(0, h / 2, hallLen / 2);
+
+      objects.push(floor, ceil, leftWall, rightWall, northWall, southWall);
+      worldGroup.add(floor, ceil, leftWall, rightWall, northWall, southWall);
+
+      if (activeMaterials.lightMat) {
+        const lamp = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.6), activeMaterials.lightMat);
+        lamp.rotation.x = Math.PI / 2;
+        lamp.position.set(0, h - 0.02, 0);
+        objects.push(lamp);
+        worldGroup.add(lamp);
+      }
+
+      const backToCityDoor = createDoorObject(
+        'redcity',
+        'DOOR -> RED CITY STREET',
+        0,
+        0,
+        hallLen / 2 - 0.5,
+        Math.PI
+      );
+      objects.push(backToCityDoor);
+      worldGroup.add(backToCityDoor);
+
+      doors.push({
+        x: 0,
+        z: hallLen / 2 - 0.5,
+        targetZone: 'redcity',
+        spawnPos: { x: 0, z: -17.2 },
+        label: 'DOOR -> RED CITY STREET'
+      });
+
+      colliders.push(
+        { minX: -hallW / 2, maxX: -hallW / 2 + 0.6, minZ: -hallLen / 2, maxZ: hallLen / 2 },
+        { minX: hallW / 2 - 0.6, maxX: hallW / 2, minZ: -hallLen / 2, maxZ: hallLen / 2 },
+        { minX: -hallW / 2, maxX: hallW / 2, minZ: -hallLen / 2, maxZ: -hallLen / 2 + 0.6 },
+        { minX: -hallW / 2, maxX: hallW / 2, maxZ: hallLen / 2, minZ: hallLen / 2 - 0.6 }
+      );
+    }
+
     function buildSingularHouseBasementRoom(objects, colliders) {
       const h = getZoneHeight('basement');
       const roomW = 14;
@@ -2209,7 +2416,6 @@
       const eastWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, h, roomD), activeMaterials.wallMat);
       eastWall.position.set(roomW / 2, h / 2, 0);
 
-      // Enclosed staircase leading up from basement into FF1 hallway
       const stairEnclosureMat = new THREE.MeshBasicMaterial({ color: 0x3b3630 });
       const stepMat = new THREE.MeshBasicMaterial({ color: 0x6b5842 });
       const stairLeft = new THREE.Mesh(new THREE.BoxGeometry(0.35, h, 6.2), stairEnclosureMat);
@@ -2274,7 +2480,6 @@
       const southEndWall = new THREE.Mesh(new THREE.BoxGeometry(hallW, h, 0.5), activeMaterials.wallMat);
       southEndWall.position.set(0, h / 2, hallLen / 2);
 
-      // FF1 window along the east wall
       const frameMat = new THREE.MeshBasicMaterial({ color: 0x382e24 });
       const glassMat = new THREE.MeshBasicMaterial({ color: 0xcfe8ff });
       const winGroup = new THREE.Group();
@@ -2337,7 +2542,6 @@
       objects.push(floor, ceil, nWall, sWall, wWall, eWall);
       worldGroup.add(floor, ceil, nWall, sWall, wWall, eWall);
 
-      // Two center holes lead to Red City; surrounding mosaic holes lead to other levels
       registerHole(-2.1, -4.5, 2.2, 'redcity', { x: 0, z: 0 }, objects);
       registerHole(2.1, -4.5, 2.2, 'redcity', { x: 0, z: 0 }, objects);
 
@@ -2348,7 +2552,7 @@
         { x: -6.5, z: -1.5, target: 'library' },
         { x: 6.5, z: -1.5, target: 'house' },
         { x: -4.2, z: 5.5, target: 'level94' },
-        { x: 4.2, z: 5.5, target: 'poolrooms' }
+        { x: 4.2, z: 5.5, target: 'redrooms' }
       ];
 
       for (const item of outerHoles) {
@@ -2523,7 +2727,14 @@
 
     function updateChunksAroundPlayer() {
       const z = ZONES[currentZoneKey];
-      if (z && (z.isSingularHouseBasement || z.isFF1Hallway || z.isSingularMosaicPitfalls)) {
+      if (
+        z &&
+        (z.isSingularHouseBasement ||
+          z.isFF1Hallway ||
+          z.isSingularMosaicPitfalls ||
+          z.isRedCity ||
+          z.isRedCityYellowHall)
+      ) {
         return;
       }
 
@@ -2606,6 +2817,18 @@
         const colliders = [];
         buildSingularMosaicPitfallsRoom(objects, colliders);
         activeChunks.set('singular_pitfalls', { objects, colliders, doors: [] });
+      } else if (z.isRedCity) {
+        const objects = [];
+        const colliders = [];
+        const doors = [];
+        buildRedCityWorld(objects, colliders, doors);
+        activeChunks.set('redcity_world', { objects, colliders, doors });
+      } else if (z.isRedCityYellowHall) {
+        const objects = [];
+        const colliders = [];
+        const doors = [];
+        buildRedCityYellowHall(objects, colliders, doors);
+        activeChunks.set('redcity_yellow_hall', { objects, colliders, doors });
       } else {
         updateChunksAroundPlayer();
       }
@@ -2765,7 +2988,7 @@
           closestType = ent.type;
         }
 
-        const detectRange = ent.type === 'starfish' ? 10.5 : ent.type === 'smiler' ? 12.5 : 13.5;
+        const detectRange = ent.type === 'starfish' ? 7.5 : ent.type === 'smiler' ? 8.5 : 9.0;
         if (dist < detectRange) {
           ent.state = 'chasing';
         } else if (dist > detectRange + 4.5) {
