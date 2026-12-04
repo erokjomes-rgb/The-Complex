@@ -2826,6 +2826,670 @@
       yaw = -relAlpha;
       pitch = Math.max(-1.1, Math.min(1.1, betaRad * 0.5));
     }
+function updateOpticalFlow() {
+      if (!camWalkEnabled || videoEl.readyState < 2 || videoEl.videoWidth === 0) {
+        smoothFlowX *= 0.7;
+        smoothFlowY *= 0.7;
+        return;
+      }
 
-    function updateOpticalFlow() {
-      if (!camWalkEnabled || video
+      flowCtx.drawImage(videoEl, 0, 0, flowCanvas.width, flowCanvas.height);
+      const frame = flowCtx.getImageData(0, 0, flowCanvas.width, flowCanvas.height).data;
+
+      if (!prevFrame) {
+        prevFrame = new Uint8ClampedArray(frame);
+        return;
+      }
+
+      let sumDX = 0;
+      let sumDY = 0;
+      let count = 0;
+
+      // Sample interior pixels using gradient approximation for lightweight motion estimation
+      for (let y = 2; y < flowCanvas.height - 2; y += 2) {
+        for (let x = 2; x < flowCanvas.width - 2; x += 2) {
+          const idx = (y * flowCanvas.width + x) * 4;
+          const lum = frame[idx] * 0.299 + frame[idx + 1] * 0.587 + frame[idx + 2] * 0.114;
+          const prevLum = prevFrame[idx] * 0.299 + prevFrame[idx + 1] * 0.587 + prevFrame[idx + 2] * 0.114;
+          const diff = lum - prevLum;
+
+          if (Math.abs(diff) > 10) {
+            const gx =
+              (frame[idx + 4] - frame[idx - 4]) * 0.299 +
+              (frame[idx + 5] - frame[idx - 5]) * 0.587 +
+              (frame[idx + 6] - frame[idx - 6]) * 0.114;
+            const gy =
+              (frame[(y + 1) * flowCanvas.width * 4 + x * 4] - frame[(y - 1) * flowCanvas.width * 4 + x * 4]) * 0.299 +
+              (frame[(y + 1) * flowCanvas.width * 4 + x * 4 + 1] - frame[(y - 1) * flowCanvas.width * 4 + x * 4 + 1]) * 0.587 +
+              (frame[(y + 1) * flowCanvas.width * 4 + x * 4 + 2] - frame[(y - 1) * flowCanvas.width * 4 + x * 4 + 2]) * 0.114;
+
+            const denom = gx * gx + gy * gy + 25;
+            sumDX += (-diff * gx) / denom;
+            sumDY += (-diff * gy) / denom;
+            count++;
+          }
+        }
+      }
+
+      prevFrame.set(frame);
+
+      if (count > 12) {
+        const avgX = Math.max(-3, Math.min(3, sumDX / count));
+        const avgY = Math.max(-3, Math.min(3, sumDY / count));
+        smoothFlowX = smoothFlowX * 0.65 + avgX * 0.35;
+        smoothFlowY = smoothFlowY * 0.65 + avgY * 0.35;
+      } else {
+        smoothFlowX *= 0.72;
+        smoothFlowY *= 0.72;
+      }
+    }
+
+    function collidesAt(nx, nz, radius = 0.36) {
+      if (mode !== 'in_zone') return false;
+      for (const [, chunkObj] of activeChunks) {
+        for (const w of chunkObj.walls) {
+          if (
+            nx + radius > w.minX &&
+            nx - radius < w.maxX &&
+            nz + radius > w.minZ &&
+            nz - radius < w.maxZ
+          ) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function moveWithCollision(dx, dz) {
+      const nextX = playerPos.x + dx;
+      if (!collidesAt(nextX, playerPos.z)) {
+        playerPos.x = nextX;
+      }
+      const nextZ = playerPos.z + dz;
+      if (!collidesAt(playerPos.x, nextZ)) {
+        playerPos.z = nextZ;
+      }
+    }
+
+    function checkHolesAndReverseNulls(dt) {
+      if (mode !== 'in_zone') return;
+      if (pitfallCooldown > 0) {
+        pitfallCooldown = Math.max(0, pitfallCooldown - dt);
+        return;
+      }
+
+      for (const [, chunkObj] of activeChunks) {
+        for (const hole of chunkObj.holes) {
+          if (
+            Math.abs(playerPos.x - hole.x) < hole.halfSize * 0.78 &&
+            Math.abs(playerPos.z - hole.z) < hole.halfSize * 0.78
+          ) {
+            staticFlash.style.opacity = '0.85';
+            setTimeout(() => {
+              staticFlash.style.opacity = '0';
+            }, 180);
+            loadZone(hole.target);
+            return;
+          }
+        }
+      }
+
+      if (currentZoneKey === 'complex') {
+        for (const rm of reverseNullMeshes) {
+          const dist = Math.hypot(playerPos.x - rm.position.x, playerPos.z - rm.position.z);
+          if (dist < 1.15) {
+            staticFlash.style.opacity = '0.9';
+            setTimeout(() => {
+              staticFlash.style.opacity = '0';
+            }, 220);
+            startNullZoneHunt();
+            return;
+          }
+        }
+      }
+    }
+
+    function findNearbyDoor() {
+      if (mode !== 'in_zone') return null;
+      let best = null;
+      let bestDist = 2.4;
+
+      for (const [, chunkObj] of activeChunks) {
+        for (const d of chunkObj.doors) {
+          const dist = Math.hypot(playerPos.x - d.x, playerPos.z - d.z);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = d;
+          }
+        }
+      }
+      return best;
+    }
+
+    function interactWithNearbyDoor() {
+      if (jumpscareActive) return;
+      if (mode === 'null_hunt') {
+        if (nullZoneMesh.visible) {
+          const d = Math.hypot(playerPos.x - nullZoneMesh.position.x, playerPos.z - nullZoneMesh.position.z);
+          if (d < 6.5) {
+            enterTheComplex();
+          }
+        }
+        return;
+      }
+
+      const door = nearbyDoor || findNearbyDoor();
+      if (door && door.target) {
+        staticFlash.style.opacity = '0.7';
+        setTimeout(() => {
+          staticFlash.style.opacity = '0';
+        }, 160);
+        loadZone(door.target);
+      }
+    }
+
+    function triggerJumpscare(entityType) {
+      if (jumpscareActive) return;
+      jumpscareActive = true;
+      localIsDead = true;
+      jumpscareElapsed = 0;
+      jumpscareBloodShown = false;
+      jumpscareDeathShown = false;
+      jumpscareEntityType = entityType || 'clark';
+      setHowlAudio(false);
+
+      const silentStarfish = jumpscareEntityType === 'starfish';
+      playJumpscareAudio(silentStarfish);
+
+      for (const ent of activeEntities) {
+        ent.group.visible = false;
+      }
+
+      if (jumpscareEntityType === 'starfish') jumpscareEntityGroup = buildGiantBlackStarfishMesh();
+      else if (jumpscareEntityType === 'bacteria') jumpscareEntityGroup = buildBacteriaMesh();
+      else if (jumpscareEntityType === 'smiler') jumpscareEntityGroup = buildSmilerMesh();
+      else jumpscareEntityGroup = buildCaptainClarkMesh();
+
+      jumpscareEntityGroup.visible = true;
+      scene.add(jumpscareEntityGroup);
+
+      staticFlash.style.opacity = '0.95';
+      setTimeout(() => {
+        staticFlash.style.opacity = '0';
+      }, 240);
+
+      sendLocalPlayerState(false, performance.now(), true);
+    }
+
+    function updateJumpscare(dt, nowSec) {
+      jumpscareElapsed += dt;
+
+      if (jumpscareEntityGroup) {
+        const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(0, yaw, 0, 'YXZ'));
+        const dist = Math.max(0.75, 1.85 - jumpscareElapsed * 0.95);
+        jumpscareEntityGroup.position.set(
+          playerPos.x + forward.x * dist,
+          0,
+          playerPos.z + forward.z * dist
+        );
+        jumpscareEntityGroup.lookAt(playerPos.x, 0, playerPos.z);
+        animateEntityInstance(
+          { type: jumpscareEntityType, group: jumpscareEntityGroup },
+          nowSec,
+          true,
+          true
+        );
+      }
+
+      if (!jumpscareBloodShown && jumpscareElapsed >= 0.65) {
+        jumpscareBloodShown = true;
+        bloodOverlay.style.opacity = '1';
+      }
+
+      if (!jumpscareDeathShown && jumpscareElapsed >= 1.15) {
+        jumpscareDeathShown = true;
+        deathScreen.style.opacity = '1';
+      }
+
+      if (jumpscareElapsed >= jumpscareDuration) {
+        if (jumpscareEntityGroup) {
+          scene.remove(jumpscareEntityGroup);
+          jumpscareEntityGroup = null;
+        }
+        bloodOverlay.style.opacity = '0';
+        deathScreen.style.opacity = '0';
+        jumpscareActive = false;
+        localIsDead = false;
+        loadZone(currentZoneKey);
+      }
+    }
+
+    function updateEntities(dt, nowSec) {
+      if (mode !== 'in_zone' || jumpscareActive) {
+        setHowlAudio(false);
+        threatLabel.textContent = 'ENTITY: DORMANT';
+        return;
+      }
+
+      let closestDist = Infinity;
+      let anyHowling = false;
+      let threatStatus = 'ENTITY: STALKING';
+
+      for (const ent of activeEntities) {
+        ent.group.visible = true;
+        const toPlayerX = playerPos.x - ent.pos.x;
+        const toPlayerZ = playerPos.z - ent.pos.z;
+        const dist = Math.hypot(toPlayerX, toPlayerZ);
+        if (dist < closestDist) closestDist = dist;
+
+        if (dist > 36) {
+          spawnEntityFarFromPlayer(ent);
+          continue;
+        }
+
+        const dirX = dist > 0.001 ? toPlayerX / dist : 0;
+        const dirZ = dist > 0.001 ? toPlayerZ / dist : 1;
+
+        const isChasing = dist < 11.5;
+        const speed = isChasing
+          ? ent.type === 'smiler'
+            ? 3.85
+            : ent.type === 'starfish'
+              ? 3.35
+              : 3.55
+          : 1.45;
+
+        if (isChasing) {
+          anyHowling = true;
+          threatStatus = `ENTITY: ${ent.type.toUpperCase()} CHASING`;
+        }
+
+        const stepX = dirX * speed * dt;
+        const stepZ = dirZ * speed * dt;
+
+        // Allow smilers and starfish to slip past obstacles more easily than ground walkers
+        const ignoreWall = ent.type === 'smiler' || ent.type === 'starfish';
+        if (ignoreWall) {
+          ent.pos.x += stepX;
+          ent.pos.z += stepZ;
+        } else {
+          if (!collidesAt(ent.pos.x + stepX, ent.pos.z, 0.35)) {
+            ent.pos.x += stepX;
+          } else {
+            const perpX = -dirZ * speed * 0.85 * dt;
+            const perpZ = dirX * speed * 0.85 * dt;
+            if (!collidesAt(ent.pos.x + perpX, ent.pos.z + perpZ, 0.35)) {
+              ent.pos.x += perpX;
+              ent.pos.z += perpZ;
+            }
+          }
+          if (!collidesAt(ent.pos.x, ent.pos.z + stepZ, 0.35)) {
+            ent.pos.z += stepZ;
+          }
+        }
+
+        ent.group.position.set(ent.pos.x, 0, ent.pos.z);
+        ent.group.lookAt(playerPos.x, 0, playerPos.z);
+        animateEntityInstance(ent, nowSec, isChasing, dist < 1.6);
+
+        if (dist < 1.18) {
+          triggerJumpscare(ent.type);
+          return;
+        }
+      }
+
+      setHowlAudio(anyHowling && currentZoneKey !== 'poolrooms');
+      threatLabel.textContent = threatStatus;
+    }
+
+    function updateNullZoneHunt(dt, nowSec) {
+      if (!nullZoneMesh.visible) return;
+
+      // Gently drift the null zone ring forward as the researcher scans
+      const toRingX = nullZoneMesh.position.x - playerPos.x;
+      const toRingZ = nullZoneMesh.position.z - playerPos.z;
+      const dist = Math.hypot(toRingX, toRingZ);
+
+      if (dist > 2.2) {
+        nullZoneMesh.position.x -= (toRingX / dist) * 0.25 * dt;
+        nullZoneMesh.position.z -= (toRingZ / dist) * 0.25 * dt;
+      }
+
+      const pulse = 1 + Math.sin(nowSec * 5) * 0.14;
+      nullZoneMesh.scale.set(pulse, pulse, 1);
+      nullZoneMesh.lookAt(playerPos.x, playerPos.y, playerPos.z);
+
+      if (dist < 4.2) {
+        promptBanner.style.display = 'block';
+        promptBanner.textContent = 'NULL ZONE DETECTED — PRESS USE DOOR OR TAP RING TO CROSS';
+      } else {
+        promptBanner.style.display = 'none';
+      }
+    }
+
+    function updatePlayerMovement(dt, nowSec) {
+      if (jumpscareActive) return;
+
+      let forwardInput = 0;
+      let strafeInput = 0;
+      let turnInput = 0;
+
+      if (holdFlags.fwd) forwardInput += 1;
+      if (holdFlags.back) forwardInput -= 1;
+      if (holdFlags.left) turnInput += 1;
+      if (holdFlags.right) turnInput -= 1;
+
+      if (camWalkEnabled && Math.hypot(smoothFlowX, smoothFlowY) > 0.14) {
+        forwardInput += Math.max(-0.8, Math.min(1.0, -smoothFlowY * 0.65));
+        strafeInput += Math.max(-0.8, Math.min(0.8, smoothFlowX * 0.55));
+      }
+
+      if (!gyroActive && turnInput !== 0) {
+        yaw += turnInput * 1.9 * dt;
+      }
+
+      const moveSpeed = 3.8;
+      const forwardX = -Math.sin(yaw);
+      const forwardZ = -Math.cos(yaw);
+      const rightX = Math.cos(yaw);
+      const rightZ = -Math.sin(yaw);
+
+      const dx = (forwardX * forwardInput + rightX * strafeInput) * moveSpeed * dt;
+      const dz = (forwardZ * forwardInput + rightZ * strafeInput) * moveSpeed * dt;
+      const moving = Math.hypot(dx, dz) > 0.0005;
+
+      if (moving) {
+        moveWithCollision(dx, dz);
+        walkPhase += dt * 9.5;
+
+        if (mode === 'in_zone' && ZONES[currentZoneKey].hasWater && nowSec - lastWaterStepTime > 0.42) {
+          lastWaterStepTime = nowSec;
+          playProceduralWaterStep(0.85);
+        }
+      } else {
+        walkPhase += dt * 1.5;
+      }
+
+      const bobOffset = moving ? Math.sin(walkPhase) * 0.045 : Math.sin(walkPhase * 0.5) * 0.012;
+      camera.position.set(playerPos.x, playerPos.y + bobOffset, playerPos.z);
+      camera.rotation.set(pitch, yaw, 0, 'YXZ');
+
+      coordsLabel.textContent = `POS: ${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)}`;
+
+      if (mode === 'in_zone') {
+        updateStreamingChunks();
+        checkHolesAndReverseNulls(dt);
+        nearbyDoor = findNearbyDoor();
+        if (nearbyDoor) {
+          promptBanner.style.display = 'block';
+          promptBanner.textContent = nearbyDoor.label;
+        } else {
+          promptBanner.style.display = 'none';
+        }
+      }
+
+      syncLocalPlayerTelemetry(moving, dt);
+    }
+
+    function compositeRecordingFrame() {
+      if (!isRecording) return;
+      const w = canvasEl.width;
+      const h = canvasEl.height;
+      if (recCanvas.width !== w || recCanvas.height !== h) {
+        recCanvas.width = w;
+        recCanvas.height = h;
+      }
+
+      recCtx.clearRect(0, 0, w, h);
+      if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+        recCtx.drawImage(videoEl, 0, 0, w, h);
+      } else {
+        recCtx.fillStyle = '#090906';
+        recCtx.fillRect(0, 0, w, h);
+      }
+      recCtx.drawImage(canvasEl, 0, 0, w, h);
+    }
+
+    function toggleRecording() {
+      ensureAudioGraph();
+      if (!isRecording) {
+        if (typeof MediaRecorder === 'undefined') {
+          setStatus('MediaRecorder is not supported in this browser.');
+          return;
+        }
+        const canvasStream = recCanvas.captureStream(30);
+        const tracks = [...canvasStream.getVideoTracks()];
+        if (recDest && recDest.stream) {
+          tracks.push(...recDest.stream.getAudioTracks());
+        }
+        const combinedStream = new MediaStream(tracks);
+
+        const mimeCandidates = [
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm'
+        ];
+        const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+
+        try {
+          mediaRecorder = mimeType
+            ? new MediaRecorder(combinedStream, { mimeType })
+            : new MediaRecorder(combinedStream);
+        } catch (err) {
+          setStatus('Unable to initialize archive recorder.');
+          return;
+        }
+
+        recordedChunks = [];
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+        };
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: mimeType || 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `async-archive-${Date.now()}.webm`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+        };
+
+        mediaRecorder.start(250);
+        isRecording = true;
+        recStartTime = performance.now();
+        recBtn.classList.add('rec-active');
+        recBtn.textContent = 'STOP REC';
+        recIndicator.style.display = 'inline';
+      } else {
+        isRecording = false;
+        recBtn.classList.remove('rec-active');
+        recBtn.textContent = 'REC FOOTAGE';
+        recIndicator.style.display = 'none';
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+      }
+    }
+
+    function bindHoldButton(btnId, key) {
+      const el = document.getElementById(btnId);
+      if (!el) return;
+      const setHold = (val) => {
+        holdFlags[key] = val;
+        el.classList.toggle('active', val);
+      };
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        setHold(true);
+      });
+      el.addEventListener('pointerup', () => setHold(false));
+      el.addEventListener('pointercancel', () => setHold(false));
+      el.addEventListener('pointerleave', () => setHold(false));
+    }
+
+    function bindUIControls() {
+      startBtn.addEventListener('click', startCameraAndSensors);
+
+      bindHoldButton('btn-fwd', 'fwd');
+      bindHoldButton('btn-back', 'back');
+      bindHoldButton('btn-left', 'left');
+      bindHoldButton('btn-right', 'right');
+
+      const camWalkBtn = document.getElementById('btn-camwalk');
+      camWalkBtn.addEventListener('click', () => {
+        camWalkEnabled = !camWalkEnabled;
+        camWalkBtn.classList.toggle('active', camWalkEnabled);
+        camMoveLabel.textContent = `CAM WALK: ${camWalkEnabled ? 'ON' : 'OFF'}`;
+      });
+
+      const noclipBtn = document.getElementById('btn-noclip');
+      noclipBtn.addEventListener('click', () => {
+        if (mode !== 'in_zone') return;
+        // Cycle quick test jump between complex and poolrooms or step forward cleanly
+        const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(0, yaw, 0, 'YXZ'));
+        playerPos.x += forward.x * 2.5;
+        playerPos.z += forward.z * 2.5;
+        updateStreamingChunks();
+      });
+
+      const interactBtn = document.getElementById('btn-interact');
+      interactBtn.addEventListener('click', interactWithNearbyDoor);
+
+      const exitBtn = document.getElementById('exit-btn');
+      exitBtn.addEventListener('click', () => {
+        startNullZoneHunt();
+      });
+
+      audioBtn.addEventListener('click', () => {
+        ensureAudioGraph();
+        audioMuted = !audioMuted;
+        syncMasterGain();
+        audioBtn.textContent = `AUDIO: ${audioMuted ? 'OFF' : 'ON'}`;
+      });
+
+      recBtn.addEventListener('click', toggleRecording);
+
+      // Drag look on touch/mouse layer + tap on Null Zone
+      touchLayer.addEventListener('pointerdown', (e) => {
+        lastTouchX = e.clientX;
+        lastTouchY = e.clientY;
+
+        if (mode === 'null_hunt' && nullZoneMesh.visible && camera) {
+          const rect = canvasEl.getBoundingClientRect();
+          const ndc = new THREE.Vector2(
+            ((e.clientX - rect.left) / rect.width) * 2 - 1,
+            -((e.clientY - rect.top) / rect.height) * 2 + 1
+          );
+          const raycaster = new THREE.Raycaster();
+          raycaster.setFromCamera(ndc, camera);
+          const hits = raycaster.intersectObject(nullZoneMesh, true);
+          if (hits.length > 0) {
+            enterTheComplex();
+          }
+        }
+      });
+
+      touchLayer.addEventListener('pointermove', (e) => {
+        if (lastTouchX === null || lastTouchY === null || jumpscareActive) return;
+        const dx = e.clientX - lastTouchX;
+        const dy = e.clientY - lastTouchY;
+        lastTouchX = e.clientX;
+        lastTouchY = e.clientY;
+
+        if (!gyroActive) {
+          yaw -= dx * 0.0055;
+          pitch = Math.max(-1.1, Math.min(1.1, pitch - dy * 0.0045));
+        }
+      });
+
+      const clearTouchDrag = () => {
+        lastTouchX = null;
+        lastTouchY = null;
+      };
+      touchLayer.addEventListener('pointerup', clearTouchDrag);
+      touchLayer.addEventListener('pointercancel', clearTouchDrag);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') holdFlags.fwd = true;
+        if (e.code === 'KeyS' || e.code === 'ArrowDown') holdFlags.back = true;
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
+          if (gyroActive) strafeLeftFallback(true);
+          else holdFlags.left = true;
+        }
+        if (e.code === 'KeyD' || e.code === 'ArrowRight') {
+          if (gyroActive) strafeRightFallback(true);
+          else holdFlags.right = true;
+        }
+        if (e.code === 'KeyE' || e.code === 'Space') interactWithNearbyDoor();
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') holdFlags.fwd = false;
+        if (e.code === 'KeyS' || e.code === 'ArrowDown') holdFlags.back = false;
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
+          holdFlags.left = false;
+          strafeLeftFallback(false);
+        }
+        if (e.code === 'KeyD' || e.code === 'ArrowRight') {
+          holdFlags.right = false;
+          strafeRightFallback(false);
+        }
+      });
+    }
+
+    let extraStrafeL = false;
+    let extraStrafeR = false;
+    function strafeLeftFallback(active) {
+      extraStrafeL = active;
+    }
+    function strafeRightFallback(active) {
+      extraStrafeR = active;
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      const nowSec = now / 1000;
+
+      updateOpticalFlow();
+
+      if (extraStrafeL || extraStrafeR) {
+        const sDir = (extraStrafeR ? 1 : 0) - (extraStrafeL ? 1 : 0);
+        const rightX = Math.cos(yaw);
+        const rightZ = -Math.sin(yaw);
+        moveWithCollision(rightX * sDir * 3.4 * dt, rightZ * sDir * 3.4 * dt);
+      }
+
+      if (jumpscareActive) {
+        updateJumpscare(dt, nowSec);
+      } else {
+        updatePlayerMovement(dt, nowSec);
+        if (mode === 'null_hunt') {
+          updateNullZoneHunt(dt, nowSec);
+        } else if (mode === 'in_zone') {
+          updateEntities(dt, nowSec);
+        }
+      }
+
+      if (isRecording) {
+        const elapsedSec = Math.floor((now - recStartTime) / 1000);
+        const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+        const secs = String(elapsedSec % 60).padStart(2, '0');
+        recIndicator.textContent = `● REC ${mins}:${secs}`;
+      }
+
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+      compositeRecordingFrame();
+
+      requestAnimationFrame(loop);
+    }
+
+    bindUIControls();
+  </script>
+</body>
+</html>
