@@ -616,7 +616,6 @@
     let jumpscareEntityGroup = null;
     let jumpscareEntityType = 'clark';
 
-    // Player base ground anchor (x, y=0, z); first-person camera sits at hazmat visor (0, 1.66, 0.23)
     let playerPos = new THREE.Vector3(0, 0, 0);
     let yaw = 0;
     let pitch = 0;
@@ -1573,7 +1572,6 @@
       }
     }
 
-    // First-person camera positioned directly at the hazmat visor (0, 1.66, 0.23 in suit space)
     function getVisorCameraWorldPosition(targetVec, bobOffset = 0) {
       const localVisor = new THREE.Vector3(0, 1.66 + bobOffset, 0.23);
       localVisor.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
@@ -1706,8 +1704,6 @@
       );
     }
 
-    // Exact ./textures/ mapping:
-    // ComplexFloor.png, ComplexTile.png, ComplexWall.png, HotelFloor.jpg, HotelWall.png, Light.png, PoolTile.jpg
     function createZoneTextures(zoneKey) {
       const z = ZONES[zoneKey] || ZONES.complex;
       const wallPattern = zoneKey === 'complex' ? 'wallpaper' : zoneKey === 'poolrooms' ? 'tiles' : 'grid';
@@ -1806,7 +1802,6 @@
       }
     }
 
-    // Sculpted low-poly hazmat suit rig
     function createHazmatPlayerRig(labelText, suitHex, accentHex, isFirstPersonRig = false) {
       const g = new THREE.Group();
 
@@ -2019,7 +2014,8 @@
       }
     }
 
-    function animateHazmatRig(rig, timeSec, moving, lookYaw) {
+    // Suit rotates with lookYaw; head & helmet-cam pitch toward lookPitch
+    function animateHazmatRig(rig, timeSec, moving, lookYaw, lookPitch = 0) {
       if (!rig || !rig.group.visible) return;
       rig.group.rotation.y = lookYaw;
       const rate = moving ? 8.5 : 2.2;
@@ -2031,6 +2027,8 @@
       rig.torso.position.y = 1.0 + Math.abs(wave) * (moving ? 0.035 : 0.008);
       rig.camGroup.position.x = 0.08 + Math.cos(timeSec * 3.0) * 0.012;
       rig.camGroup.position.y = 0.32 + Math.sin(timeSec * 4.5) * 0.01;
+      rig.camGroup.rotation.x = lookPitch;
+      rig.headGroup.rotation.x = lookPitch;
       rig.headGroup.rotation.y = Math.sin(timeSec * 1.8) * 0.08;
       if (rig.tagSprite && rig.tagSprite.visible) {
         rig.tagSprite.position.y = 2.12 + Math.abs(wave) * (moving ? 0.035 : 0.008);
@@ -2111,7 +2109,7 @@
             resetHazmatRigPose(rig);
             rig.wasDead = false;
           }
-          animateHazmatRig(rig, performance.now() / 1000, Boolean(p.moving), p.yaw || 0);
+          animateHazmatRig(rig, performance.now() / 1000, Boolean(p.moving), p.yaw || 0, p.pitch || 0);
         }
       }
 
@@ -2136,6 +2134,7 @@
         x: playerPos.x,
         z: playerPos.z,
         yaw,
+        pitch,
         moving: Boolean(moving),
         isDead: Boolean(localIsDead || jumpscareActive)
       };
@@ -2151,7 +2150,7 @@
       if (inAnyLevel) {
         applyHazmatRigIdentity(hazmatGroup.userData.rig, researcherName || 'RESEARCHER-01', localSuitPalette.suit);
         hazmatGroup.position.set(playerPos.x, playerPos.y, playerPos.z);
-        animateHazmatRig(hazmatGroup.userData.rig, performance.now() / 1000, moving, yaw);
+        animateHazmatRig(hazmatGroup.userData.rig, performance.now() / 1000, moving, yaw, pitch);
       }
       sendLocalPlayerState(moving);
       syncRemoteHazmatPlayers(latestRemotePlayers, dt);
@@ -2767,7 +2766,6 @@
       });
     }
 
-    // Open-air town builder for Red City and Level 94 (streets, blocks, windows, lampposts, trees/props, doors)
     function buildTownWorld(zoneKey, objects, colliders, doors) {
       const is94 = zoneKey === 'level94';
       const townSize = 160;
@@ -2790,7 +2788,6 @@
       const sidewalkMat = new THREE.MeshBasicMaterial({ color: is94 ? 0x7b7e75 : 0x59231f });
       const stripeMat = new THREE.MeshBasicMaterial({ color: is94 ? 0xd8c97a : 0x9c3b32 });
 
-      // Cross avenues & sidewalk curbs
       for (const offset of [-24, 0, 24]) {
         const roadNS = new THREE.Mesh(new THREE.PlaneGeometry(7.2, townSize), asphaltMat);
         roadNS.rotation.x = -Math.PI / 2;
@@ -2869,7 +2866,6 @@
         });
       }
 
-      // Street lampposts along town avenues
       const lampCoords = [
         [-4.2, -10], [4.2, -10], [-4.2, 10], [4.2, 10],
         [-28.2, -10], [28.2, -10], [-10, -28.2], [10, -28.2]
@@ -2883,7 +2879,6 @@
         worldGroup.add(pole, bulb);
       }
 
-      // Town exit / sub-area doors on building frontages
       const exits = (ZONES[zoneKey] && ZONES[zoneKey].exitTargets) || [];
       const doorSlots = [
         { x: -12, z: -7.15, rotY: 0 },
@@ -3258,7 +3253,6 @@
       worldGroup.add(ceilMesh);
       objects.push(ceilMesh);
 
-      // Square ceiling light panels using ./textures/Light.png
       if (activeMaterials.lightMat && !z.darkZone) {
         const lightGeo = new THREE.PlaneGeometry(1.4, 1.4);
         const l1 = new THREE.Mesh(lightGeo, activeMaterials.lightMat);
