@@ -1088,6 +1088,7 @@
     let activeEntities = [];
     let jumpscareEntityType = 'clark';
     let jumpscareEntityGroup = null;
+    let jumpscareAnchorYaw = 0;
 
     let hazmatGroup = new THREE.Group();
     let remoteHazmatRigs = new Map();
@@ -2376,6 +2377,29 @@
       }
     }
 
+    function snapCameraToEntity(entityPos, baseY, pullDist) {
+      const ex = playerPos.x - Math.sin(jumpscareAnchorYaw) * pullDist;
+      const ez = playerPos.z - Math.cos(jumpscareAnchorYaw) * pullDist;
+      const ey = entityPos ? entityPos.y : baseY;
+
+      if (jumpscareEntityGroup) {
+        jumpscareEntityGroup.position.set(ex, ey, ez);
+        jumpscareEntityGroup.lookAt(playerPos.x, ey, playerPos.z);
+      }
+
+      const targetY = jumpscareEntityType === 'starfish' ? 0.55 : 1.45;
+      const dx = ex - playerPos.x;
+      const dy = targetY - playerPos.y;
+      const dz = ez - playerPos.z;
+      const horizDist = Math.max(0.001, Math.hypot(dx, dz));
+
+      yaw = Math.atan2(-dx, -dz);
+      pitch = Math.max(-1.1, Math.min(1.1, Math.atan2(dy, horizDist)));
+
+      camera.position.set(playerPos.x, playerPos.y, playerPos.z);
+      camera.rotation.set(pitch, yaw, 0);
+    }
+
     function triggerJumpscare(entityType = 'clark') {
       if (jumpscareActive) return;
       jumpscareActive = true;
@@ -2384,6 +2408,7 @@
       jumpscareBloodShown = false;
       jumpscareDeathShown = false;
       jumpscareDuration = entityType === 'starfish' ? 1.25 : 1.65;
+      jumpscareAnchorYaw = yaw;
 
       setHowlAudio(false);
       for (const ent of activeEntities) {
@@ -2392,12 +2417,10 @@
 
       buildJumpscareEntity(entityType);
       jumpscareEntityGroup.visible = true;
-      jumpscareEntityGroup.position.set(
-        playerPos.x - Math.sin(yaw) * 1.15,
-        entityType === 'starfish' ? 0.35 : 0.0,
-        playerPos.z - Math.cos(yaw) * 1.15
-      );
-      jumpscareEntityGroup.lookAt(playerPos.x, jumpscareEntityGroup.position.y, playerPos.z);
+
+      const baseY = entityType === 'starfish' ? 0.35 : 0.0;
+      snapCameraToEntity(new THREE.Vector3(0, baseY, 0), baseY, 1.15);
+      animateEntityGroup(jumpscareEntityGroup, jumpscareEntityType, performance.now() / 1000, true, true);
 
       staticFlash.style.opacity = '0.92';
       bloodOverlay.style.opacity = '0';
@@ -2410,23 +2433,14 @@
       if (!jumpscareActive) return;
       jumpscareElapsed += dt;
 
+      const pullIn = Math.min(0.65, jumpscareElapsed * 0.75);
+      const pullDist = Math.max(0.55, 1.15 - pullIn);
+      const baseY = jumpscareEntityType === 'starfish' ? 0.25 : 0.0;
+
+      snapCameraToEntity(new THREE.Vector3(0, baseY, 0), baseY, pullDist);
       if (jumpscareEntityGroup) {
-        const pullIn = Math.min(0.65, jumpscareElapsed * 0.75);
-        jumpscareEntityGroup.position.set(
-          playerPos.x - Math.sin(yaw) * Math.max(0.55, 1.15 - pullIn),
-          jumpscareEntityType === 'starfish' ? 0.25 : 0.0,
-          playerPos.z - Math.cos(yaw) * Math.max(0.55, 1.15 - pullIn)
-        );
-        jumpscareEntityGroup.lookAt(playerPos.x, jumpscareEntityGroup.position.y, playerPos.z);
         animateEntityGroup(jumpscareEntityGroup, jumpscareEntityType, nowSec, true, true);
       }
-
-      camera.position.set(
-        playerPos.x + (Math.random() - 0.5) * 0.14,
-        playerPos.y + (Math.random() - 0.5) * 0.14,
-        playerPos.z
-      );
-      camera.rotation.set(pitch + (Math.random() - 0.5) * 0.08, yaw + (Math.random() - 0.5) * 0.1, 0);
 
       if (jumpscareElapsed >= 0.45 && !jumpscareBloodShown) {
         jumpscareBloodShown = true;
@@ -2817,6 +2831,7 @@
 
     function enableGyro() {
       const handleOrient = (e) => {
+        if (jumpscareActive) return;
         if (e.alpha === null && e.beta === null && e.gamma === null) return;
         gyroActive = true;
         if (baseAlpha === null && typeof e.alpha === 'number') {
