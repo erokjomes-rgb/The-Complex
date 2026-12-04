@@ -118,7 +118,7 @@
     #logo-splash {
       position: fixed;
       inset: 0;
-      z-index: 20;
+      z-index: 25;
       background: #070705;
       display: flex;
       align-items: center;
@@ -149,10 +149,10 @@
       padding: 16px 24px;
     }
 
-    #start-screen {
+    .modal-screen {
       position: fixed;
       inset: 0;
-      z-index: 10;
+      z-index: 12;
       background: #080806;
       display: flex;
       flex-direction: column;
@@ -160,6 +160,11 @@
       justify-content: center;
       text-align: left;
       padding: 24px;
+    }
+
+    #start-screen {
+      display: none;
+      z-index: 10;
     }
 
     .unit-box {
@@ -183,14 +188,14 @@
       padding-bottom: 8px;
     }
 
-    #start-screen h1 {
+    .unit-box h1 {
       margin: 0;
       font-size: 20px;
       letter-spacing: 0.12em;
       color: #fff2a6;
     }
 
-    #start-screen p {
+    .unit-box p {
       margin: 0;
       font-size: 12px;
       line-height: 1.55;
@@ -203,6 +208,19 @@
       color: #a99e5d;
       border-top: 1px solid rgba(244, 230, 140, 0.18);
       padding-top: 10px;
+    }
+
+    input[type="text"] {
+      user-select: text;
+      -webkit-user-select: text;
+      width: 100%;
+      background: rgba(244, 230, 140, 0.08);
+      border: 1px solid #f4e68c;
+      color: #fff7c2;
+      font-family: inherit;
+      font-size: 14px;
+      padding: 10px 12px;
+      outline: none;
     }
 
     #status-msg {
@@ -227,6 +245,38 @@
       transition: opacity 0.15s ease;
     }
 
+    #blood-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at center, rgba(168, 12, 12, 0.84) 0%, rgba(88, 0, 0, 0.97) 100%);
+      transition: opacity 0.55s ease-in;
+    }
+
+    #death-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 16;
+      pointer-events: none;
+      opacity: 0;
+      background: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.45s ease;
+    }
+
+    #death-screen span {
+      color: #ece6da;
+      font-size: 22px;
+      font-weight: bold;
+      letter-spacing: 0.22em;
+    }
+
     #prompt-banner {
       position: fixed;
       left: 50%;
@@ -249,16 +299,52 @@
     <div id="logo-fallback">ASYNC</div>
   </div>
 
+  <div id="login-screen" class="modal-screen">
+    <div class="unit-box">
+      <div class="unit-header">
+        <span>ASYNC PERSONNEL REGISTRY</span>
+        <span>AUTH REQUIRED</span>
+      </div>
+      <h1>RESEARCHER IDENTIFICATION</h1>
+      <p>
+        Enter your Async Researcher name for field telemetry logging and hazmat suit transponder identification inside the Complex.
+      </p>
+      <input id="researcher-input" type="text" maxlength="22" placeholder="ENTER RESEARCHER NAME..." autocomplete="off" />
+      <button id="login-btn" style="padding:12px 18px;font-size:13px;width:100%;">CONFIRM CREDENTIALS</button>
+    </div>
+  </div>
+
+  <div id="start-screen" class="modal-screen">
+    <div class="unit-box">
+      <div class="unit-header">
+        <span>ASYNC RESEARCH // UNIT 04-AR</span>
+        <span id="badge-header">OPERATOR</span>
+      </div>
+      <h1>OPTICAL FIELD TERMINAL</h1>
+      <p>
+        Calibrates optical sensor and orientation telemetry to detect spatial Null Zones and cross into the Complex with live audio capture and archive recording.
+      </p>
+      <div class="unit-specs">
+        OPTICS: REAR CAMERA STREAM // TELEMETRY: 6-DOF GYRO &amp; OPTICAL FLOW<br />
+        AUDIO BUS: AMBIENT &amp; PROXIMITY LOGGING // RECORDER: ASYNC ARCHIVE
+      </div>
+      <button id="start-btn" style="padding:12px 18px;font-size:13px;width:100%;">ENGAGE SENSOR LINK</button>
+      <div id="status-msg"></div>
+    </div>
+  </div>
+
   <video id="cam-video" playsinline autoplay muted></video>
   <canvas id="ar-canvas"></canvas>
   <div id="touch-layer"></div>
   <div id="static-flash"></div>
+  <div id="blood-overlay"></div>
+  <div id="death-screen"><span>YOU DID NOT ESCAPE</span></div>
   <div id="prompt-banner"></div>
 
   <div id="hud">
     <div class="hud-top">
       <div class="panel">
-        <div><strong>ASYNC // AR LINK</strong> <span id="rec-indicator">● REC</span></div>
+        <div><strong>ASYNC // <span id="hud-researcher">RESEARCHER</span></strong> <span id="rec-indicator">● REC</span></div>
         <div id="zone-label">REAL WORLD (SCAN FOR NULL ZONE)</div>
         <div id="coords-label">POS: 0.0, 0.0</div>
       </div>
@@ -288,31 +374,22 @@
     </div>
   </div>
 
-  <div id="start-screen">
-    <div class="unit-box">
-      <div class="unit-header">
-        <span>ASYNC RESEARCH // UNIT 04-AR</span>
-        <span>STANDBY</span>
-      </div>
-      <h1>OPTICAL FIELD TERMINAL</h1>
-      <p>
-        Calibrates optical sensor and orientation telemetry to detect spatial Null Zones and cross into the Complex with live audio capture and archive recording.
-      </p>
-      <div class="unit-specs">
-        OPTICS: REAR CAMERA STREAM // TELEMETRY: 6-DOF GYRO &amp; OPTICAL FLOW<br />
-        AUDIO BUS: AMBIENT &amp; PROXIMITY LOGGING // RECORDER: ASYNC ARCHIVE
-      </div>
-      <button id="start-btn" style="padding:12px 18px;font-size:13px;width:100%;">ENGAGE SENSOR LINK</button>
-      <div id="status-msg"></div>
-    </div>
-  </div>
-
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js';
 
     const logoSplash = document.getElementById('logo-splash');
     const logoImg = document.getElementById('async-logo-img');
     const logoFallback = document.getElementById('logo-fallback');
+    const loginScreen = document.getElementById('login-screen');
+    const researcherInput = document.getElementById('researcher-input');
+    const loginBtn = document.getElementById('login-btn');
+    const badgeHeader = document.getElementById('badge-header');
+    const hudResearcher = document.getElementById('hud-researcher');
+
+    let researcherName = localStorage.getItem('async_researcher_name') || '';
+    if (researcherName) {
+      researcherInput.value = researcherName;
+    }
 
     logoImg.addEventListener('error', () => {
       logoImg.style.display = 'none';
@@ -326,6 +403,20 @@
       }, 950);
     }, 2200);
 
+    loginBtn.addEventListener('click', () => {
+      const clean = researcherInput.value.trim().toUpperCase() || 'RESEARCHER-01';
+      researcherName = clean;
+      localStorage.setItem('async_researcher_name', researcherName);
+      badgeHeader.textContent = researcherName;
+      hudResearcher.textContent = researcherName;
+      loginScreen.style.display = 'none';
+      startScreen.style.display = 'flex';
+    });
+
+    researcherInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loginBtn.click();
+    });
+
     const videoEl = document.getElementById('cam-video');
     const canvasEl = document.getElementById('ar-canvas');
     const touchLayer = document.getElementById('touch-layer');
@@ -338,6 +429,8 @@
     const threatLabel = document.getElementById('threat-label');
     const camMoveLabel = document.getElementById('cam-move-label');
     const staticFlash = document.getElementById('static-flash');
+    const bloodOverlay = document.getElementById('blood-overlay');
+    const deathScreen = document.getElementById('death-screen');
     const promptBanner = document.getElementById('prompt-banner');
     const recBtn = document.getElementById('rec-btn');
     const recIndicator = document.getElementById('rec-indicator');
@@ -358,6 +451,9 @@
       birds: createLoopAudio('./audio/nightbirds.wav', 0.6),
       howl: createLoopAudio('./audio/entityhowl.wav', 0.85)
     };
+    const jumpscareAudio = createLoopAudio('./audio/jumpscare.m4a', 0.95);
+    jumpscareAudio.loop = false;
+
     let audioMuted = false;
     let activeTrackKey = null;
     let howlingActive = false;
@@ -369,6 +465,20 @@
       el.volume = volume;
       el.dataset.targetVolume = String(volume);
       return el;
+    }
+
+    function bindAudioNode(el) {
+      if (!el || el._sourceNode || !audioCtx) return;
+      try {
+        const srcNode = audioCtx.createMediaElementSource(el);
+        const trackGain = audioCtx.createGain();
+        trackGain.gain.value = Number(el.dataset.targetVolume || el.volume || 0.6);
+        srcNode.connect(trackGain);
+        trackGain.connect(masterGain);
+        el.volume = 1;
+        el._sourceNode = srcNode;
+        el._trackGain = trackGain;
+      } catch (_) {}
     }
 
     function ensureAudioGraph() {
@@ -388,18 +498,52 @@
         audioCtx.resume().catch(() => {});
       }
       for (const el of Object.values(audioTracks)) {
-        if (!el._sourceNode && audioCtx) {
-          try {
-            const srcNode = audioCtx.createMediaElementSource(el);
-            const trackGain = audioCtx.createGain();
-            trackGain.gain.value = Number(el.dataset.targetVolume || el.volume || 0.6);
-            srcNode.connect(trackGain);
-            trackGain.connect(masterGain);
-            el.volume = 1;
-            el._sourceNode = srcNode;
-            el._trackGain = trackGain;
-          } catch (_) {}
-        }
+        bindAudioNode(el);
+      }
+      bindAudioNode(jumpscareAudio);
+    }
+
+    function playJumpscareAudio() {
+      ensureAudioGraph();
+      if (jumpscareAudio) {
+        jumpscareAudio.currentTime = 0;
+        jumpscareAudio.play().catch(() => {});
+      }
+      if (!audioCtx || !masterGain || audioMuted) return;
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const oscGain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(115, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.55);
+      oscGain.gain.setValueAtTime(0.65, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+      osc.connect(oscGain);
+      oscGain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.62);
+
+      const bufferSize = Math.floor(audioCtx.sampleRate * 0.35);
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const noiseGain = audioCtx.createGain();
+      noiseGain.gain.setValueAtTime(0.45, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      noise.connect(noiseGain);
+      noiseGain.connect(masterGain);
+      noise.start(now);
+    }
+
+    function stopJumpscareAudio() {
+      if (jumpscareAudio) {
+        jumpscareAudio.pause();
+        jumpscareAudio.currentTime = 0;
       }
     }
 
@@ -412,7 +556,7 @@
     function playZoneAudio(zoneKey) {
       ensureAudioGraph();
       let nextKey = null;
-      if (zoneKey === 'complex' || zoneKey === 'pitfalls') nextKey = 'light';
+      if (zoneKey === 'complex' || zoneKey === 'pitfalls' || zoneKey === 'basement_drop') nextKey = 'light';
       else if (zoneKey === 'poolrooms') nextKey = 'pool';
       else if (zoneKey === 'hotel' || zoneKey === 'house' || zoneKey === 'mall' || zoneKey === 'library') nextKey = 'hotel';
       else if (zoneKey === 'level94' || zoneKey === 'redcity') nextKey = 'birds';
@@ -447,6 +591,7 @@
 
     function stopAllAudio() {
       setHowlAudio(false);
+      stopJumpscareAudio();
       for (const t of Object.values(audioTracks)) {
         t.pause();
         t.currentTime = 0;
@@ -577,6 +722,37 @@
       return { wallTex, floorTex, ceilTex, lightTex: null };
     }
 
+    function createBasementProceduralTextures() {
+      const wallTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#5c5852';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#3f3c37';
+        ctx.lineWidth = 3;
+        for (let y = 0; y < h; y += 32) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+      }, 4, 2);
+
+      const floorTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#47443f';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#36332e';
+        for (let i = 0; i < 420; i++) {
+          ctx.fillRect((i * 37) % w, (i * 71) % h, 6, 6);
+        }
+      }, 6, 6);
+
+      const ceilTex = makeProceduralTexture((ctx, w, h) => {
+        ctx.fillStyle = '#3a3834';
+        ctx.fillRect(0, 0, w, h);
+      }, 4, 4);
+
+      return { wallTex, floorTex, ceilTex, lightTex: null };
+    }
+
     function createHouseProceduralTextures() {
       const wallTex = makeProceduralTexture((ctx, w, h) => {
         ctx.fillStyle = '#d6c3a5';
@@ -645,7 +821,7 @@
 
     function getTargetWallTexture(targetKey) {
       if (targetKey === 'level94') return createLevel94WallTexture(1, 1);
-      if (targetKey === 'complex' || targetKey === 'pitfalls') {
+      if (targetKey === 'complex' || targetKey === 'pitfalls' || targetKey === 'basement_drop') {
         return loadFileTexture('ComplexWall.png', 1, 1, (ctx, w, h) => {
           const fb = createComplexWallFallback(1, 1);
           ctx.drawImage(fb.image, 0, 0, w, h);
@@ -654,6 +830,7 @@
       if (targetKey === 'poolrooms') return loadFileTexture('PoolTile.jpg', 1, 1);
       if (targetKey === 'hotel') return loadFileTexture('HotelWall.png', 1, 1);
       if (targetKey === 'redcity') return createRedCityProceduralTextures().wallTex;
+      if (targetKey === 'basement') return createBasementProceduralTextures().wallTex;
       if (targetKey === 'house') return createHouseProceduralTextures().wallTex;
       if (targetKey === 'mall') return createMallProceduralTextures().wallTex;
       if (targetKey === 'library') return createLibraryProceduralTextures().wallTex;
@@ -663,11 +840,12 @@
     function createZoneTextures(key) {
       if (key === 'level94') return createLevel94ProceduralTextures();
       if (key === 'redcity') return createRedCityProceduralTextures();
+      if (key === 'basement') return createBasementProceduralTextures();
       if (key === 'house') return createHouseProceduralTextures();
       if (key === 'mall') return createMallProceduralTextures();
       if (key === 'library') return createLibraryProceduralTextures();
 
-      if (key === 'complex' || key === 'pitfalls') {
+      if (key === 'complex' || key === 'pitfalls' || key === 'basement_drop') {
         return {
           wallTex: loadFileTexture('ComplexWall.png', 4, 1, (ctx, w, h) => {
             const fb = createComplexWallFallback(1, 1);
@@ -713,146 +891,132 @@
         name: 'LEVEL 0 // THE COMPLEX',
         fogColor: 0xdfd188,
         fogDensity: 0.032,
-        lightColor: 0xfffbe0,
         height: 3.2,
-        wallChance: 0.56,
+        wallChance: 0.62,
         furnished: false,
         entityType: 'bacteria',
         exitTargets: [
           { target: 'pitfalls', label: 'DOOR -> PITFALLS ROOM' },
           { target: 'poolrooms', label: 'DOOR -> POOLROOMS' },
           { target: 'hotel', label: 'DOOR -> LIMINAL HOTEL' },
-          { target: 'basement', label: 'STAIRS -> BASEMENT' },
-          { target: 'level94', label: 'DOOR -> LEVEL 94' },
+          { target: 'basement_drop', label: 'DOOR -> SQUARE HOLE CHAMBER' },
           { target: 'house', label: 'DOOR -> FURNISHED HOUSE' },
           { target: 'mall', label: 'DOOR -> MALL' },
           { target: 'library', label: 'DOOR -> LIBRARY' }
         ]
       },
+      basement_drop: {
+        name: 'LEVEL 0 // SINGULAR HOLE CHAMBER',
+        fogColor: 0xd5c476,
+        fogDensity: 0.034,
+        height: 3.3,
+        wallChance: 0.15,
+        furnished: false,
+        isSingleHoleBasement: true,
+        entityType: 'bacteria',
+        exitTargets: []
+      },
       pitfalls: {
         name: 'LEVEL 0 // PITFALLS ROOM',
         fogColor: 0xd8c87a,
         fogDensity: 0.034,
-        lightColor: 0xfff8d6,
         height: 3.4,
         wallChance: 0.2,
         furnished: false,
         isPitfallsRoom: true,
         entityType: 'smiler',
-        exitTargets: [
-          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
-        ]
+        exitTargets: []
       },
       redcity: {
         name: 'LEVEL // THE RED CITY',
         fogColor: 0xa6352d,
         fogDensity: 0.038,
-        lightColor: 0xffc7be,
         height: 4.0,
         wallChance: 0.45,
         furnished: false,
         entityType: 'clark',
-        exitTargets: [
-          { target: 'complex', label: 'DOOR -> THE COMPLEX' },
-          { target: 'pitfalls', label: 'DOOR -> PITFALLS ROOM' }
-        ]
+        exitTargets: []
       },
       poolrooms: {
         name: 'SUB-LEVEL 37 // POOLROOMS',
         fogColor: 0xbcf2f5,
         fogDensity: 0.03,
-        lightColor: 0xf6ffff,
         height: 3.6,
         wallChance: 0.48,
         furnished: false,
         hasWater: true,
         entityType: 'smiler',
         exitTargets: [
-          { target: 'complex', label: 'DOOR -> THE COMPLEX' },
-          { target: 'hotel', label: 'DOOR -> LIMINAL HOTEL' }
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
         ]
       },
       hotel: {
         name: 'LEVEL 5 // LIMINAL HOTEL',
         fogColor: 0x94434c,
         fogDensity: 0.038,
-        lightColor: 0xffe8c6,
         height: 3.3,
         wallChance: 0.55,
         furnished: false,
         entityType: 'clark',
         exitTargets: [
-          { target: 'complex', label: 'DOOR -> THE COMPLEX' },
-          { target: 'basement', label: 'DOOR -> BASEMENT' }
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
         ]
       },
       basement: {
         name: 'BASEMENT -> FF1 COURTYARD HALLWAY',
-        fogColor: 0xa6a094,
+        fogColor: 0x8e897f,
         fogDensity: 0.035,
-        lightColor: 0xfff5e0,
         height: 3.2,
-        wallChance: 0.35,
+        wallChance: 0.0,
         furnished: false,
         isBasementFF1: true,
         entityType: 'smiler',
-        exitTargets: [
-          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
-        ]
+        exitTargets: []
       },
       level94: {
         name: 'LEVEL 94 // MOTION',
         fogColor: 0x778ec9,
         fogDensity: 0.035,
-        lightColor: 0xfff7d8,
         height: 3.4,
         wallChance: 0.48,
         furnished: false,
         entityType: 'clark',
-        exitTargets: [
-          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
-        ]
+        exitTargets: []
       },
       house: {
         name: 'MISREMEMBERED // FURNISHED HOUSE',
         fogColor: 0xb5a288,
         fogDensity: 0.036,
-        lightColor: 0xffefd4,
         height: 3.0,
         wallChance: 0.5,
         furnished: true,
         entityType: 'bacteria',
         exitTargets: [
-          { target: 'complex', label: 'DOOR -> THE COMPLEX' },
-          { target: 'mall', label: 'DOOR -> MALL' }
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
         ]
       },
       mall: {
         name: 'MISREMEMBERED // THE MALL',
         fogColor: 0xb5ad9e,
         fogDensity: 0.034,
-        lightColor: 0xfff9ea,
         height: 3.6,
         wallChance: 0.42,
         furnished: true,
         entityType: 'clark',
         exitTargets: [
-          { target: 'complex', label: 'DOOR -> THE COMPLEX' },
-          { target: 'library', label: 'DOOR -> LIBRARY' }
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
         ]
       },
       library: {
         name: 'MISREMEMBERED // THE LIBRARY',
         fogColor: 0x8e6e4f,
         fogDensity: 0.038,
-        lightColor: 0xffebd0,
         height: 3.4,
         wallChance: 0.46,
         furnished: true,
         entityType: 'smiler',
         exitTargets: [
-          { target: 'complex', label: 'DOOR -> THE COMPLEX' },
-          { target: 'house', label: 'DOOR -> FURNISHED HOUSE' }
+          { target: 'complex', label: 'DOOR -> THE COMPLEX' }
         ]
       }
     };
@@ -860,6 +1024,7 @@
     let renderer, scene, camera;
     let worldGroup = new THREE.Group();
     let nullZoneMesh = null;
+    let reverseNullMeshes = [];
 
     let bacteriaGroup = null;
     let bacteriaParts = {};
@@ -869,6 +1034,9 @@
     let smilerParts = {};
     let activeEntityGroup = null;
     let activeEntityType = 'bacteria';
+
+    let hazmatGroup = new THREE.Group();
+    let remoteHazmatRigs = new Map();
 
     let waterMesh = null;
     let activeChunks = new Map();
@@ -898,6 +1066,12 @@
 
     let entityPos = new THREE.Vector3(20, 0, -20);
     let entityState = 'stalk';
+    let jumpscareActive = false;
+    let jumpscareElapsed = 0;
+    let jumpscareDuration = 1.65;
+    let jumpscareBloodShown = false;
+    let jumpscareDeathShown = false;
+
     let nearbyDoor = null;
     let pitfallCooldown = 0;
     let lastTime = performance.now();
@@ -913,6 +1087,294 @@
     function hash2D(x, z, salt = 0) {
       const n = Math.sin(x * 127.1 + z * 311.7 + (zoneSeed + salt) * 74.7) * 43758.5453123;
       return n - Math.floor(n);
+    }
+
+    function createNameSprite(labelText, accentColor = '#fff2a6') {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'rgba(10, 10, 7, 0.78)';
+      ctx.fillRect(12, 10, 232, 42);
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(12, 10, 232, 42);
+      ctx.font = 'bold 20px "Courier New", monospace';
+      ctx.fillStyle = accentColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labelText.slice(0, 18), 128, 32);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(1.15, 0.29, 1);
+      return sprite;
+    }
+
+    function createHazmatPlayerRig(labelText, suitHex = 0xe3b324, accentHex = '#fff2a6') {
+      const g = new THREE.Group();
+
+      const suitMat = new THREE.MeshBasicMaterial({ color: suitHex });
+      const tornMat = new THREE.MeshBasicMaterial({ color: 0x7a0c0c });
+      const darkGearMat = new THREE.MeshBasicMaterial({ color: 0x242320 });
+      const visorMat = new THREE.MeshBasicMaterial({ color: 0x7fd4e6 });
+      const camBodyMat = new THREE.MeshBasicMaterial({ color: 0x3b3d42 });
+      const lensMat = new THREE.MeshBasicMaterial({ color: 0x9ec5ff });
+
+      const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.22, 7), suitMat);
+      hips.position.set(0, 0.96, 0);
+      g.add(hips);
+
+      const torso = new THREE.Group();
+      torso.position.set(0, 1.07, 0);
+      g.add(torso);
+
+      const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.56, 7), suitMat);
+      chest.position.y = 0.28;
+      chest.scale.set(1.12, 1, 0.85);
+      torso.add(chest);
+
+      const coreTear = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), tornMat);
+      coreTear.position.set(0, 0.3, 0.04);
+      coreTear.visible = false;
+      torso.add(coreTear);
+
+      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.42, 6), darkGearMat);
+      tank.position.set(0, 0.3, -0.18);
+      torso.add(tank);
+
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.68, 0.02);
+      torso.add(headGroup);
+
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), suitMat);
+      hood.scale.set(0.96, 1.04, 1.02);
+      headGroup.add(hood);
+
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.12), visorMat);
+      visor.position.set(0, 0.02, 0.13);
+      headGroup.add(visor);
+
+      const camGroup = new THREE.Group();
+      camGroup.position.set(0.06, 0.34, 0.32);
+      torso.add(camGroup);
+
+      const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.22), camBodyMat);
+      const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.07, 8), lensMat);
+      camLens.rotation.x = Math.PI / 2;
+      camLens.position.set(0, 0, 0.13);
+      const recLight = new THREE.Mesh(
+        new THREE.SphereGeometry(0.015, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0xff4444 })
+      );
+      recLight.position.set(0.05, 0.045, 0.11);
+      camGroup.add(camBody, camLens, recLight);
+
+      function makeSuitArm(side) {
+        const arm = new THREE.Group();
+        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.3, 6), suitMat);
+        upper.position.set(side * 0.04, -0.14, 0.12);
+        upper.rotation.x = -0.75;
+        const glove = new THREE.Mesh(new THREE.SphereGeometry(0.058, 6, 6), darkGearMat);
+        glove.position.set(side * 0.05, -0.24, 0.28);
+        arm.add(upper, glove);
+        return arm;
+      }
+
+      const leftArm = makeSuitArm(-1);
+      leftArm.position.set(-0.23, 0.48, 0.02);
+      const rightArm = makeSuitArm(1);
+      rightArm.position.set(0.23, 0.48, 0.02);
+      torso.add(leftArm, rightArm);
+
+      function makeSuitLeg(side) {
+        const leg = new THREE.Group();
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.068, 0.46, 6), suitMat);
+        thigh.position.set(0, -0.23, 0);
+        const boot = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.46, 0.22), darkGearMat);
+        boot.position.set(0, -0.68, 0.03);
+        leg.add(thigh, boot);
+        return leg;
+      }
+
+      const leftLeg = makeSuitLeg(-1);
+      leftLeg.position.set(-0.1, 0.9, 0);
+      const rightLeg = makeSuitLeg(1);
+      rightLeg.position.set(0.1, 0.9, 0);
+      g.add(leftLeg, rightLeg);
+
+      const scraps = [];
+      for (let i = 0; i < 10; i++) {
+        const isSuitScrap = i % 3 === 0;
+        const scrap = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(isSuitScrap ? 0.075 : 0.055, 0),
+          isSuitScrap ? suitMat : tornMat
+        );
+        scrap.visible = false;
+        scrap.userData.vel = new THREE.Vector3(
+          Math.cos((i / 10) * Math.PI * 2) * (1.4 + (i % 3) * 0.45),
+          2.2 + (i % 4) * 0.45,
+          Math.sin((i / 10) * Math.PI * 2) * (1.4 + (i % 3) * 0.45)
+        );
+        g.add(scrap);
+        scraps.push(scrap);
+      }
+
+      const tagSprite = createNameSprite(labelText, accentHex);
+      tagSprite.position.set(0, 2.08, 0);
+      g.add(tagSprite);
+
+      return {
+        group: g,
+        hips,
+        torso,
+        chest,
+        coreTear,
+        tank,
+        headGroup,
+        camGroup,
+        leftArm,
+        rightArm,
+        leftLeg,
+        rightLeg,
+        scraps,
+        tagSprite,
+        deathProgress: 0,
+        wasDead: false
+      };
+    }
+
+    function resetHazmatRigPose(rig) {
+      rig.deathProgress = 0;
+      rig.coreTear.visible = false;
+      rig.hips.position.set(0, 0.96, 0);
+      rig.hips.rotation.set(0, 0, 0);
+      rig.torso.position.set(0, 1.07, 0);
+      rig.torso.rotation.set(0, 0, 0);
+      rig.headGroup.position.set(0, 0.68, 0.02);
+      rig.headGroup.rotation.set(0, 0, 0);
+      rig.tank.position.set(0, 0.3, -0.18);
+      rig.tank.rotation.set(0, 0, 0);
+      rig.camGroup.position.set(0.06, 0.34, 0.32);
+      rig.camGroup.rotation.set(0, 0, 0);
+      rig.leftArm.position.set(-0.23, 0.48, 0.02);
+      rig.leftArm.rotation.set(0, 0, 0);
+      rig.rightArm.position.set(0.23, 0.48, 0.02);
+      rig.rightArm.rotation.set(0, 0, 0);
+      rig.leftLeg.position.set(-0.1, 0.9, 0);
+      rig.leftLeg.rotation.set(0, 0, 0);
+      rig.rightLeg.position.set(0.1, 0.9, 0);
+      rig.rightLeg.rotation.set(0, 0, 0);
+      rig.tagSprite.visible = true;
+      for (const s of rig.scraps) {
+        s.visible = false;
+        s.position.set(0, 1.15, 0);
+      }
+    }
+
+    function animateHazmatRig(rig, timeSec, moving, lookYaw) {
+      if (!rig || !rig.group.visible) return;
+      rig.group.rotation.y = lookYaw;
+      const rate = moving ? 8.5 : 2.2;
+      const stride = moving ? 0.36 : 0.04;
+      const wave = Math.sin(timeSec * rate);
+
+      rig.leftLeg.rotation.x = wave * stride;
+      rig.rightLeg.rotation.x = -wave * stride;
+      rig.torso.position.y = 1.07 + Math.abs(wave) * (moving ? 0.035 : 0.008);
+      rig.camGroup.position.x = 0.06 + Math.cos(timeSec * 3.0) * 0.012;
+      rig.camGroup.position.y = 0.34 + Math.sin(timeSec * 4.5) * 0.01;
+      rig.headGroup.rotation.y = Math.sin(timeSec * 1.8) * 0.08;
+    }
+
+    function animateHazmatTearApart(rig, dt) {
+      rig.deathProgress = Math.min(1.4, rig.deathProgress + dt);
+      const t = rig.deathProgress;
+      const g = 9.8;
+      rig.coreTear.visible = true;
+      rig.tagSprite.visible = t < 0.7;
+
+      const fall = Math.min(1, t * 2.2);
+      rig.torso.position.y = Math.max(0.18, 1.07 - fall * 0.89);
+      rig.torso.rotation.x = -fall * 1.48;
+      rig.torso.rotation.z = fall * 0.35;
+      rig.hips.position.y = Math.max(0.14, 0.96 - fall * 0.82);
+      rig.hips.rotation.x = -fall * 1.3;
+
+      rig.leftArm.position.set(-0.23 - t * 0.85, Math.max(-0.08, 0.48 - t * 0.65), 0.02 + t * 0.45);
+      rig.leftArm.rotation.set(t * 3.2, 0, t * 2.6);
+
+      rig.rightArm.position.set(0.23 + t * 0.9, Math.max(-0.08, 0.48 - t * 0.65), 0.02 - t * 0.35);
+      rig.rightArm.rotation.set(-t * 2.8, 0, -t * 2.9);
+
+      rig.headGroup.position.set(t * 0.25, Math.max(-0.04, 0.68 - t * 0.85), 0.02 - t * 0.75);
+      rig.headGroup.rotation.set(-t * 3.6, t * 1.8, 0);
+
+      rig.tank.position.set(-t * 0.4, Math.max(-0.06, 0.3 - t * 0.45), -0.18 - t * 0.65);
+      rig.tank.rotation.set(t * 2.4, 0, t * 1.9);
+
+      rig.camGroup.position.set(0.06 + t * 0.55, Math.max(-0.1, 0.34 - t * 0.55), 0.32 + t * 0.85);
+      rig.camGroup.rotation.set(t * 4.1, t * 2.2, 0);
+
+      rig.leftLeg.position.set(-0.1 - t * 0.45, Math.max(0.12, 0.9 - fall * 0.78), t * 0.3);
+      rig.leftLeg.rotation.set(fall * 1.45, 0, fall * 0.55);
+
+      rig.rightLeg.position.set(0.1 + t * 0.48, Math.max(0.12, 0.9 - fall * 0.78), -t * 0.25);
+      rig.rightLeg.rotation.set(fall * 1.45, 0, -fall * 0.62);
+
+      for (const s of rig.scraps) {
+        s.visible = true;
+        const v = s.userData.vel;
+        const py = 1.15 + v.y * t - 0.5 * g * t * t;
+        s.position.set(v.x * t, Math.max(0.05, py), v.z * t);
+        s.rotation.x += dt * 7;
+        s.rotation.y += dt * 6;
+      }
+    }
+
+    function syncRemoteHazmatPlayers(playerList, dt = 0.016) {
+      const seen = new Set();
+      for (const p of playerList || []) {
+        if (!p || !p.id || p.id === 'local') continue;
+        seen.add(p.id);
+        let rig = remoteHazmatRigs.get(p.id);
+        if (!rig) {
+          rig = createHazmatPlayerRig(p.name || 'RESEARCHER', p.suitColor || 0xd9822b, '#ffe49e');
+          remoteHazmatRigs.set(p.id, rig);
+          scene.add(rig.group);
+        }
+        rig.group.visible = mode === 'in_zone' && currentZoneKey === 'complex' && !jumpscareActive;
+        rig.group.position.set(p.x || 0, 0, p.z || 0);
+
+        if (p.isDead) {
+          rig.wasDead = true;
+          animateHazmatTearApart(rig, dt);
+        } else {
+          if (rig.wasDead) {
+            resetHazmatRigPose(rig);
+            rig.wasDead = false;
+          }
+          animateHazmatRig(rig, performance.now() / 1000, Boolean(p.moving), p.yaw || 0);
+        }
+      }
+
+      for (const [id, rig] of remoteHazmatRigs) {
+        if (!seen.has(id)) {
+          scene.remove(rig.group);
+          remoteHazmatRigs.delete(id);
+        }
+      }
+    }
+
+    function syncLocalPlayerTelemetry(moving) {
+      const inComplex = mode === 'in_zone' && currentZoneKey === 'complex' && !jumpscareActive;
+      hazmatGroup.visible = inComplex;
+      if (!inComplex) return;
+
+      hazmatGroup.position.set(playerPos.x, 0, playerPos.z);
+      animateHazmatRig(hazmatGroup.userData.rig, performance.now() / 1000, moving, yaw);
     }
 
     function initThree() {
@@ -932,12 +1394,12 @@
 
       scene.add(worldGroup);
 
-      const nullGeo = new THREE.RingGeometry(0.35, 0.85, 32);
+      const nullGeo = new THREE.RingGeometry(0.18, 0.34, 24);
       const nullMat = new THREE.MeshBasicMaterial({
-        color: 0xffe855,
+        color: 0xffe966,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.9
+        opacity: 0.72
       });
       nullZoneMesh = new THREE.Mesh(nullGeo, nullMat);
       nullZoneMesh.visible = false;
@@ -954,6 +1416,12 @@
       smilerGroup = buildSmilerMesh();
       smilerGroup.visible = false;
       scene.add(smilerGroup);
+
+      const localHazmatRig = createHazmatPlayerRig(researcherName || 'RESEARCHER-01', 0xe6b822, '#fff2a6');
+      hazmatGroup = localHazmatRig.group;
+      hazmatGroup.userData.rig = localHazmatRig;
+      hazmatGroup.visible = false;
+      scene.add(hazmatGroup);
 
       window.addEventListener('resize', () => {
         if (!renderer || !camera) return;
@@ -1086,7 +1554,7 @@
       return leg;
     }
 
-    function animateBacteria(timeSec, isChasing) {
+    function animateBacteria(timeSec, isChasing, grabbing = false) {
       if (!bacteriaGroup.visible) return;
       const rate = isChasing ? 11.5 : 4.2;
       const stride = isChasing ? 0.52 : 0.24;
@@ -1094,8 +1562,13 @@
 
       bacteriaParts.leftLeg.rotation.x = wave * stride;
       bacteriaParts.rightLeg.rotation.x = -wave * stride;
-      bacteriaParts.leftArm.rotation.x = -wave * stride * 0.85;
-      bacteriaParts.rightArm.rotation.x = wave * stride * 0.85;
+      if (grabbing) {
+        bacteriaParts.leftArm.rotation.x = -1.35 + Math.sin(timeSec * 24) * 0.15;
+        bacteriaParts.rightArm.rotation.x = -1.35 - Math.sin(timeSec * 24) * 0.15;
+      } else {
+        bacteriaParts.leftArm.rotation.x = -wave * stride * 0.85;
+        bacteriaParts.rightArm.rotation.x = wave * stride * 0.85;
+      }
       bacteriaParts.torso.rotation.x = (isChasing ? 0.56 : 0.4) + Math.abs(wave) * 0.06;
       bacteriaParts.head.rotation.z = Math.sin(timeSec * 2.3) * 0.14;
       bacteriaGroup.position.y = Math.abs(wave) * (isChasing ? 0.09 : 0.03);
@@ -1251,7 +1724,7 @@
       return g;
     }
 
-    function animateCaptainClark(timeSec, isChasing) {
+    function animateCaptainClark(timeSec, isChasing, grabbing = false) {
       if (!clarkGroup.visible) return;
       const rate = isChasing ? 10.5 : 3.8;
       const stride = isChasing ? 0.52 : 0.24;
@@ -1259,8 +1732,13 @@
 
       clarkParts.leftLeg.rotation.x = wave * stride;
       clarkParts.rightLeg.rotation.x = -wave * stride;
-      clarkParts.leftArm.rotation.x = -wave * stride * 0.85;
-      clarkParts.rightArm.rotation.x = wave * stride * 0.75 - (isChasing ? 0.5 : 0.15);
+      if (grabbing) {
+        clarkParts.leftArm.rotation.x = -1.3;
+        clarkParts.rightArm.rotation.x = -1.45;
+      } else {
+        clarkParts.leftArm.rotation.x = -wave * stride * 0.85;
+        clarkParts.rightArm.rotation.x = wave * stride * 0.75 - (isChasing ? 0.5 : 0.15);
+      }
       clarkParts.torso.rotation.x = (isChasing ? 0.44 : 0.26) + Math.abs(wave) * 0.05;
       clarkParts.torso.rotation.z = -0.07 + Math.sin(timeSec * rate * 0.5) * 0.05;
       clarkParts.head.rotation.y = Math.sin(timeSec * 2.1) * 0.22;
@@ -1365,7 +1843,7 @@
       return g;
     }
 
-    function animateSmiler(timeSec, isChasing) {
+    function animateSmiler(timeSec, isChasing, grabbing = false) {
       if (!smilerGroup.visible) return;
       const rate = isChasing ? 12.5 : 3.6;
       const stride = isChasing ? 0.55 : 0.2;
@@ -1373,8 +1851,13 @@
 
       smilerParts.leftLeg.rotation.x = wave * stride;
       smilerParts.rightLeg.rotation.x = -wave * stride;
-      smilerParts.leftArm.rotation.x = -wave * stride * 0.9 - (isChasing ? 0.35 : 0);
-      smilerParts.rightArm.rotation.x = wave * stride * 0.9 - (isChasing ? 0.35 : 0);
+      if (grabbing) {
+        smilerParts.leftArm.rotation.x = -1.35;
+        smilerParts.rightArm.rotation.x = -1.35;
+      } else {
+        smilerParts.leftArm.rotation.x = -wave * stride * 0.9 - (isChasing ? 0.35 : 0);
+        smilerParts.rightArm.rotation.x = wave * stride * 0.9 - (isChasing ? 0.35 : 0);
+      }
       smilerParts.torso.rotation.x = (isChasing ? 0.36 : 0.16) + Math.abs(wave) * 0.05;
       smilerParts.head.rotation.z = Math.sin(timeSec * 3.1) * 0.18;
       smilerGroup.position.y = Math.abs(wave) * (isChasing ? 0.1 : 0.03);
@@ -1397,10 +1880,10 @@
       activeEntityGroup.visible = true;
     }
 
-    function animateActiveEntity(timeSec, isChasing) {
-      if (activeEntityType === 'clark') animateCaptainClark(timeSec, isChasing);
-      else if (activeEntityType === 'smiler') animateSmiler(timeSec, isChasing);
-      else animateBacteria(timeSec, isChasing);
+    function animateActiveEntity(timeSec, isChasing, grabbing = false) {
+      if (activeEntityType === 'clark') animateCaptainClark(timeSec, isChasing, grabbing);
+      else if (activeEntityType === 'smiler') animateSmiler(timeSec, isChasing, grabbing);
+      else animateBacteria(timeSec, isChasing, grabbing);
     }
 
     function disposeChunk(chunkObj) {
@@ -1419,7 +1902,20 @@
         disposeChunk(chunkObj);
       }
       activeChunks.clear();
-      waterMesh = null;
+
+      if (waterMesh) {
+        if (waterMesh.geometry) waterMesh.geometry.dispose();
+        if (waterMesh.material) waterMesh.material.dispose();
+        worldGroup.remove(waterMesh);
+        waterMesh = null;
+      }
+
+      for (const rm of reverseNullMeshes) {
+        if (rm.geometry) rm.geometry.dispose();
+        if (rm.material) rm.material.dispose();
+        worldGroup.remove(rm);
+      }
+      reverseNullMeshes = [];
 
       if (activeMaterials) {
         for (const m of Object.values(activeMaterials)) {
@@ -1500,6 +1996,54 @@
       });
     }
 
+    function buildSingleHoleBasementChunk(cx, cz, grp, walls, holes) {
+      const z = ZONES.basement_drop;
+      const h = z.height;
+      const baseX = cx * CHUNK_SIZE;
+      const baseZ = cz * CHUNK_SIZE;
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
+        activeMaterials.floor
+      );
+      floor.rotation.x = -Math.PI / 2;
+      grp.add(floor);
+
+      const ceil = new THREE.Mesh(
+        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
+        activeMaterials.ceil
+      );
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.y = h;
+      grp.add(ceil);
+
+      if (cx === 0 && cz === 0) {
+        const holeSize = 2.4;
+        const holeVoid = new THREE.Mesh(
+          new THREE.PlaneGeometry(holeSize, holeSize),
+          new THREE.MeshBasicMaterial({ color: 0x0b0a08 })
+        );
+        holeVoid.rotation.x = -Math.PI / 2;
+        holeVoid.position.set(0, 0.015, -2.5);
+        holeVoid.userData.ownsMaterial = true;
+
+        const rim = new THREE.Mesh(
+          new THREE.BoxGeometry(holeSize + 0.25, 0.08, holeSize + 0.25),
+          new THREE.MeshBasicMaterial({ color: 0x4f4534 })
+        );
+        rim.position.set(0, 0.0, -2.5);
+        rim.userData.ownsMaterial = true;
+
+        grp.add(rim, holeVoid);
+        holes.push({
+          x: baseX,
+          z: baseZ - 2.5,
+          halfSize: holeSize / 2,
+          target: 'basement'
+        });
+      }
+    }
+
     function buildPitfallsChunk(cx, cz, grp, walls, holes) {
       const z = ZONES.pitfalls;
       const h = z.height;
@@ -1514,11 +2058,6 @@
       ceil.position.y = h;
       grp.add(ceil);
 
-      const holeSize = 2.2;
-      const halfHole = holeSize / 2;
-      const gridOffsets = [-4.2, 0, 4.2];
-      const outerPool = ['poolrooms', 'hotel', 'basement', 'level94'];
-
       const floorTile = new THREE.Mesh(
         new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
         activeMaterials.floor
@@ -1526,15 +2065,21 @@
       floorTile.rotation.x = -Math.PI / 2;
       grp.add(floorTile);
 
+      const holeSize = 2.2;
+      const halfHole = holeSize / 2;
+      const gridOffsets = [-4.2, 0, 4.2];
       const holeMat = new THREE.MeshBasicMaterial({ color: 0x0b0a08 });
       const rimMat = new THREE.MeshBasicMaterial({ color: 0x4f4534 });
 
       for (const gx of gridOffsets) {
         for (const gz of gridOffsets) {
           const isCenter = Math.abs(gx) < 0.1 && Math.abs(gz) < 0.1;
-          const target = isCenter
-            ? 'redcity'
-            : outerPool[Math.floor(hash2D(cx + gx, cz + gz, 19) * outerPool.length)];
+          const isLevel94Hole = cx === 0 && cz === 0 && gx > 3.5 && gz < -3.5;
+          let target = null;
+          if (isCenter) target = 'redcity';
+          else if (isLevel94Hole) target = 'level94';
+
+          if (!target) continue;
 
           const holeVoid = new THREE.Mesh(
             new THREE.PlaneGeometry(holeSize, holeSize),
@@ -1560,20 +2105,13 @@
           });
         }
       }
-
-      if (cx === 0 && cz === 0) {
-        const doorTex = getTargetWallTexture('complex');
-        const doorMat = new THREE.MeshBasicMaterial({ map: doorTex });
-        const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.35, 0.18), doorMat);
-        doorMesh.position.set(0, 1.175, -6.5);
-        doorMesh.userData.ownsMaterial = true;
-        grp.add(doorMesh);
-      }
     }
 
     function buildBasementFF1Chunk(cx, cz, grp, walls, doors) {
       const z = ZONES.basement;
       const h = z.height;
+      const baseX = cx * CHUNK_SIZE;
+      const baseZ = cz * CHUNK_SIZE;
 
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
@@ -1590,40 +2128,154 @@
       ceil.position.y = h;
       grp.add(ceil);
 
-      const stepMat = new THREE.MeshBasicMaterial({ color: 0x736b5f });
-      for (let s = 0; s < 5; s++) {
-        const step = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.22, 0.45), stepMat);
-        step.position.set(-2.5, 0.11 + s * 0.22, 3.5 - s * 0.42);
-        step.userData.ownsMaterial = true;
-        grp.add(step);
-      }
+      const corridorHalf = 3.2;
+      if (cx === 0) {
+        const leftWall = new THREE.Mesh(
+          new THREE.BoxGeometry(0.35, h, CHUNK_SIZE),
+          activeMaterials.wall
+        );
+        leftWall.position.set(-corridorHalf, h / 2, 0);
+        grp.add(leftWall);
+        walls.push({
+          minX: baseX - corridorHalf - 0.18,
+          maxX: baseX - corridorHalf + 0.18,
+          minZ: baseZ - CHUNK_SIZE / 2,
+          maxZ: baseZ + CHUNK_SIZE / 2
+        });
 
-      const windowGlassMat = new THREE.MeshBasicMaterial({ color: 0xcfe2f5 });
-      const courtyardWallMat = new THREE.MeshBasicMaterial({ color: 0xc9c0b0 });
-      const paneMat = new THREE.MeshBasicMaterial({ color: 0xfff4d6 });
+        if (cz === 0) {
+          const rightWall = new THREE.Mesh(
+            new THREE.BoxGeometry(0.35, h, CHUNK_SIZE),
+            activeMaterials.wall
+          );
+          rightWall.position.set(corridorHalf, h / 2, 0);
+          grp.add(rightWall);
+          walls.push({
+            minX: baseX + corridorHalf - 0.18,
+            maxX: baseX + corridorHalf + 0.18,
+            minZ: baseZ - CHUNK_SIZE / 2,
+            maxZ: baseZ + CHUNK_SIZE / 2
+          });
 
-      const hallWindow = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.3, 0.14), windowGlassMat);
-      hallWindow.position.set(2.5, 1.65, -7.8);
-      hallWindow.userData.ownsMaterial = true;
-      grp.add(hallWindow);
+          const backWall = new THREE.Mesh(
+            new THREE.BoxGeometry(corridorHalf * 2, h, 0.35),
+            activeMaterials.wall
+          );
+          backWall.position.set(0, h / 2, 5.5);
+          grp.add(backWall);
+          walls.push({
+            minX: baseX - corridorHalf,
+            maxX: baseX + corridorHalf,
+            minZ: baseZ + 5.3,
+            maxZ: baseZ + 5.7
+          });
 
-      const courtyardWall = new THREE.Mesh(new THREE.BoxGeometry(14, h * 1.4, 0.3), courtyardWallMat);
-      courtyardWall.position.set(2.5, h * 0.65, -13.5);
-      courtyardWall.userData.ownsMaterial = true;
-      grp.add(courtyardWall);
+          const stepMat = new THREE.MeshBasicMaterial({ color: 0x6e685f });
+          const railMat = new THREE.MeshBasicMaterial({ color: 0x2e2b27 });
+          for (let s = 0; s < 8; s++) {
+            const step = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.2, 0.55), stepMat);
+            step.position.set(0, 0.1 + s * 0.18, -1.5 - s * 0.52);
+            step.userData.ownsMaterial = true;
+            grp.add(step);
+          }
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 4.4), railMat);
+          rail.position.set(-1.15, 1.1, -3.4);
+          rail.rotation.x = 0.33;
+          rail.userData.ownsMaterial = true;
+          grp.add(rail);
+        } else if (cz === -1) {
+          const lowerWall = new THREE.Mesh(
+            new THREE.BoxGeometry(0.35, 1.0, CHUNK_SIZE),
+            activeMaterials.wall
+          );
+          lowerWall.position.set(corridorHalf, 0.5, 0);
 
-      for (let wx = -2; wx <= 7; wx += 2.2) {
-        for (let wy = 1.0; wy <= 2.6; wy += 1.2) {
-          const cw = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.75), paneMat);
-          cw.position.set(wx, wy, -13.32);
-          cw.userData.ownsMaterial = true;
-          grp.add(cw);
+          const upperWall = new THREE.Mesh(
+            new THREE.BoxGeometry(0.35, h - 2.4, CHUNK_SIZE),
+            activeMaterials.wall
+          );
+          upperWall.position.set(corridorHalf, 2.4 + (h - 2.4) / 2, 0);
+
+          const windowGlassMat = new THREE.MeshBasicMaterial({
+            color: 0xdcebf7,
+            transparent: true,
+            opacity: 0.45
+          });
+          const hallWindow = new THREE.Mesh(
+            new THREE.BoxGeometry(0.12, 1.4, CHUNK_SIZE - 1.0),
+            windowGlassMat
+          );
+          hallWindow.position.set(corridorHalf, 1.7, 0);
+          hallWindow.userData.ownsMaterial = true;
+
+          grp.add(lowerWall, upperWall, hallWindow);
+          walls.push({
+            minX: baseX + corridorHalf - 0.18,
+            maxX: baseX + corridorHalf + 0.18,
+            minZ: baseZ - CHUNK_SIZE / 2,
+            maxZ: baseZ + CHUNK_SIZE / 2
+          });
+
+          const courtyardWallMat = new THREE.MeshBasicMaterial({ color: 0xc8bfae });
+          const paneMat = new THREE.MeshBasicMaterial({ color: 0xfff3cf });
+          const courtyardWall = new THREE.Mesh(
+            new THREE.BoxGeometry(0.4, h * 1.6, CHUNK_SIZE * 1.4),
+            courtyardWallMat
+          );
+          courtyardWall.position.set(corridorHalf + 7.5, h * 0.75, 0);
+          courtyardWall.userData.ownsMaterial = true;
+          grp.add(courtyardWall);
+
+          for (let wz = -5; wz <= 5; wz += 2.5) {
+            for (let wy = 1.0; wy <= 2.8; wy += 1.3) {
+              const cw = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.85), paneMat);
+              cw.rotation.y = -Math.PI / 2;
+              cw.position.set(corridorHalf + 7.28, wy, wz);
+              cw.userData.ownsMaterial = true;
+              grp.add(cw);
+            }
+          }
+
+          const endWall = new THREE.Mesh(
+            new THREE.BoxGeometry(corridorHalf * 2, h, 0.35),
+            activeMaterials.wall
+          );
+          endWall.position.set(0, h / 2, -6.8);
+          grp.add(endWall);
+          walls.push({
+            minX: baseX - corridorHalf,
+            maxX: baseX + corridorHalf,
+            minZ: baseZ - 7.0,
+            maxZ: baseZ - 6.6
+          });
+
+          addDoorToChunk(grp, doors, { target: 'complex', label: 'DOOR -> RETURN TO COMPLEX' }, 0, -6.5);
         }
       }
+    }
 
-      if (cx === 0 && cz === 0) {
-        addDoorToChunk(grp, doors, { target: 'complex', label: 'DOOR -> RETURN TO COMPLEX' }, 0, -7.2);
-      }
+    function maybeSpawnReverseNullInChunk(cx, cz, baseX, baseZ) {
+      if (currentZoneKey !== 'complex') return;
+      const distFromOrigin = Math.hypot(baseX, baseZ);
+      if (distFromOrigin < 26) return;
+      if (hash2D(cx, cz, 41) < 0.72) return;
+
+      const rx = baseX + (hash2D(cx, cz, 42) - 0.5) * 6;
+      const rz = baseZ + (hash2D(cx, cz, 43) - 0.5) * 6;
+
+      const geo = new THREE.RingGeometry(0.28, 0.62, 24);
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xffe866,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85
+      });
+      const ring = new THREE.Mesh(geo, mat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(rx, 0.04, rz);
+      ring.userData.reverseNull = true;
+      worldGroup.add(ring);
+      reverseNullMeshes.push(ring);
     }
 
     function buildChunk(cx, cz) {
@@ -1637,6 +2289,13 @@
       const walls = [];
       const doors = [];
       const holes = [];
+
+      if (z.isSingleHoleBasement) {
+        buildSingleHoleBasementChunk(cx, cz, grp, walls, holes);
+        worldGroup.add(grp);
+        activeChunks.set(`${cx},${cz}`, { group: grp, walls, doors, holes });
+        return;
+      }
 
       if (z.isPitfallsRoom) {
         buildPitfallsChunk(cx, cz, grp, walls, holes);
@@ -1683,9 +2342,43 @@
       const layoutRoll = hash2D(cx, cz, 1);
       const r2 = hash2D(cx, cz, 2);
       const r3 = hash2D(cx, cz, 3);
+      const r4 = hash2D(cx, cz, 4);
 
       if (!isOriginChunk && layoutRoll < z.wallChance) {
-        if (r2 > 0.62) {
+        if (currentZoneKey === 'complex' && r2 > 0.74) {
+          const gapHalf = 0.54;
+          const wallZ = (r4 - 0.5) * 4;
+          const leftLen = Math.max(2.0, CHUNK_SIZE / 2 - gapHalf);
+          const rightLen = Math.max(2.0, CHUNK_SIZE / 2 - gapHalf);
+
+          const leftCreviceWall = new THREE.Mesh(
+            new THREE.BoxGeometry(leftLen, h, 0.36),
+            activeMaterials.wall
+          );
+          leftCreviceWall.position.set(-gapHalf - leftLen / 2, h / 2, wallZ);
+
+          const rightCreviceWall = new THREE.Mesh(
+            new THREE.BoxGeometry(rightLen, h, 0.36),
+            activeMaterials.wall
+          );
+          rightCreviceWall.position.set(gapHalf + rightLen / 2, h / 2, wallZ);
+
+          grp.add(leftCreviceWall, rightCreviceWall);
+          walls.push(
+            {
+              minX: baseX - CHUNK_SIZE / 2,
+              maxX: baseX - gapHalf,
+              minZ: baseZ + wallZ - 0.18,
+              maxZ: baseZ + wallZ + 0.18
+            },
+            {
+              minX: baseX + gapHalf,
+              maxX: baseX + CHUNK_SIZE / 2,
+              minZ: baseZ + wallZ - 0.18,
+              maxZ: baseZ + wallZ + 0.18
+            }
+          );
+        } else if (r2 > 0.45) {
           const roomHalf = 3.2;
           const wallThickness = 0.34;
           const backWall = new THREE.Mesh(
@@ -1713,9 +2406,9 @@
             { minX: baseX + roomHalf - 0.17, maxX: baseX + roomHalf + 0.17, minZ: baseZ - roomHalf, maxZ: baseZ + roomHalf * 0.35 }
           );
         } else {
-          const segLen = 5.5 + r2 * 4.5;
+          const segLen = 5.2 + r2 * 4.2;
           const horizontal = r3 > 0.5;
-          const offset = (hash2D(cx, cz, 4) - 0.5) * 4.5;
+          const offset = (r4 - 0.5) * 4.5;
 
           const wallMesh = new THREE.Mesh(
             new THREE.BoxGeometry(horizontal ? segLen : 0.36, h, horizontal ? 0.36 : segLen),
@@ -1739,13 +2432,15 @@
         addFurnishedProps(grp, walls, cx, cz, currentZoneKey);
       }
 
-      if (!isOriginChunk && hash2D(cx, cz, 7) > 0.82) {
+      if (!isOriginChunk && z.exitTargets.length > 0 && hash2D(cx, cz, 7) > 0.84) {
         const targets = z.exitTargets;
         const pick = targets[Math.floor(hash2D(cx, cz, 8) * targets.length)];
-        const dx = (hash2D(cx, cz, 9) - 0.5) * 6;
-        const dz = (hash2D(cx, cz, 10) - 0.5) * 6;
+        const dx = (hash2D(cx, cz, 9) - 0.5) * 5.5;
+        const dz = (hash2D(cx, cz, 10) - 0.5) * 5.5;
         addDoorToChunk(grp, doors, pick, dx, dz);
       }
+
+      maybeSpawnReverseNullInChunk(cx, cz, baseX, baseZ);
 
       worldGroup.add(grp);
       activeChunks.set(`${cx},${cz}`, { group: grp, walls, doors, holes });
@@ -1812,6 +2507,14 @@
 
     function loadZone(key) {
       setHowlAudio(false);
+      stopJumpscareAudio();
+      jumpscareActive = false;
+      jumpscareElapsed = 0;
+      jumpscareBloodShown = false;
+      jumpscareDeathShown = false;
+      bloodOverlay.style.opacity = '0';
+      deathScreen.style.opacity = '0';
+
       currentZoneKey = key;
       const z = ZONES[key];
       const { wallTex, floorTex, ceilTex, lightTex } = createZoneTextures(key);
@@ -1850,9 +2553,13 @@
 
     function startNullZoneHunt() {
       mode = 'null_hunt';
+      jumpscareActive = false;
+      bloodOverlay.style.opacity = '0';
+      deathScreen.style.opacity = '0';
       stopAllAudio();
       clearAllChunks();
       worldGroup.visible = false;
+      hazmatGroup.visible = false;
       if (bacteriaGroup) bacteriaGroup.visible = false;
       if (clarkGroup) clarkGroup.visible = false;
       if (smilerGroup) smilerGroup.visible = false;
@@ -1863,11 +2570,10 @@
 
       playerPos.set(0, 1.65, 0);
       nullZoneMesh.visible = true;
-      nullZoneMesh.position.set(0, 1.1, -2.6);
-      nullZoneMesh.lookAt(0, 1.65, 0);
-      zoneLabel.textContent = 'REAL WORLD // NULL ZONE DETECTED';
-      promptBanner.style.display = 'block';
-      promptBanner.textContent = 'MOVE INTO YELLOW NULL ZONE OR TAP NOCLIP / JUMP';
+      nullZoneMesh.position.set(1.45, 1.15, -4.6);
+      nullZoneMesh.lookAt(playerPos.x, playerPos.y, playerPos.z);
+      zoneLabel.textContent = 'REAL WORLD // SCANNING';
+      promptBanner.style.display = 'none';
     }
 
     function enterTheComplex() {
@@ -1883,6 +2589,7 @@
       for (const t of Object.values(audioTracks)) {
         t.load();
       }
+      jumpscareAudio.load();
 
       try {
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
@@ -1982,7 +2689,7 @@
     }
 
     function collidesWall(nx, nz) {
-      const pad = 0.45;
+      const pad = 0.30;
       for (const [, chunkObj] of activeChunks) {
         for (const w of chunkObj.walls) {
           if (
@@ -2020,7 +2727,20 @@
       return false;
     }
 
+    function checkReverseNullZone() {
+      if (currentZoneKey !== 'complex') return false;
+      for (const rm of reverseNullMeshes) {
+        const dist = Math.hypot(playerPos.x - rm.position.x, playerPos.z - rm.position.z);
+        if (dist < 0.85) {
+          startNullZoneHunt();
+          return true;
+        }
+      }
+      return false;
+    }
+
     function movePlayer(forwardAmt, strafeAmt) {
+      if (jumpscareActive) return;
       const sinY = Math.sin(yaw);
       const cosY = Math.cos(yaw);
       const dirX = -sinY;
@@ -2038,7 +2758,7 @@
           playerPos.x - nullZoneMesh.position.x,
           playerPos.z - nullZoneMesh.position.z
         );
-        if (distToNull < 1.25) {
+        if (distToNull < 0.72) {
           enterTheComplex();
         }
         return;
@@ -2050,17 +2770,84 @@
         if (!collidesWall(nextX, playerPos.z)) playerPos.x = nextX;
         if (!collidesWall(playerPos.x, nextZ)) playerPos.z = nextZ;
         updateStreamingChunks();
-        checkPitfallDrop();
+        if (checkPitfallDrop()) return;
+        checkReverseNullZone();
       }
     }
 
-    function triggerKillAndRespawn() {
-      setHowlAudio(false);
-      staticFlash.style.opacity = '1';
-      setTimeout(() => {
-        staticFlash.style.opacity = '0';
-      }, 650);
-      startNullZoneHunt();
+    function triggerJumpscareSequence() {
+      if (jumpscareActive) return;
+      jumpscareActive = true;
+      jumpscareElapsed = 0;
+      jumpscareBloodShown = false;
+      jumpscareDeathShown = false;
+      setHowlAudio(true);
+      playJumpscareAudio();
+
+      const forwardX = -Math.sin(yaw);
+      const forwardZ = -Math.cos(yaw);
+      entityPos.set(
+        playerPos.x + forwardX * 1.15,
+        0,
+        playerPos.z + forwardZ * 1.15
+      );
+      if (activeEntityGroup) {
+        activeEntityGroup.position.set(entityPos.x, 0, entityPos.z);
+        activeEntityGroup.lookAt(playerPos.x, 0, playerPos.z);
+      }
+    }
+
+    function updateJumpscareSequence(dt, now) {
+      jumpscareElapsed += dt;
+      if (activeEntityGroup) {
+        const pull = Math.min(0.45, jumpscareElapsed * 0.45);
+        const forwardX = -Math.sin(yaw);
+        const forwardZ = -Math.cos(yaw);
+        activeEntityGroup.position.set(
+          playerPos.x + forwardX * (1.15 - pull),
+          0,
+          playerPos.z + forwardZ * (1.15 - pull)
+        );
+        activeEntityGroup.lookAt(playerPos.x, 0, playerPos.z);
+        animateActiveEntity(now / 1000, true, true);
+      }
+
+      const targetHeadY = activeEntityType === 'smiler' ? 1.55 : 1.35;
+      camera.position.set(
+        playerPos.x + (Math.random() - 0.5) * 0.04,
+        playerPos.y + (Math.random() - 0.5) * 0.04,
+        playerPos.z
+      );
+      if (activeEntityGroup) {
+        const headWorld = new THREE.Vector3(
+          activeEntityGroup.position.x,
+          targetHeadY,
+          activeEntityGroup.position.z
+        );
+        camera.lookAt(headWorld);
+      }
+
+      if (!jumpscareBloodShown && jumpscareElapsed >= 0.55) {
+        jumpscareBloodShown = true;
+        bloodOverlay.style.opacity = '1';
+      }
+
+      if (!jumpscareDeathShown && jumpscareElapsed >= 1.05) {
+        jumpscareDeathShown = true;
+        deathScreen.style.opacity = '1';
+      }
+
+      if (jumpscareElapsed >= jumpscareDuration) {
+        jumpscareActive = false;
+        setHowlAudio(false);
+        stopJumpscareAudio();
+        deathScreen.style.opacity = '0.85';
+        loadZone('complex');
+        setTimeout(() => {
+          deathScreen.style.opacity = '0';
+          bloodOverlay.style.opacity = '0';
+        }, 180);
+      }
     }
 
     function drawFoundFootageFrame(now) {
@@ -2077,6 +2864,16 @@
 
       recCtx.drawImage(canvasEl, 0, 0, w, h);
 
+      if (jumpscareDeathShown) {
+        recCtx.fillStyle = 'rgba(0, 0, 0, 0.92)';
+        recCtx.fillRect(0, 0, w, h);
+        recCtx.font = 'bold 26px "Courier New", monospace';
+        recCtx.fillStyle = '#ece6da';
+        recCtx.textAlign = 'center';
+        recCtx.fillText('YOU DID NOT ESCAPE', w / 2, h / 2);
+        recCtx.textAlign = 'left';
+      }
+
       recCtx.fillStyle = 'rgba(0, 0, 0, 0.14)';
       for (let y = 0; y < h; y += 4) {
         recCtx.fillRect(0, y, w, 1);
@@ -2087,7 +2884,7 @@
       recCtx.fillStyle = '#ff5252';
       recCtx.fillText(`● REC  ${elapsed}s`, 18, 28);
       recCtx.fillStyle = '#fff2a6';
-      recCtx.fillText(`ASYNC ARCHIVE // ${zoneLabel.textContent}`, 18, h - 20);
+      recCtx.fillText(`ASYNC // ${researcherName || 'RESEARCHER'} // ${zoneLabel.textContent}`, 18, h - 20);
     }
 
     function toggleFoundFootageRecording() {
@@ -2160,6 +2957,11 @@
     }
 
     function updateSimulation(dt, now) {
+      if (jumpscareActive) {
+        updateJumpscareSequence(dt, now);
+        return;
+      }
+
       updateOpticalFlow();
       if (pitfallCooldown > 0) {
         pitfallCooldown = Math.max(0, pitfallCooldown - dt);
@@ -2187,12 +2989,12 @@
         camera.rotation.y = yaw;
         camera.rotation.x = pitch;
         camera.rotation.z = 0;
-        nullZoneMesh.rotation.z += dt * 1.4;
+        nullZoneMesh.lookAt(playerPos.x, playerPos.y, playerPos.z);
         const d = Math.hypot(
           playerPos.x - nullZoneMesh.position.x,
           playerPos.z - nullZoneMesh.position.z
         );
-        coordsLabel.textContent = `NULL DIST: ${d.toFixed(1)}m`;
+        coordsLabel.textContent = `ANOMALY DIST: ${d.toFixed(1)}m`;
         return;
       }
 
@@ -2222,6 +3024,7 @@
         camera.rotation.z = rollZ;
 
         coordsLabel.textContent = `POS: ${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)}`;
+        syncLocalPlayerTelemetry(moveMag > 0.05);
 
         nearbyDoor = null;
         for (const [, chunkObj] of activeChunks) {
@@ -2240,7 +3043,10 @@
           promptBanner.textContent = `TAP "USE DOOR" FOR ${nearbyDoor.label}`;
         } else if (ZONES[currentZoneKey].isPitfallsRoom) {
           promptBanner.style.display = 'block';
-          promptBanner.textContent = 'STEP INTO FLOOR HOLES TO DROP INTO ZONES';
+          promptBanner.textContent = 'CENTER HOLE -> RED CITY // SIDE HOLE -> LEVEL 94';
+        } else if (ZONES[currentZoneKey].isSingleHoleBasement) {
+          promptBanner.style.display = 'block';
+          promptBanner.textContent = 'STEP INTO SQUARE HOLE -> BASEMENT / FF1';
         } else {
           promptBanner.style.display = 'none';
         }
@@ -2276,11 +3082,11 @@
           activeEntityGroup.position.x = entityPos.x;
           activeEntityGroup.position.z = entityPos.z;
           activeEntityGroup.lookAt(playerPos.x, 0, playerPos.z);
-          animateActiveEntity(now / 1000, entityState === 'chase');
+          animateActiveEntity(now / 1000, entityState === 'chase', false);
         }
 
-        if (distToPlayer < 1.05) {
-          triggerKillAndRespawn();
+        if (distToPlayer < 1.15) {
+          triggerJumpscareSequence();
         }
       }
     }
@@ -2300,7 +3106,7 @@
     });
 
     touchLayer.addEventListener('pointermove', (e) => {
-      if (lastTouchX === null || lastTouchY === null) return;
+      if (lastTouchX === null || lastTouchY === null || jumpscareActive) return;
       const dx = e.clientX - lastTouchX;
       const dy = e.clientY - lastTouchY;
       lastTouchX = e.clientX;
@@ -2336,24 +3142,25 @@
     });
 
     document.getElementById('btn-noclip').addEventListener('click', () => {
+      if (jumpscareActive) return;
       if (mode === 'null_hunt') {
         enterTheComplex();
       } else if (mode === 'in_zone') {
         playerPos.x -= Math.sin(yaw) * 1.4;
         playerPos.z -= Math.cos(yaw) * 1.4;
         updateStreamingChunks();
-        checkPitfallDrop();
+        if (!checkPitfallDrop()) checkReverseNullZone();
       }
     });
 
     document.getElementById('btn-interact').addEventListener('click', () => {
-      if (mode === 'in_zone' && nearbyDoor) {
+      if (!jumpscareActive && mode === 'in_zone' && nearbyDoor) {
         loadZone(nearbyDoor.target);
       }
     });
 
     document.getElementById('exit-btn').addEventListener('click', () => {
-      startNullZoneHunt();
+      if (!jumpscareActive) startNullZoneHunt();
     });
 
     audioBtn.addEventListener('click', () => {
