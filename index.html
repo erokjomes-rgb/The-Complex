@@ -556,35 +556,6 @@
         jumpscareAudio.currentTime = 0;
         jumpscareAudio.play().catch(() => {});
       }
-      if (!audioCtx || !masterGain || audioMuted) return;
-
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const oscGain = audioCtx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(115, now);
-      osc.frequency.exponentialRampToValueAtTime(34, now + 0.55);
-      oscGain.gain.setValueAtTime(0.65, now);
-      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-      osc.connect(oscGain);
-      oscGain.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + 0.62);
-
-      const bufferSize = Math.floor(audioCtx.sampleRate * 0.35);
-      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-      }
-      const noise = audioCtx.createBufferSource();
-      noise.buffer = noiseBuffer;
-      const noiseGain = audioCtx.createGain();
-      noiseGain.gain.setValueAtTime(0.45, now);
-      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-      noise.connect(noiseGain);
-      noiseGain.connect(masterGain);
-      noise.start(now);
     }
 
     function stopJumpscareAudio() {
@@ -1079,6 +1050,9 @@
       }
     };
 
+    const VISOR_EYE_HEIGHT = 1.77;
+    const VISOR_FRONT_OFFSET = 0.24;
+
     let renderer, scene, camera;
     let worldGroup = new THREE.Group();
     let nullZoneMesh = null;
@@ -1104,6 +1078,8 @@
     let yaw = 0;
     let pitch = 0;
     let baseAlpha = null;
+    let baseBeta = null;
+    let gyroPitchOffset = 0;
     let gyroActive = false;
     let camWalkEnabled = true;
 
@@ -1136,6 +1112,18 @@
     let recStartTime = 0;
     const recCanvas = document.createElement('canvas');
     const recCtx = recCanvas.getContext('2d');
+
+    function getVisorCameraWorldPosition(outVec = new THREE.Vector3(), bobOffset = 0) {
+      const rigY = playerPos.y - 1.65 + bobOffset;
+      const forwardX = -Math.sin(yaw);
+      const forwardZ = -Math.cos(yaw);
+      outVec.set(
+        playerPos.x + forwardX * VISOR_FRONT_OFFSET,
+        rigY + VISOR_EYE_HEIGHT,
+        playerPos.z + forwardZ * VISOR_FRONT_OFFSET
+      );
+      return outVec;
+    }
 
     function hash2D(x, z, salt = 0) {
       const n = Math.sin(x * 127.1 + z * 311.7 + (zoneSeed + salt) * 74.7) * 43758.5453123;
@@ -1220,7 +1208,7 @@
       return sprite;
     }
 
-    function createHazmatPlayerRig(labelText, suitHex = 0xe3b324, accentHex = '#fff2a6') {
+    function createHazmatPlayerRig(labelText, suitHex = 0xe3b324, accentHex = '#fff2a6', isFirstPersonRig = false) {
       const g = new THREE.Group();
 
       const suitMat = new THREE.MeshBasicMaterial({ color: suitHex });
@@ -1258,11 +1246,15 @@
 
       const hood = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), suitMat);
       hood.scale.set(0.96, 1.04, 1.02);
-      headGroup.add(hood);
+      if (!isFirstPersonRig) {
+        headGroup.add(hood);
+      }
 
       const visor = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.12), visorMat);
       visor.position.set(0, 0.02, 0.13);
-      headGroup.add(visor);
+      if (!isFirstPersonRig) {
+        headGroup.add(visor);
+      }
 
       const camGroup = new THREE.Group();
       camGroup.position.set(0.06, 0.34, 0.32);
@@ -1331,7 +1323,9 @@
 
       const tagSprite = createNameSprite(labelText, accentHex);
       tagSprite.position.set(0, 2.08, 0);
-      g.add(tagSprite);
+      if (!isFirstPersonRig) {
+        g.add(tagSprite);
+      }
 
       return {
         group: g,
@@ -1448,7 +1442,7 @@
         seen.add(p.id);
         let rig = remoteHazmatRigs.get(p.id);
         if (!rig) {
-          rig = createHazmatPlayerRig(p.name || 'RESEARCHER', p.suitColor || 0xd9822b, '#ffe49e');
+          rig = createHazmatPlayerRig(p.name || 'RESEARCHER', p.suitColor || 0xd9822b, '#ffe49e', false);
           remoteHazmatRigs.set(p.id, rig);
           scene.add(rig.group);
         }
@@ -1534,7 +1528,7 @@
       const inComplex = mode === 'in_zone' && currentZoneKey === 'complex' && !jumpscareActive;
       hazmatGroup.visible = inComplex;
       if (inComplex) {
-        hazmatGroup.position.set(playerPos.x, 0, playerPos.z);
+        hazmatGroup.position.set(playerPos.x, playerPos.y - 1.65, playerPos.z);
         animateHazmatRig(hazmatGroup.userData.rig, performance.now() / 1000, moving, yaw);
       }
       sendLocalPlayerState(moving);
@@ -1553,7 +1547,7 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
 
       scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 70);
+      camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 70);
       camera.rotation.order = 'YXZ';
 
       scene.add(worldGroup);
@@ -1569,7 +1563,7 @@
       nullZoneMesh.visible = false;
       scene.add(nullZoneMesh);
 
-      const localHazmatRig = createHazmatPlayerRig(researcherName || 'RESEARCHER-01', 0xe6b822, '#fff2a6');
+      const localHazmatRig = createHazmatPlayerRig(researcherName || 'RESEARCHER-01', 0xe6b822, '#fff2a6', true);
       hazmatGroup = localHazmatRig.group;
       hazmatGroup.userData.rig = localHazmatRig;
       hazmatGroup.visible = false;
@@ -2378,25 +2372,26 @@
     }
 
     function snapCameraToEntity(entityPos, baseY, pullDist) {
-      const ex = playerPos.x - Math.sin(jumpscareAnchorYaw) * pullDist;
-      const ez = playerPos.z - Math.cos(jumpscareAnchorYaw) * pullDist;
+      const eyePos = getVisorCameraWorldPosition(new THREE.Vector3(), 0);
+      const ex = eyePos.x - Math.sin(jumpscareAnchorYaw) * pullDist;
+      const ez = eyePos.z - Math.cos(jumpscareAnchorYaw) * pullDist;
       const ey = entityPos ? entityPos.y : baseY;
 
       if (jumpscareEntityGroup) {
         jumpscareEntityGroup.position.set(ex, ey, ez);
-        jumpscareEntityGroup.lookAt(playerPos.x, ey, playerPos.z);
+        jumpscareEntityGroup.lookAt(eyePos.x, ey, eyePos.z);
       }
 
       const targetY = jumpscareEntityType === 'starfish' ? 0.55 : 1.45;
-      const dx = ex - playerPos.x;
-      const dy = targetY - playerPos.y;
-      const dz = ez - playerPos.z;
+      const dx = ex - eyePos.x;
+      const dy = targetY - eyePos.y;
+      const dz = ez - eyePos.z;
       const horizDist = Math.max(0.001, Math.hypot(dx, dz));
 
       yaw = Math.atan2(-dx, -dz);
       pitch = Math.max(-1.1, Math.min(1.1, Math.atan2(dy, horizDist)));
 
-      camera.position.set(playerPos.x, playerPos.y, playerPos.z);
+      camera.position.copy(eyePos);
       camera.rotation.set(pitch, yaw, 0);
     }
 
@@ -2652,11 +2647,12 @@
         walkPhase += dt * 9.5;
       }
 
+      const bobOffset = isMoving ? Math.sin(walkPhase) * 0.045 : 0;
+
       if (mode === 'scanning_real') {
         playerPos.x += vx;
         playerPos.z += vz;
-        const bobY = isMoving ? Math.sin(walkPhase) * 0.045 : 0;
-        camera.position.set(playerPos.x, 1.65 + bobY, playerPos.z);
+        getVisorCameraWorldPosition(camera.position, bobOffset);
         camera.rotation.set(pitch, yaw, 0);
 
         nullZoneMesh.visible = true;
@@ -2680,8 +2676,7 @@
         if (canMoveTo(playerPos.x + vx, playerPos.z)) playerPos.x += vx;
         if (canMoveTo(playerPos.x, playerPos.z + vz)) playerPos.z += vz;
 
-        const bobY = isMoving ? Math.sin(walkPhase) * 0.055 : 0;
-        camera.position.set(playerPos.x, playerPos.y + bobY, playerPos.z);
+        getVisorCameraWorldPosition(camera.position, bobOffset);
         camera.rotation.set(pitch, yaw, 0);
 
         updateChunksAroundPlayer();
@@ -2837,13 +2832,15 @@
         if (baseAlpha === null && typeof e.alpha === 'number') {
           baseAlpha = e.alpha;
         }
+        if (baseBeta === null && typeof e.beta === 'number') {
+          baseBeta = e.beta;
+        }
         const alpha = typeof e.alpha === 'number' ? e.alpha - (baseAlpha || 0) : 0;
-        const beta = typeof e.beta === 'number' ? e.beta : 90;
-        const gamma = typeof e.gamma === 'number' ? e.gamma : 0;
+        const betaDelta = typeof e.beta === 'number' ? e.beta - (baseBeta || 75) : 0;
 
-        yaw = THREE.MathUtils.degToRad(-alpha) + (lastTouchX ? 0 : 0);
-        const rawPitch = THREE.MathUtils.degToRad(beta - 90);
-        pitch = Math.max(-1.1, Math.min(1.1, rawPitch + THREE.MathUtils.degToRad(gamma) * 0.15));
+        yaw = THREE.MathUtils.degToRad(-alpha);
+        const rawPitch = THREE.MathUtils.degToRad(betaDelta) + gyroPitchOffset;
+        pitch = Math.max(-1.1, Math.min(1.1, rawPitch));
       };
 
       if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
@@ -2950,6 +2947,7 @@
         pitch = Math.max(-1.1, Math.min(1.1, pitch - dy * 0.005));
       } else {
         yaw -= dx * 0.004;
+        gyroPitchOffset = Math.max(-1.1, Math.min(1.1, gyroPitchOffset - dy * 0.004));
       }
     });
 
