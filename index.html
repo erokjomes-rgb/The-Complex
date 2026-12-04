@@ -440,6 +440,14 @@
     const CHUNK_SIZE = 16;
     const CHUNK_RADIUS = 2;
 
+    // Update to your deployed wss:// URL when hosting server.js outside localhost
+    const MULTIPLAYER_URL = 'ws://localhost:8080';
+    let socket = null;
+    let socketId = null;
+    let latestRemotePlayers = [];
+    let localIsDead = false;
+    let lastNetSend = 0;
+
     let audioCtx = null;
     let masterGain = null;
     let recDest = null;
@@ -1368,13 +1376,70 @@
       }
     }
 
-    function syncLocalPlayerTelemetry(moving) {
+    function connectMultiplayer() {
+      if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
+      try {
+        socket = new WebSocket(MULTIPLAYER_URL);
+      } catch (_) {
+        return;
+      }
+
+      socket.addEventListener('open', () => {
+        sendLocalPlayerState(false, performance.now(), true);
+      });
+
+      socket.addEventListener('message', (event) => {
+        let data;
+        try {
+          data = JSON.parse(event.data);
+        } catch (_) {
+          return;
+        }
+        if (data.type === 'welcome') {
+          socketId = data.id;
+        } else if (data.type === 'roster' && Array.isArray(data.players)) {
+          latestRemotePlayers = data.players
+            .filter((p) => p.id !== socketId && p.zone === currentZoneKey)
+            .map((p) => ({ ...p, id: p.id === socketId ? 'local' : p.id }));
+        }
+      });
+
+      socket.addEventListener('close', () => {
+        latestRemotePlayers = [];
+        setTimeout(connectMultiplayer, 2500);
+      });
+    }
+
+    function sendLocalPlayerState(moving, now = performance.now(), force = false) {
+      if (!socket || socket.readyState !== WebSocket.OPEN) return;
+      if (!force && now - lastNetSend < 65) return;
+      lastNetSend = now;
+      socket.send(JSON.stringify({
+        type: 'state',
+        state: {
+          name: researcherName || 'RESEARCHER-01',
+          suitColor: 0xe6b822,
+          zone: mode === 'in_zone' ? currentZoneKey : 'real_world',
+          x: playerPos.x,
+          z: playerPos.z,
+          yaw,
+          moving: Boolean(moving),
+          isDead: Boolean(localIsDead || jumpscareActive)
+        }
+      }));
+    }
+
+    function syncLocalPlayerTelemetry(moving, dt = 0.016) {
       const inComplex = mode === 'in_zone' && currentZoneKey === 'complex' && !jumpscareActive;
       hazmatGroup.visible = inComplex;
-      if (!inComplex) return;
-
-      hazmatGroup.position.set(playerPos.x, 0, playerPos.z);
-      animateHazmatRig(hazmatGroup.userData.rig, performance.now() / 1000, moving, yaw);
+      if (inComplex) {
+        hazmatGroup.position.set(playerPos.x, 0, playerPos.z);
+        animateHazmatRig(hazmatGroup.userData.rig, performance.now() / 1000, moving, yaw);
+      }
+      sendLocalPlayerState(moving);
+      syncRemoteHazmatPlayers(latestRemotePlayers, dt);
     }
 
     function initThree() {
@@ -2508,6 +2573,7 @@
     function loadZone(key) {
       setHowlAudio(false);
       stopJumpscareAudio();
+      localIsDead = false;
       jumpscareActive = false;
       jumpscareElapsed = 0;
       jumpscareBloodShown = false;
@@ -2549,10 +2615,12 @@
       entityState = 'stalk';
       zoneLabel.textContent = z.name;
       playZoneAudio(key);
+      sendLocalPlayerState(false, performance.now(), true);
     }
 
     function startNullZoneHunt() {
       mode = 'null_hunt';
+      localIsDead = false;
       jumpscareActive = false;
       bloodOverlay.style.opacity = '0';
       deathScreen.style.opacity = '0';
@@ -2574,6 +2642,7 @@
       nullZoneMesh.lookAt(playerPos.x, playerPos.y, playerPos.z);
       zoneLabel.textContent = 'REAL WORLD // SCANNING';
       promptBanner.style.display = 'none';
+      sendLocalPlayerState(false, performance.now(), true);
     }
 
     function enterTheComplex() {
@@ -2585,6 +2654,7 @@
       startBtn.disabled = true;
       setStatus('Requesting camera & orientation sensors...');
       ensureAudioGraph();
+      connectMultiplayer();
 
       for (const t of Object.values(audioTracks)) {
         t.load();
@@ -2777,12 +2847,14 @@
 
     function triggerJumpscareSequence() {
       if (jumpscareActive) return;
+      localIsDead = true;
       jumpscareActive = true;
       jumpscareElapsed = 0;
       jumpscareBloodShown = false;
       jumpscareDeathShown = false;
       setHowlAudio(true);
       playJumpscareAudio();
+      sendLocalPlayerState(false, performance.now(), true);
 
       const forwardX = -Math.sin(yaw);
       const forwardZ = -Math.cos(yaw);
@@ -2799,6 +2871,8 @@
 
     function updateJumpscareSequence(dt, now) {
       jumpscareElapsed += dt;
+      syncRemoteHazmatPlayers(latestRemotePlayers, dt);
+
       if (activeEntityGroup) {
         const pull = Math.min(0.45, jumpscareElapsed * 0.45);
         const forwardX = -Math.sin(yaw);
@@ -2839,6 +2913,7 @@
 
       if (jumpscareElapsed >= jumpscareDuration) {
         jumpscareActive = false;
+        localIsDead = false;
         setHowlAudio(false);
         stopJumpscareAudio();
         deathScreen.style.opacity = '0.85';
@@ -2995,6 +3070,7 @@
           playerPos.z - nullZoneMesh.position.z
         );
         coordsLabel.textContent = `ANOMALY DIST: ${d.toFixed(1)}m`;
+        sendLocalPlayerState(Math.hypot(fwd, strafe) > 0.0001, now);
         return;
       }
 
@@ -3024,7 +3100,7 @@
         camera.rotation.z = rollZ;
 
         coordsLabel.textContent = `POS: ${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)}`;
-        syncLocalPlayerTelemetry(moveMag > 0.05);
+        syncLocalPlayerTelemetry(moveMag > 0.05, dt);
 
         nearbyDoor = null;
         for (const [, chunkObj] of activeChunks) {
