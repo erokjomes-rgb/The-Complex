@@ -1083,15 +1083,6 @@
     let nullZoneMesh = null;
     let reverseNullMeshes = [];
 
-    let bacteriaGroup = null;
-    let bacteriaParts = {};
-    let clarkGroup = null;
-    let clarkParts = {};
-    let starfishGroup = null;
-    let starfishParts = {};
-    let smilerGroup = null;
-    let smilerParts = {};
-
     let activeEntities = [];
     let jumpscareEntityType = 'clark';
     let jumpscareEntityGroup = null;
@@ -1521,22 +1512,6 @@
       nullZoneMesh.visible = false;
       scene.add(nullZoneMesh);
 
-      bacteriaGroup = buildBacteriaMesh();
-      bacteriaGroup.visible = false;
-      scene.add(bacteriaGroup);
-
-      clarkGroup = buildCaptainClarkMesh();
-      clarkGroup.visible = false;
-      scene.add(clarkGroup);
-
-      starfishGroup = buildGiantBlackStarfishMesh();
-      starfishGroup.visible = false;
-      scene.add(starfishGroup);
-
-      smilerGroup = buildSmilerMesh();
-      smilerGroup.visible = false;
-      scene.add(smilerGroup);
-
       const localHazmatRig = createHazmatPlayerRig(researcherName || 'RESEARCHER-01', 0xe6b822, '#fff2a6');
       hazmatGroup = localHazmatRig.group;
       hazmatGroup.userData.rig = localHazmatRig;
@@ -1766,1106 +1741,814 @@
       head.add(hatGroup);
 
       const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 6), eyeMat);
-      eyeL.position.set(-0.065, 0.02, 0.145);
+      eyeL.position.set(-0.055, 0.02, 0.15);
       const eyeR = eyeL.clone();
-      eyeR.position.x = 0.065;
+      eyeR.position.x = 0.055;
       head.add(eyeL, eyeR);
 
-      function makeClarkArm(side) {
-        const arm = new THREE.Group();
-        const shoulder = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), trimMat);
-        arm.add(shoulder);
-
-        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.055, 0.56, 5), coatMat);
-        sleeve.position.set(side * 0.05, -0.26, 0.05);
-        arm.add(sleeve);
-
-        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.095, 0.14, 5), trimMat);
-        cuff.position.set(side * 0.06, -0.52, 0.07);
-        arm.add(cuff);
-
-        const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.03, 0.58, 5), limbMat);
-        fore.position.set(side * 0.08, -0.82, 0.18);
-        fore.rotation.x = 0.25;
-        arm.add(fore);
-
-        if (side > 0) {
-          const hookMount = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.08, 5), trimMat);
-          hookMount.position.set(0.08, -1.12, 0.26);
-          const hook = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 5, 8, Math.PI * 1.3), trimMat);
-          hook.position.set(0.08, -1.23, 0.34);
-          arm.add(hookMount, hook);
-        } else {
-          const fist = new THREE.Mesh(new THREE.DodecahedronGeometry(0.065, 0), limbMat);
-          fist.position.set(-0.08, -1.12, 0.26);
-          arm.add(fist);
-        }
-        return arm;
-      }
-
-      const leftArm = makeClarkArm(-1);
-      leftArm.position.set(-0.31, 0.66, 0);
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-0.31, 0.66, 0.04);
+      const lUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.062, 0.44, 6), coatMat);
+      lUpper.position.set(0, -0.2, 0.08);
+      lUpper.rotation.x = -0.35;
+      const lFore = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.44, 6), limbMat);
+      lFore.position.set(0.03, -0.52, 0.24);
+      lFore.rotation.x = -0.68;
+      leftArm.add(lUpper, lFore);
       torso.add(leftArm);
 
-      const rightArm = makeClarkArm(1);
-      rightArm.position.set(0.31, 0.66, 0);
+      const rightArm = new THREE.Group();
+      rightArm.position.set(0.31, 0.66, 0.04);
+      const rUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.062, 0.44, 6), coatMat);
+      rUpper.position.set(0, -0.2, 0.08);
+      rUpper.rotation.x = -0.35;
+      const rFore = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.42, 6), limbMat);
+      rFore.position.set(-0.02, -0.5, 0.24);
+      rFore.rotation.x = -0.65;
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.022, 5, 8, Math.PI * 1.25), trimMat);
+      hook.position.set(-0.02, -0.74, 0.34);
+      hook.rotation.set(0.2, Math.PI / 2, 0.4);
+      rightArm.add(rUpper, rFore, hook);
       torso.add(rightArm);
 
-      function makeClarkLeg(side) {
-        const leg = new THREE.Group();
-        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.065, 0.48, 5), limbMat);
-        thigh.position.set(0, -0.22, 0.03);
-        leg.add(thigh);
-
-        const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.065, 0.54, 5), coatMat);
-        boot.position.set(0, -0.72, 0.02);
-        leg.add(boot);
-
-        const bootCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.1, 5), trimMat);
-        bootCuff.position.set(0, -0.47, 0.03);
-        leg.add(bootCuff);
-
-        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.075, 0.26), limbMat);
-        foot.position.set(0, -0.99, 0.06);
-        leg.add(foot);
-        return leg;
-      }
-
-      const leftLeg = makeClarkLeg(-1);
-      leftLeg.position.set(-0.16, 1.0, 0);
+      const leftLeg = new THREE.Group();
+      leftLeg.position.set(-0.13, 0.96, 0);
+      const lThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.075, 0.48, 6), limbMat);
+      lThigh.position.set(0, -0.24, 0);
+      const lBoot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.48, 0.22), coatMat);
+      lBoot.position.set(0, -0.72, 0.02);
+      leftLeg.add(lThigh, lBoot);
       g.add(leftLeg);
 
-      const rightLeg = makeClarkLeg(1);
-      rightLeg.position.set(0.16, 1.0, 0);
+      const rightLeg = new THREE.Group();
+      rightLeg.position.set(0.13, 0.96, 0);
+      const rThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.075, 0.48, 6), limbMat);
+      rThigh.position.set(0, -0.24, 0);
+      const rBoot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.48, 0.22), coatMat);
+      rBoot.position.set(0, -0.72, 0.02);
+      rightLeg.add(rThigh, rBoot);
       g.add(rightLeg);
 
-      g.userData.parts = { torso, head, leftArm, rightArm, leftLeg, rightLeg };
+      g.userData.parts = { torso, head, leftArm, rightArm, leftLeg, rightLeg, hook };
       return g;
     }
 
     function animateCaptainClarkOnGroup(targetGroup, timeSec, isChasing, grabbing = false) {
       if (!targetGroup || !targetGroup.visible || !targetGroup.userData.parts) return;
       const p = targetGroup.userData.parts;
-      const rate = isChasing ? 10.5 : 3.8;
-      const stride = isChasing ? 0.52 : 0.24;
+      const rate = isChasing ? 10.2 : 3.8;
+      const stride = isChasing ? 0.46 : 0.22;
       const wave = Math.sin(timeSec * rate);
 
       p.leftLeg.rotation.x = wave * stride;
       p.rightLeg.rotation.x = -wave * stride;
       if (grabbing) {
-        p.leftArm.rotation.x = -1.3;
-        p.rightArm.rotation.x = -1.45;
+        p.leftArm.rotation.x = -1.25 + Math.sin(timeSec * 22) * 0.16;
+        p.rightArm.rotation.x = -1.35 - Math.sin(timeSec * 22) * 0.16;
       } else {
-        p.leftArm.rotation.x = -wave * stride * 0.85;
-        p.rightArm.rotation.x = wave * stride * 0.75 - (isChasing ? 0.5 : 0.15);
+        p.leftArm.rotation.x = -wave * stride * 0.75;
+        p.rightArm.rotation.x = wave * stride * 0.75;
       }
-      p.torso.rotation.x = (isChasing ? 0.44 : 0.26) + Math.abs(wave) * 0.05;
-      p.torso.rotation.z = -0.07 + Math.sin(timeSec * rate * 0.5) * 0.05;
-      p.head.rotation.y = Math.sin(timeSec * 2.1) * 0.22;
-      p.head.rotation.z = 0.11 + Math.cos(timeSec * 1.7) * 0.06;
-      targetGroup.position.y = Math.abs(wave) * (isChasing ? 0.09 : 0.03);
-    }
-
-    function buildGiantBlackStarfishMesh() {
-      const g = new THREE.Group();
-
-      const shellMat = new THREE.MeshBasicMaterial({ color: 0x0e0d12 });
-      const ridgeMat = new THREE.MeshBasicMaterial({ color: 0x23202b });
-      const mouthMat = new THREE.MeshBasicMaterial({ color: 0x3a090c });
-      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfff6c2 });
-
-      const bodyPivot = new THREE.Group();
-      bodyPivot.position.set(0, 1.48, 0);
-      bodyPivot.rotation.x = 0.28;
-      g.add(bodyPivot);
-
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.56, 0.24, 10), shellMat);
-      disc.scale.set(1.05, 1, 0.85);
-      bodyPivot.add(disc);
-
-      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(0.34, 0), ridgeMat);
-      crown.position.set(0, 0.12, 0);
-      crown.scale.set(1.1, 0.65, 1.0);
-      bodyPivot.add(crown);
-
-      const maw = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), mouthMat);
-      maw.position.set(0, -0.04, 0.34);
-      maw.scale.set(1.25, 0.9, 0.6);
-      bodyPivot.add(maw);
-
-      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), eyeMat);
-      eyeL.position.set(-0.14, 0.14, 0.28);
-      const eyeR = eyeL.clone();
-      eyeR.position.x = 0.14;
-      bodyPivot.add(eyeL, eyeR);
-
-      const arms = [];
-      const armAngles = [
-        0,
-        (Math.PI * 2) / 5,
-        (Math.PI * 4) / 5,
-        (Math.PI * 6) / 5,
-        (Math.PI * 8) / 5
-      ];
-
-      armAngles.forEach((ang, idx) => {
-        const armPivot = new THREE.Group();
-        armPivot.position.set(Math.sin(ang) * 0.36, 0, Math.cos(ang) * 0.32);
-        armPivot.rotation.y = ang;
-        armPivot.rotation.x = idx === 0 ? 0.55 : 0.85;
-
-        const baseArm = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.95, 6), shellMat);
-        baseArm.rotation.x = Math.PI / 2;
-        baseArm.position.set(0, -0.14, 0.44);
-        baseArm.scale.set(1.0, 0.65, 1.0);
-
-        const spineRidge = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.85, 5), ridgeMat);
-        spineRidge.rotation.x = Math.PI / 2;
-        spineRidge.position.set(0, 0.02, 0.42);
-
-        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 5), ridgeMat);
-        tip.rotation.x = Math.PI / 2 + 0.18;
-        tip.position.set(0, -0.26, 0.96);
-
-        const tipEye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 6), eyeMat);
-        tipEye.position.set(0, -0.22, 1.12);
-
-        armPivot.add(baseArm, spineRidge, tip, tipEye);
-        bodyPivot.add(armPivot);
-        arms.push({ pivot: armPivot, baseRotX: armPivot.rotation.x, index: idx });
-      });
-
-      g.userData.parts = { bodyPivot, arms };
-      return g;
-    }
-
-    function animateGiantBlackStarfishOnGroup(targetGroup, timeSec, isChasing, grabbing = false) {
-      if (!targetGroup || !targetGroup.visible || !targetGroup.userData.parts) return;
-      const p = targetGroup.userData.parts;
-      const rate = isChasing ? 11.5 : 3.4;
-      const amp = isChasing ? 0.34 : 0.14;
-
-      p.bodyPivot.rotation.z = Math.sin(timeSec * (rate * 0.5)) * (isChasing ? 0.24 : 0.08);
-      p.bodyPivot.rotation.y = Math.sin(timeSec * 1.9) * 0.15;
-      targetGroup.position.y = Math.abs(Math.sin(timeSec * rate)) * (isChasing ? 0.12 : 0.04);
-
-      for (const arm of p.arms) {
-        const phase = timeSec * rate + arm.index * 1.25;
-        if (grabbing) {
-          arm.pivot.rotation.x = 0.22 + Math.sin(timeSec * 22 + arm.index) * 0.18;
-        } else if (arm.index === 0) {
-          arm.pivot.rotation.x = (isChasing ? 0.35 : 0.55) + Math.sin(phase) * (amp * 0.8);
-        } else {
-          arm.pivot.rotation.x = arm.baseRotX + Math.sin(phase) * amp;
-        }
-      }
+      p.torso.rotation.x = (isChasing ? 0.36 : 0.24) + Math.abs(wave) * 0.05;
+      p.torso.rotation.z = -0.07 + Math.sin(timeSec * 3.1) * 0.06;
+      p.head.rotation.z = 0.11 + Math.cos(timeSec * 2.4) * 0.12;
+      targetGroup.position.y = Math.abs(wave) * (isChasing ? 0.07 : 0.025);
     }
 
     function buildSmilerMesh() {
       const g = new THREE.Group();
 
-      const shadowMat = new THREE.MeshBasicMaterial({ color: 0x09080b });
-      const glowMat = new THREE.MeshBasicMaterial({ color: 0xfff4b8 });
-      const grinMat = new THREE.MeshBasicMaterial({ color: 0xffe885 });
+      const voidMat = new THREE.MeshBasicMaterial({ color: 0x050406 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xfff8cf });
 
-      const bodyPivot = new THREE.Group();
-      bodyPivot.position.set(0, 1.45, 0);
-      g.add(bodyPivot);
+      const voidBody = new THREE.Mesh(new THREE.SphereGeometry(0.58, 12, 12), voidMat);
+      voidBody.position.set(0, 1.55, 0);
+      voidBody.scale.set(1.15, 1.35, 0.65);
+      g.add(voidBody);
 
-      const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.52, 2.05, 8), shadowMat);
-      shroud.position.y = -0.35;
-      bodyPivot.add(shroud);
-
-      const faceDisk = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), shadowMat);
-      faceDisk.scale.set(1.05, 1.15, 0.55);
-      bodyPivot.add(faceDisk);
-
-      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 6, 6), glowMat);
-      eyeL.position.set(-0.11, 0.08, 0.16);
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), glowMat);
+      eyeL.position.set(-0.22, 1.72, 0.34);
       const eyeR = eyeL.clone();
-      eyeR.position.x = 0.11;
-      bodyPivot.add(eyeL, eyeR);
+      eyeR.position.x = 0.22;
+      g.add(eyeL, eyeR);
 
       const teeth = [];
-      const toothCount = 9;
-      for (let i = 0; i < toothCount; i++) {
-        const norm = (i / (toothCount - 1)) * 2 - 1;
-        const tx = norm * 0.19;
-        const archY = -0.03 - (1 - norm * norm) * 0.075;
-        const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.065, 4), grinMat);
-        tooth.position.set(tx, archY, 0.165);
-        tooth.rotation.z = -norm * 0.38;
-        tooth.rotation.x = Math.PI * 0.72;
-        bodyPivot.add(tooth);
+      for (let i = -5; i <= 5; i++) {
+        const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 4), glowMat);
+        const angle = (i / 5) * 0.72;
+        tooth.position.set(Math.sin(angle) * 0.34, 1.44 - Math.cos(angle) * 0.08, 0.35);
+        tooth.rotation.z = -angle * 0.85;
+        tooth.rotation.x = Math.PI;
+        g.add(tooth);
         teeth.push(tooth);
       }
 
-      g.userData.parts = { bodyPivot, teeth };
+      g.userData.parts = { voidBody, eyeL, eyeR, teeth };
       return g;
     }
 
     function animateSmilerOnGroup(targetGroup, timeSec, isChasing, grabbing = false) {
       if (!targetGroup || !targetGroup.visible || !targetGroup.userData.parts) return;
       const p = targetGroup.userData.parts;
-      const rate = isChasing ? 13.0 : 3.2;
-      p.bodyPivot.rotation.z = Math.sin(timeSec * (rate * 0.4)) * (isChasing ? 0.16 : 0.05);
-      targetGroup.position.y = Math.abs(Math.sin(timeSec * rate)) * (isChasing ? 0.11 : 0.035);
-      const scalePulse = grabbing ? 1.45 : isChasing ? 1.2 + Math.sin(timeSec * 16) * 0.1 : 1.0;
-      for (const tooth of p.teeth) {
-        tooth.scale.set(scalePulse, scalePulse, scalePulse);
+      const pulse = 1 + Math.sin(timeSec * (isChasing ? 16 : 6)) * (isChasing ? 0.14 : 0.06);
+      p.voidBody.scale.set(1.15 * pulse, 1.35 * pulse, 0.65);
+      const eyeScale = grabbing ? 1.45 : isChasing ? 1.2 : 1.0;
+      p.eyeL.scale.setScalar(eyeScale);
+      p.eyeR.scale.setScalar(eyeScale);
+      targetGroup.position.y = Math.sin(timeSec * 4.5) * 0.08;
+    }
+
+    function buildGiantStarfishMesh() {
+      const g = new THREE.Group();
+
+      const shellMat = new THREE.MeshBasicMaterial({ color: 0x09090b });
+      const ridgeMat = new THREE.MeshBasicMaterial({ color: 0x1e1e24 });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
+
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.22, 10), shellMat);
+      hub.position.set(0, 0.55, 0);
+      g.add(hub);
+
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), eyeMat);
+      eye.position.set(0, 0.68, 0.24);
+      g.add(eye);
+
+      const arms = [];
+      for (let i = 0; i < 5; i++) {
+        const armPivot = new THREE.Group();
+        const yawAngle = (i / 5) * Math.PI * 2;
+        armPivot.rotation.y = yawAngle;
+        armPivot.position.set(0, 0.52, 0);
+
+        const seg1 = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.05, 6), shellMat);
+        seg1.rotation.x = Math.PI / 2 - 0.12;
+        seg1.position.set(0, -0.04, 0.52);
+
+        const seg2 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.85, 5), ridgeMat);
+        seg2.rotation.x = Math.PI / 2 + 0.08;
+        seg2.position.set(0, -0.14, 1.28);
+
+        armPivot.add(seg1, seg2);
+        g.add(armPivot);
+        arms.push(armPivot);
+      }
+
+      g.userData.parts = { hub, eye, arms };
+      return g;
+    }
+
+    function animateStarfishOnGroup(targetGroup, timeSec, isChasing, grabbing = false) {
+      if (!targetGroup || !targetGroup.visible || !targetGroup.userData.parts) return;
+      const p = targetGroup.userData.parts;
+      const speed = isChasing ? 13 : 5;
+      p.arms.forEach((arm, idx) => {
+        arm.rotation.x = Math.sin(timeSec * speed + idx * 1.25) * (isChasing ? 0.26 : 0.11);
+      });
+      targetGroup.position.y = -0.15 + Math.abs(Math.sin(timeSec * speed)) * (isChasing ? 0.08 : 0.03);
+      if (grabbing) {
+        p.eye.scale.setScalar(1.5);
+      } else {
+        p.eye.scale.setScalar(1.0);
       }
     }
 
-    function createEntityInstance(type, angleOffset = 0, distOffset = 0) {
-      let group = null;
-      if (type === 'starfish') group = buildGiantBlackStarfishMesh();
-      else if (type === 'bacteria') group = buildBacteriaMesh();
-      else if (type === 'smiler') group = buildSmilerMesh();
-      else group = buildCaptainClarkMesh();
-
-      group.visible = false;
-      scene.add(group);
-
-      const angle = yaw + Math.PI + angleOffset;
-      const dist = 20 + distOffset;
-      const pos = new THREE.Vector3(
-        playerPos.x - Math.sin(angle) * dist,
-        0,
-        playerPos.z - Math.cos(angle) * dist
-      );
-      group.position.set(pos.x, 0, pos.z);
-
-      return {
-        type,
-        group,
-        pos,
-        state: 'stalk'
-      };
+    function createEntityMesh(type) {
+      if (type === 'clark') return buildCaptainClarkMesh();
+      if (type === 'smiler') return buildSmilerMesh();
+      if (type === 'starfish') return buildGiantStarfishMesh();
+      return buildBacteriaMesh();
     }
 
-    function clearActiveEntities() {
+    function animateEntityGroup(group, type, timeSec, isChasing, grabbing = false) {
+      if (type === 'clark') animateCaptainClarkOnGroup(group, timeSec, isChasing, grabbing);
+      else if (type === 'smiler') animateSmilerOnGroup(group, timeSec, isChasing, grabbing);
+      else if (type === 'starfish') animateStarfishOnGroup(group, timeSec, isChasing, grabbing);
+      else animateBacteriaOnGroup(group, timeSec, isChasing, grabbing);
+    }
+
+    function setupZoneEntities(zoneKey) {
       for (const ent of activeEntities) {
-        scene.remove(ent.group);
+        scene.remove(ent.mesh);
       }
       activeEntities = [];
-    }
 
-    function spawnZoneEntities(z) {
-      clearActiveEntities();
-      const types = z.entityTypes && z.entityTypes.length > 0 ? z.entityTypes : ['clark'];
-      types.forEach((t, idx) => {
-        const offsetAngle = idx === 0 ? -0.45 : 0.55;
-        const offsetDist = idx * 4.5;
-        const ent = createEntityInstance(t, offsetAngle, offsetDist);
-        ent.group.visible = true;
-        activeEntities.push(ent);
+      const z = ZONES[zoneKey];
+      const types = Array.isArray(z?.entityTypes) && z.entityTypes.length > 0 ? z.entityTypes : ['bacteria'];
+
+      types.forEach((type, idx) => {
+        const mesh = createEntityMesh(type);
+        const angle = idx === 0 ? 0.45 : -1.85;
+        const dist = idx === 0 ? 15 : 19;
+        const pos = new THREE.Vector3(
+          playerPos.x + Math.sin(angle) * dist,
+          0,
+          playerPos.z + Math.cos(angle) * dist
+        );
+        mesh.position.copy(pos);
+        mesh.visible = mode === 'in_zone';
+        scene.add(mesh);
+
+        activeEntities.push({
+          type,
+          mesh,
+          pos,
+          state: 'stalking',
+          stateTimer: 1.5 + idx * 1.1,
+          stepAccum: 0
+        });
       });
     }
 
-    function animateEntityInstance(ent, timeSec, isChasing, grabbing = false) {
-      if (ent.type === 'starfish') animateGiantBlackStarfishOnGroup(ent.group, timeSec, isChasing, grabbing);
-      else if (ent.type === 'bacteria') animateBacteriaOnGroup(ent.group, timeSec, isChasing, grabbing);
-      else if (ent.type === 'smiler') animateSmilerOnGroup(ent.group, timeSec, isChasing, grabbing);
-      else animateCaptainClarkOnGroup(ent.group, timeSec, isChasing, grabbing);
+    function buildJumpscareEntity(type) {
+      if (jumpscareEntityGroup) {
+        scene.remove(jumpscareEntityGroup);
+        jumpscareEntityGroup = null;
+      }
+      jumpscareEntityType = type;
+      jumpscareEntityGroup = createEntityMesh(type);
+      jumpscareEntityGroup.visible = false;
+      scene.add(jumpscareEntityGroup);
     }
 
-    function disposeChunk(chunkObj) {
-      chunkObj.group.traverse((child) => {
-        if (child.geometry) child.geometry.dispose();
-        if (child.material && child.userData.ownsMaterial) {
-          if (child.material.map) child.material.map.dispose();
-          child.material.dispose();
+    function clearZoneGeometry() {
+      for (const chunk of activeChunks.values()) {
+        for (const obj of chunk.objects) {
+          worldGroup.remove(obj);
         }
-      });
-      worldGroup.remove(chunkObj.group);
-    }
-
-    function clearAllChunks() {
-      for (const [, chunkObj] of activeChunks) {
-        disposeChunk(chunkObj);
       }
       activeChunks.clear();
 
-      if (waterMesh) {
-        if (waterMesh.geometry) waterMesh.geometry.dispose();
-        if (waterMesh.material) waterMesh.material.dispose();
-        worldGroup.remove(waterMesh);
-        waterMesh = null;
-      }
-
-      for (const rm of reverseNullMeshes) {
-        if (rm.geometry) rm.geometry.dispose();
-        if (rm.material) rm.material.dispose();
-        worldGroup.remove(rm);
+      for (const r of reverseNullMeshes) {
+        worldGroup.remove(r);
       }
       reverseNullMeshes = [];
 
-      if (activeMaterials) {
-        for (const m of Object.values(activeMaterials)) {
-          if (!m) continue;
-          if (m.map) m.map.dispose();
-          m.dispose();
+      if (waterMesh) {
+        worldGroup.remove(waterMesh);
+        waterMesh = null;
+      }
+    }
+
+    function getZoneHeight(zoneKey) {
+      return (ZONES[zoneKey] && ZONES[zoneKey].height) || 3.2;
+    }
+
+    function createDoorObject(targetKey, customLabel, posX, posY, posZ, rotY) {
+      const group = new THREE.Group();
+      const wallTex = getTargetWallTexture(targetKey);
+      const doorMat = new THREE.MeshBasicMaterial({ map: wallTex });
+      const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.35, 0.22), doorMat);
+      doorMesh.position.y = 1.175;
+      group.add(doorMesh);
+
+      const frameMat = new THREE.MeshBasicMaterial({ color: 0x3b2f1c });
+      const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.42, 0.28), frameMat);
+      leftPost.position.set(-0.72, 1.21, 0);
+      const rightPost = leftPost.clone();
+      rightPost.position.x = 0.72;
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.12, 0.28), frameMat);
+      topBar.position.set(0, 2.42, 0);
+      group.add(leftPost, rightPost, topBar);
+
+      group.position.set(posX, posY, posZ);
+      group.rotation.y = rotY;
+      group.userData = {
+        isDoor: true,
+        targetZone: targetKey,
+        label: customLabel || `ENTER ${String(targetKey).toUpperCase()}`
+      };
+      return group;
+    }
+
+    function populateFurnishedChunk(objects, cx, cz, h, ceilMat) {
+      const originX = cx * CHUNK_SIZE;
+      const originZ = cz * CHUNK_SIZE;
+      const r = hash2D(cx, cz, 41);
+
+      if (currentZoneKey === 'house') {
+        const tableMat = new THREE.MeshBasicMaterial({ color: 0x6e4726 });
+        const sofaMat = new THREE.MeshBasicMaterial({ color: 0x7a3b3b });
+        const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff0b3 });
+
+        const table = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.75, 1.0), tableMat);
+        table.position.set(originX + 4, 0.375, originZ + 4);
+        objects.push(table);
+
+        const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.32, 8), lampMat);
+        lampShade.position.set(originX + 4, 1.05, originZ + 4);
+        objects.push(lampShade);
+
+        const sofa = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.85, 0.9), sofaMat);
+        sofa.position.set(originX + 11.5, 0.425, originZ + 11);
+        objects.push(sofa);
+      } else if (currentZoneKey === 'mall') {
+        const kioskMat = new THREE.MeshBasicMaterial({ color: 0x8c7a65 });
+        const glassMat = new THREE.MeshBasicMaterial({ color: 0xb8d8e0, transparent: true, opacity: 0.45 });
+        const benchMat = new THREE.MeshBasicMaterial({ color: 0x5c4938 });
+
+        const counter = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.05, 1.1), kioskMat);
+        counter.position.set(originX + 6, 0.525, originZ + 6);
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.75, 0.12), glassMat);
+        glass.position.set(originX + 6, 1.42, originZ + 6);
+        objects.push(counter, glass);
+
+        const bench = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.5, 0.7), benchMat);
+        bench.position.set(originX + 12, 0.25, originZ + 11);
+        objects.push(bench);
+
+        if (r > 0.45) {
+          const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.8), ceilMat);
+          panel.rotation.x = Math.PI / 2;
+          panel.position.set(originX + 8, h - 0.03, originZ + 8);
+          objects.push(panel);
         }
-        activeMaterials = null;
-      }
-    }
+      } else if (currentZoneKey === 'library') {
+        const shelfMat = new THREE.MeshBasicMaterial({ color: 0x59371e });
+        const bookMat1 = new THREE.MeshBasicMaterial({ color: 0x8c2d2d });
+        const bookMat2 = new THREE.MeshBasicMaterial({ color: 0x2d5a3c });
 
-    function addDoorToChunk(grp, doors, pick, dx, dz) {
-      const doorTex = getTargetWallTexture(pick.target);
-      const doorMat = new THREE.MeshBasicMaterial({ map: doorTex });
-
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(1.56, 2.48, 0.12), activeMaterials.frame);
-      trim.position.set(dx, 1.24, dz - 0.02);
-
-      const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.35, 0.18), doorMat);
-      doorMesh.position.set(dx, 1.175, dz);
-      doorMesh.userData.ownsMaterial = true;
-
-      grp.add(trim, doorMesh);
-      doors.push({
-        x: grp.position.x + dx,
-        z: grp.position.z + dz,
-        target: pick.target,
-        label: pick.label
-      });
-    }
-
-    function addFurnishedProps(grp, walls, cx, cz, zKey) {
-      const propMatA = new THREE.MeshBasicMaterial({
-        color: zKey === 'library' ? 0x7a4e2d : zKey === 'mall' ? 0x5c7a9e : 0x96653f
-      });
-      const propMatB = new THREE.MeshBasicMaterial({
-        color: zKey === 'library' ? 0xd4bc8e : zKey === 'mall' ? 0xe6d6b5 : 0xb5865d
-      });
-
-      const px = (hash2D(cx, cz, 21) - 0.5) * 7;
-      const pz = (hash2D(cx, cz, 22) - 0.5) * 7;
-      const propGroup = new THREE.Group();
-      propGroup.position.set(px, 0, pz);
-      propGroup.userData.ownsMaterial = true;
-
-      if (zKey === 'house') {
-        const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.45, 0.9), propMatA);
-        sofaBase.position.y = 0.225;
-        sofaBase.userData.ownsMaterial = true;
-        const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.55, 0.25), propMatB);
-        sofaBack.position.set(0, 0.65, -0.32);
-        sofaBack.userData.ownsMaterial = true;
-        propGroup.add(sofaBase, sofaBack);
-      } else if (zKey === 'mall') {
-        const counter = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.0, 0.95), propMatA);
-        counter.position.y = 0.5;
-        counter.userData.ownsMaterial = true;
-        const sign = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.35, 0.2), propMatB);
-        sign.position.y = 1.65;
-        sign.userData.ownsMaterial = true;
-        propGroup.add(counter, sign);
-      } else {
-        const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.1, 0.55), propMatA);
-        shelf.position.y = 1.05;
-        shelf.userData.ownsMaterial = true;
-        const books = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.32, 0.45), propMatB);
-        books.position.y = 1.1;
-        books.userData.ownsMaterial = true;
-        propGroup.add(shelf, books);
-      }
-
-      grp.add(propGroup);
-      walls.push({
-        minX: grp.position.x + px - 1.1,
-        maxX: grp.position.x + px + 1.1,
-        minZ: grp.position.z + pz - 0.65,
-        maxZ: grp.position.z + pz + 0.65
-      });
-    }
-
-    function buildSingleHoleBasementChunk(cx, cz, grp, walls, holes) {
-      const z = ZONES.basement_drop;
-      const h = z.height;
-      const baseX = cx * CHUNK_SIZE;
-      const baseZ = cz * CHUNK_SIZE;
-
-      const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
-        activeMaterials.floor
-      );
-      floor.rotation.x = -Math.PI / 2;
-      grp.add(floor);
-
-      const ceil = new THREE.Mesh(
-        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
-        activeMaterials.ceil
-      );
-      ceil.rotation.x = Math.PI / 2;
-      ceil.position.y = h;
-      grp.add(ceil);
-
-      if (cx === 0 && cz === 0) {
-        const holeSize = 2.4;
-        const holeVoid = new THREE.Mesh(
-          new THREE.PlaneGeometry(holeSize, holeSize),
-          new THREE.MeshBasicMaterial({ color: 0x0b0a08 })
-        );
-        holeVoid.rotation.x = -Math.PI / 2;
-        holeVoid.position.set(0, 0.015, -2.5);
-        holeVoid.userData.ownsMaterial = true;
-
-        const rim = new THREE.Mesh(
-          new THREE.BoxGeometry(holeSize + 0.25, 0.08, holeSize + 0.25),
-          new THREE.MeshBasicMaterial({ color: 0x4f4534 })
-        );
-        rim.position.set(0, 0.0, -2.5);
-        rim.userData.ownsMaterial = true;
-
-        grp.add(rim, holeVoid);
-        holes.push({
-          x: baseX,
-          z: baseZ - 2.5,
-          halfSize: holeSize / 2,
-          target: 'basement'
-        });
-      }
-    }
-
-    function buildPitfallsChunk(cx, cz, grp, walls, holes) {
-      const z = ZONES.pitfalls;
-      const h = z.height;
-      const baseX = cx * CHUNK_SIZE;
-      const baseZ = cz * CHUNK_SIZE;
-
-      const ceil = new THREE.Mesh(
-        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
-        activeMaterials.ceil
-      );
-      ceil.rotation.x = Math.PI / 2;
-      ceil.position.y = h;
-      grp.add(ceil);
-
-      const floorTile = new THREE.Mesh(
-        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
-        activeMaterials.floor
-      );
-      floorTile.rotation.x = -Math.PI / 2;
-      grp.add(floorTile);
-
-      const holeSize = 2.2;
-      const halfHole = holeSize / 2;
-      const gridOffsets = [-4.2, 0, 4.2];
-      const holeMat = new THREE.MeshBasicMaterial({ color: 0x0b0a08 });
-      const rimMat = new THREE.MeshBasicMaterial({ color: 0x4f4534 });
-
-      for (const gx of gridOffsets) {
-        for (const gz of gridOffsets) {
-          const isCenter = Math.abs(gx) < 0.1 && Math.abs(gz) < 0.1;
-          const isLevel94Hole = cx === 0 && cz === 0 && gx > 3.5 && gz < -3.5;
-          let target = null;
-          if (isCenter) target = 'redcity';
-          else if (isLevel94Hole) target = 'level94';
-
-          if (!target) continue;
-
-          const holeVoid = new THREE.Mesh(
-            new THREE.PlaneGeometry(holeSize, holeSize),
-            holeMat
-          );
-          holeVoid.rotation.x = -Math.PI / 2;
-          holeVoid.position.set(gx, 0.015, gz);
-          holeVoid.userData.ownsMaterial = true;
-
-          const rim = new THREE.Mesh(
-            new THREE.BoxGeometry(holeSize + 0.24, 0.08, holeSize + 0.24),
-            rimMat
-          );
-          rim.position.set(gx, 0.0, gz);
-          rim.userData.ownsMaterial = true;
-
-          grp.add(rim, holeVoid);
-          holes.push({
-            x: baseX + gx,
-            z: baseZ + gz,
-            halfSize: halfHole,
-            target
-          });
+        for (let s = 0; s < 2; s++) {
+          const sx = originX + 4 + s * 7.5;
+          const sz = originZ + 8;
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.5, 0.55), shelfMat);
+          shelf.position.set(sx, 1.25, sz);
+          const books = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.32, 0.45), s % 2 === 0 ? bookMat1 : bookMat2);
+          books.position.set(sx, 1.45, sz);
+          objects.push(shelf, books);
         }
       }
-    }
-
-    function buildBasementFF1Chunk(cx, cz, grp, walls, doors) {
-      const z = ZONES.basement;
-      const h = z.height;
-      const baseX = cx * CHUNK_SIZE;
-      const baseZ = cz * CHUNK_SIZE;
-
-      const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
-        activeMaterials.floor
-      );
-      floor.rotation.x = -Math.PI / 2;
-      grp.add(floor);
-
-      const ceil = new THREE.Mesh(
-        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
-        activeMaterials.ceil
-      );
-      ceil.rotation.x = Math.PI / 2;
-      ceil.position.y = h;
-      grp.add(ceil);
-
-      const corridorHalf = 3.2;
-      if (cx === 0) {
-        const leftWall = new THREE.Mesh(
-          new THREE.BoxGeometry(0.35, h, CHUNK_SIZE),
-          activeMaterials.wall
-        );
-        leftWall.position.set(-corridorHalf, h / 2, 0);
-        grp.add(leftWall);
-        walls.push({
-          minX: baseX - corridorHalf - 0.18,
-          maxX: baseX - corridorHalf + 0.18,
-          minZ: baseZ - CHUNK_SIZE / 2,
-          maxZ: baseZ + CHUNK_SIZE / 2
-        });
-
-        if (cz === 0) {
-          const rightWall = new THREE.Mesh(
-            new THREE.BoxGeometry(0.35, h, CHUNK_SIZE),
-            activeMaterials.wall
-          );
-          rightWall.position.set(corridorHalf, h / 2, 0);
-          grp.add(rightWall);
-          walls.push({
-            minX: baseX + corridorHalf - 0.18,
-            maxX: baseX + corridorHalf + 0.18,
-            minZ: baseZ - CHUNK_SIZE / 2,
-            maxZ: baseZ + CHUNK_SIZE / 2
-          });
-
-          const backWall = new THREE.Mesh(
-            new THREE.BoxGeometry(corridorHalf * 2, h, 0.35),
-            activeMaterials.wall
-          );
-          backWall.position.set(0, h / 2, 5.5);
-          grp.add(backWall);
-          walls.push({
-            minX: baseX - corridorHalf,
-            maxX: baseX + corridorHalf,
-            minZ: baseZ + 5.3,
-            maxZ: baseZ + 5.7
-          });
-
-          const stepMat = new THREE.MeshBasicMaterial({ color: 0x6e685f });
-          const railMat = new THREE.MeshBasicMaterial({ color: 0x2e2b27 });
-          for (let s = 0; s < 8; s++) {
-            const step = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.2, 0.55), stepMat);
-            step.position.set(0, 0.1 + s * 0.18, -1.5 - s * 0.52);
-            step.userData.ownsMaterial = true;
-            grp.add(step);
-          }
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 4.4), railMat);
-          rail.position.set(-1.15, 1.1, -3.4);
-          rail.rotation.x = 0.33;
-          rail.userData.ownsMaterial = true;
-          grp.add(rail);
-        } else if (cz === -1) {
-          const lowerWall = new THREE.Mesh(
-            new THREE.BoxGeometry(0.35, 1.0, CHUNK_SIZE),
-            activeMaterials.wall
-          );
-          lowerWall.position.set(corridorHalf, 0.5, 0);
-
-          const upperWall = new THREE.Mesh(
-            new THREE.BoxGeometry(0.35, h - 2.4, CHUNK_SIZE),
-            activeMaterials.wall
-          );
-          upperWall.position.set(corridorHalf, 2.4 + (h - 2.4) / 2, 0);
-
-          const windowGlassMat = new THREE.MeshBasicMaterial({
-            color: 0xdcebf7,
-            transparent: true,
-            opacity: 0.45
-          });
-          const hallWindow = new THREE.Mesh(
-            new THREE.BoxGeometry(0.12, 1.4, CHUNK_SIZE - 1.0),
-            windowGlassMat
-          );
-          hallWindow.position.set(corridorHalf, 1.7, 0);
-          hallWindow.userData.ownsMaterial = true;
-
-          grp.add(lowerWall, upperWall, hallWindow);
-          walls.push({
-            minX: baseX + corridorHalf - 0.18,
-            maxX: baseX + corridorHalf + 0.18,
-            minZ: baseZ - CHUNK_SIZE / 2,
-            maxZ: baseZ + CHUNK_SIZE / 2
-          });
-
-          const courtyardWallMat = new THREE.MeshBasicMaterial({ color: 0xc8bfae });
-          const paneMat = new THREE.MeshBasicMaterial({ color: 0xfff3cf });
-          const courtyardWall = new THREE.Mesh(
-            new THREE.BoxGeometry(0.4, h * 1.6, CHUNK_SIZE * 1.4),
-            courtyardWallMat
-          );
-          courtyardWall.position.set(corridorHalf + 7.5, h * 0.75, 0);
-          courtyardWall.userData.ownsMaterial = true;
-          grp.add(courtyardWall);
-
-          for (let wz = -5; wz <= 5; wz += 2.5) {
-            for (let wy = 1.0; wy <= 2.8; wy += 1.3) {
-              const cw = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.85), paneMat);
-              cw.rotation.y = -Math.PI / 2;
-              cw.position.set(corridorHalf + 7.28, wy, wz);
-              cw.userData.ownsMaterial = true;
-              grp.add(cw);
-            }
-          }
-
-          const endWall = new THREE.Mesh(
-            new THREE.BoxGeometry(corridorHalf * 2, h, 0.35),
-            activeMaterials.wall
-          );
-          endWall.position.set(0, h / 2, -6.8);
-          grp.add(endWall);
-          walls.push({
-            minX: baseX - corridorHalf,
-            maxX: baseX + corridorHalf,
-            minZ: baseZ - 7.0,
-            maxZ: baseZ - 6.6
-          });
-
-          addDoorToChunk(grp, doors, { target: 'complex', label: 'DOOR -> RETURN TO COMPLEX' }, 0, -6.5);
-        }
-      }
-    }
-
-    function maybeSpawnReverseNullInChunk(cx, cz, baseX, baseZ) {
-      if (currentZoneKey !== 'complex') return;
-      const distFromOrigin = Math.hypot(baseX, baseZ);
-      if (distFromOrigin < 26) return;
-      if (hash2D(cx, cz, 41) < 0.72) return;
-
-      const rx = baseX + (hash2D(cx, cz, 42) - 0.5) * 6;
-      const rz = baseZ + (hash2D(cx, cz, 43) - 0.5) * 6;
-
-      const geo = new THREE.RingGeometry(0.28, 0.62, 24);
-      const mat = new THREE.MeshBasicMaterial({
-        color: 0xffe866,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.85
-      });
-      const ring = new THREE.Mesh(geo, mat);
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.set(rx, 0.04, rz);
-      ring.userData.reverseNull = true;
-      worldGroup.add(ring);
-      reverseNullMeshes.push(ring);
     }
 
     function buildChunk(cx, cz) {
-      const z = ZONES[currentZoneKey];
-      const h = z.height;
-      const grp = new THREE.Group();
-      const baseX = cx * CHUNK_SIZE;
-      const baseZ = cz * CHUNK_SIZE;
-      grp.position.set(baseX, 0, baseZ);
+      const key = `${cx},${cz}`;
+      if (activeChunks.has(key)) return;
 
-      const walls = [];
+      const z = ZONES[currentZoneKey];
+      const h = getZoneHeight(currentZoneKey);
+      const objects = [];
+      const colliders = [];
       const doors = [];
-      const holes = [];
+      const pitfalls = [];
+
+      const floorGeo = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE);
+      const floorMesh = new THREE.Mesh(floorGeo, activeMaterials.floorMat);
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.position.set(cx * CHUNK_SIZE + CHUNK_SIZE / 2, 0, cz * CHUNK_SIZE + CHUNK_SIZE / 2);
+      worldGroup.add(floorMesh);
+      objects.push(floorMesh);
+
+      const ceilMesh = new THREE.Mesh(floorGeo, activeMaterials.ceilMat);
+      ceilMesh.rotation.x = Math.PI / 2;
+      ceilMesh.position.set(cx * CHUNK_SIZE + CHUNK_SIZE / 2, h, cz * CHUNK_SIZE + CHUNK_SIZE / 2);
+      worldGroup.add(ceilMesh);
+      objects.push(ceilMesh);
+
+      if (activeMaterials.lightMat && !z.darkZone) {
+        const lightGeo = new THREE.PlaneGeometry(2.2, 0.7);
+        const l1 = new THREE.Mesh(lightGeo, activeMaterials.lightMat);
+        l1.rotation.x = Math.PI / 2;
+        l1.position.set(cx * CHUNK_SIZE + 4.5, h - 0.02, cz * CHUNK_SIZE + 5.0);
+        const l2 = l1.clone();
+        l2.position.set(cx * CHUNK_SIZE + 12.0, h - 0.02, cz * CHUNK_SIZE + 11.5);
+        worldGroup.add(l1, l2);
+        objects.push(l1, l2);
+      }
 
       if (z.isSingleHoleBasement) {
-        buildSingleHoleBasementChunk(cx, cz, grp, walls, holes);
-        worldGroup.add(grp);
-        activeChunks.set(`${cx},${cz}`, { group: grp, walls, doors, holes });
-        return;
-      }
+        if (cx === 0 && cz === 0) {
+          const holeSize = 3.2;
+          const holeMat = new THREE.MeshBasicMaterial({ color: 0x020202 });
+          const holeWell = new THREE.Mesh(new THREE.BoxGeometry(holeSize, 0.25, holeSize), holeMat);
+          holeWell.position.set(0, 0.02, -5.0);
+          worldGroup.add(holeWell);
+          objects.push(holeWell);
 
-      if (z.isPitfallsRoom) {
-        buildPitfallsChunk(cx, cz, grp, walls, holes);
-        worldGroup.add(grp);
-        activeChunks.set(`${cx},${cz}`, { group: grp, walls, doors, holes });
-        return;
-      }
+          pitfalls.push({
+            x: 0,
+            z: -5.0,
+            halfW: holeSize * 0.45,
+            halfD: holeSize * 0.45,
+            targetZone: 'basement'
+          });
+        }
+      } else if (z.isPitfallsRoom) {
+        const holeMat = new THREE.MeshBasicMaterial({ color: 0x020202 });
+        const offsets = [
+          [4.5, 4.5],
+          [11.5, 11.5]
+        ];
+        for (const [ox, oz] of offsets) {
+          const px = cx * CHUNK_SIZE + ox;
+          const pz = cz * CHUNK_SIZE + oz;
+          if (Math.hypot(px, pz) < 3.2) continue;
+          const pitMesh = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 2.6), holeMat);
+          pitMesh.position.set(px, 0.02, pz);
+          worldGroup.add(pitMesh);
+          objects.push(pitMesh);
 
-      if (z.isBasementFF1) {
-        buildBasementFF1Chunk(cx, cz, grp, walls, doors);
-        worldGroup.add(grp);
-        activeChunks.set(`${cx},${cz}`, { group: grp, walls, doors, holes });
-        return;
-      }
+          pitfalls.push({
+            x: px,
+            z: pz,
+            halfW: 1.15,
+            halfD: 1.15,
+            targetZone: 'redcity'
+          });
+        }
+      } else if (!z.isBasementFF1) {
+        const wallThick = 0.6;
+        const segments = [
+          { x: cx * CHUNK_SIZE + 8, z: cz * CHUNK_SIZE + 4, w: 6, d: wallThick, salt: 1 },
+          { x: cx * CHUNK_SIZE + 8, z: cz * CHUNK_SIZE + 12, w: 6, d: wallThick, salt: 2 },
+          { x: cx * CHUNK_SIZE + 4, z: cz * CHUNK_SIZE + 8, w: wallThick, d: 6, salt: 3 },
+          { x: cx * CHUNK_SIZE + 12, z: cz * CHUNK_SIZE + 8, w: wallThick, d: 6, salt: 4 }
+        ];
 
-      const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
-        activeMaterials.floor
-      );
-      floor.rotation.x = -Math.PI / 2;
-      grp.add(floor);
-
-      const ceil = new THREE.Mesh(
-        new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE),
-        activeMaterials.ceil
-      );
-      ceil.rotation.x = Math.PI / 2;
-      ceil.position.y = h;
-      grp.add(ceil);
-
-      if (activeMaterials.light) {
-        const panelGeo = new THREE.PlaneGeometry(1.35, 1.35);
-        for (const ox of [-4, 4]) {
-          for (const oz of [-4, 4]) {
-            const panel = new THREE.Mesh(panelGeo, activeMaterials.light);
-            panel.rotation.x = Math.PI / 2;
-            panel.position.set(ox, h - 0.02, oz);
-            grp.add(panel);
+        for (const seg of segments) {
+          const distFromSpawn = Math.hypot(seg.x, seg.z);
+          if (distFromSpawn < 3.4) continue;
+          if (hash2D(cx + seg.salt, cz - seg.salt, seg.salt) < z.wallChance) {
+            const wallMesh = new THREE.Mesh(
+              new THREE.BoxGeometry(seg.w, h, seg.d),
+              activeMaterials.wallMat
+            );
+            wallMesh.position.set(seg.x, h / 2, seg.z);
+            worldGroup.add(wallMesh);
+            objects.push(wallMesh);
+            colliders.push({
+              minX: seg.x - seg.w / 2 - 0.35,
+              maxX: seg.x + seg.w / 2 + 0.35,
+              minZ: seg.z - seg.d / 2 - 0.35,
+              maxZ: seg.z + seg.d / 2 + 0.35
+            });
           }
         }
       }
 
-      const isOriginChunk = cx === 0 && cz === 0;
-      const layoutRoll = hash2D(cx, cz, 1);
-      const r2 = hash2D(cx, cz, 2);
-      const r3 = hash2D(cx, cz, 3);
-      const r4 = hash2D(cx, cz, 4);
+      if (z.furnished) {
+        populateFurnishedChunk(objects, cx, cz, h, activeMaterials.ceilMat);
+        for (const obj of objects) {
+          if (obj.geometry && obj.geometry.type === 'BoxGeometry' && obj.position.y > 0.1 && obj.position.y < 1.5) {
+            worldGroup.add(obj);
+          }
+        }
+      }
 
-      if (!isOriginChunk && layoutRoll < z.wallChance) {
-        if (currentZoneKey === 'complex' && r2 > 0.74) {
-          const gapHalf = 0.54;
-          const wallZ = (r4 - 0.5) * 4;
-          const leftLen = Math.max(2.0, CHUNK_SIZE / 2 - gapHalf);
-          const rightLen = Math.max(2.0, CHUNK_SIZE / 2 - gapHalf);
-
-          const leftCreviceWall = new THREE.Mesh(
-            new THREE.BoxGeometry(leftLen, h, 0.36),
-            activeMaterials.wall
-          );
-          leftCreviceWall.position.set(-gapHalf - leftLen / 2, h / 2, wallZ);
-
-          const rightCreviceWall = new THREE.Mesh(
-            new THREE.BoxGeometry(rightLen, h, 0.36),
-            activeMaterials.wall
-          );
-          rightCreviceWall.position.set(gapHalf + rightLen / 2, h / 2, wallZ);
-
-          grp.add(leftCreviceWall, rightCreviceWall);
-          walls.push(
-            {
-              minX: baseX - CHUNK_SIZE / 2,
-              maxX: baseX - gapHalf,
-              minZ: baseZ + wallZ - 0.18,
-              maxZ: baseZ + wallZ + 0.18
-            },
-            {
-              minX: baseX + gapHalf,
-              maxX: baseX + CHUNK_SIZE / 2,
-              minZ: baseZ + wallZ - 0.18,
-              maxZ: baseZ + wallZ + 0.18
-            }
-          );
-        } else if (r2 > 0.45) {
-          const roomHalf = 3.2;
-          const wallThickness = 0.34;
-          const backWall = new THREE.Mesh(
-            new THREE.BoxGeometry(roomHalf * 2, h, wallThickness),
-            activeMaterials.wall
-          );
-          backWall.position.set(0, h / 2, -roomHalf);
-
-          const leftWall = new THREE.Mesh(
-            new THREE.BoxGeometry(wallThickness, h, roomHalf * 2),
-            activeMaterials.wall
-          );
-          leftWall.position.set(-roomHalf, h / 2, 0);
-
-          const rightWall = new THREE.Mesh(
-            new THREE.BoxGeometry(wallThickness, h, roomHalf * 1.35),
-            activeMaterials.wall
-          );
-          rightWall.position.set(roomHalf, h / 2, -roomHalf * 0.32);
-
-          grp.add(backWall, leftWall, rightWall);
-          walls.push(
-            { minX: baseX - roomHalf, maxX: baseX + roomHalf, minZ: baseZ - roomHalf - 0.17, maxZ: baseZ - roomHalf + 0.17 },
-            { minX: baseX - roomHalf - 0.17, maxX: baseX - roomHalf + 0.17, minZ: baseZ - roomHalf, maxZ: baseZ + roomHalf },
-            { minX: baseX + roomHalf - 0.17, maxX: baseX + roomHalf + 0.17, minZ: baseZ - roomHalf, maxZ: baseZ + roomHalf * 0.35 }
-          );
-        } else {
-          const segLen = 5.2 + r2 * 4.2;
-          const horizontal = r3 > 0.5;
-          const offset = (r4 - 0.5) * 4.5;
-
-          const wallMesh = new THREE.Mesh(
-            new THREE.BoxGeometry(horizontal ? segLen : 0.36, h, horizontal ? 0.36 : segLen),
-            activeMaterials.wall
-          );
-          wallMesh.position.set(horizontal ? offset : 0, h / 2, horizontal ? 0 : offset);
-          grp.add(wallMesh);
-
-          const wx = baseX + (horizontal ? offset : 0);
-          const wz = baseZ + (horizontal ? 0 : offset);
-          walls.push({
-            minX: wx - (horizontal ? segLen / 2 : 0.18),
-            maxX: wx + (horizontal ? segLen / 2 : 0.18),
-            minZ: wz - (horizontal ? 0.18 : segLen / 2),
-            maxZ: wz + (horizontal ? 0.18 : segLen / 2)
+      const exits = z.exitTargets || [];
+      if (exits.length > 0 && !(cx === 0 && cz === 0)) {
+        const doorRoll = hash2D(cx, cz, 99);
+        if (doorRoll > 0.72) {
+          const exitSpec = exits[Math.floor(hash2D(cx, cz, 77) * exits.length) % exits.length];
+          const dx = cx * CHUNK_SIZE + 8;
+          const dz = cz * CHUNK_SIZE + 2;
+          const doorObj = createDoorObject(exitSpec.target, exitSpec.label, dx, 0, dz, 0);
+          worldGroup.add(doorObj);
+          objects.push(doorObj);
+          doors.push({
+            x: dx,
+            z: dz,
+            targetZone: exitSpec.target,
+            label: exitSpec.label
           });
         }
       }
 
-      if (z.furnished && !isOriginChunk && hash2D(cx, cz, 20) > 0.35) {
-        addFurnishedProps(grp, walls, cx, cz, currentZoneKey);
+      if (cx === 0 && cz === 0 && currentZoneKey !== 'complex') {
+        const revNull = new THREE.Mesh(
+          new THREE.RingGeometry(0.22, 0.42, 24),
+          new THREE.MeshBasicMaterial({ color: 0x99f3ff, side: THREE.DoubleSide })
+        );
+        revNull.rotation.x = -Math.PI / 2;
+        revNull.position.set(0, 0.04, 2.2);
+        worldGroup.add(revNull);
+        reverseNullMeshes.push(revNull);
       }
 
-      if (!isOriginChunk && z.exitTargets.length > 0 && hash2D(cx, cz, 7) > 0.84) {
-        const targets = z.exitTargets;
-        const pick = targets[Math.floor(hash2D(cx, cz, 8) * targets.length)];
-        const dx = (hash2D(cx, cz, 9) - 0.5) * 5.5;
-        const dz = (hash2D(cx, cz, 10) - 0.5) * 5.5;
-        addDoorToChunk(grp, doors, pick, dx, dz);
-      }
-
-      maybeSpawnReverseNullInChunk(cx, cz, baseX, baseZ);
-
-      worldGroup.add(grp);
-      activeChunks.set(`${cx},${cz}`, { group: grp, walls, doors, holes });
+      activeChunks.set(key, { objects, colliders, doors, pitfalls });
     }
 
-    function updateFloodedWater() {
-      const z = ZONES[currentZoneKey];
-      if (!z.hasWater) return;
-      if (!waterMesh) {
-        const waterGeo = new THREE.PlaneGeometry(CHUNK_SIZE * (CHUNK_RADIUS * 2 + 3), CHUNK_SIZE * (CHUNK_RADIUS * 2 + 3), 24, 24);
-        const waterMat = new THREE.MeshBasicMaterial({
-          color: 0x58d5e3,
-          transparent: true,
-          opacity: 0.52
-        });
-        waterMesh = new THREE.Mesh(waterGeo, waterMat);
-        waterMesh.rotation.x = -Math.PI / 2;
-        waterMesh.position.y = 0.52;
-        waterMesh.userData.ownsMaterial = true;
-        worldGroup.add(waterMesh);
-      }
-      waterMesh.position.x = playerPos.x;
-      waterMesh.position.z = playerPos.z;
-    }
-
-    function updateStreamingChunks() {
-      if (mode !== 'in_zone') return;
-      const pcx = Math.round(playerPos.x / CHUNK_SIZE);
-      const pcz = Math.round(playerPos.z / CHUNK_SIZE);
-
+    function updateChunksAroundPlayer() {
+      const pcx = Math.floor(playerPos.x / CHUNK_SIZE);
+      const pcz = Math.floor(playerPos.z / CHUNK_SIZE);
       const needed = new Set();
+
       for (let dx = -CHUNK_RADIUS; dx <= CHUNK_RADIUS; dx++) {
         for (let dz = -CHUNK_RADIUS; dz <= CHUNK_RADIUS; dz++) {
           const cx = pcx + dx;
           const cz = pcz + dz;
-          const id = `${cx},${cz}`;
-          needed.add(id);
-          if (!activeChunks.has(id)) {
-            buildChunk(cx, cz);
+          needed.add(`${cx},${cz}`);
+          buildChunk(cx, cz);
+        }
+      }
+
+      for (const [key, chunk] of activeChunks.entries()) {
+        if (!needed.has(key)) {
+          for (const obj of chunk.objects) {
+            worldGroup.remove(obj);
+          }
+          activeChunks.delete(key);
+        }
+      }
+    }
+
+    function loadZone(zoneKey, customSpawn = null) {
+      currentZoneKey = zoneKey in ZONES ? zoneKey : 'complex';
+      zoneSeed = Math.floor(Math.random() * 9000) + 100;
+      const z = ZONES[currentZoneKey];
+
+      scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
+      clearZoneGeometry();
+
+      const texSet = createZoneTextures(currentZoneKey);
+      activeMaterials = {
+        wallMat: new THREE.MeshBasicMaterial({ map: texSet.wallTex }),
+        floorMat: new THREE.MeshBasicMaterial({ map: texSet.floorTex }),
+        ceilMat: new THREE.MeshBasicMaterial({ map: texSet.ceilTex }),
+        lightMat: texSet.lightTex ? new THREE.MeshBasicMaterial({ map: texSet.lightTex }) : null
+      };
+
+      if (z.hasWater) {
+        const waterGeo = new THREE.PlaneGeometry(180, 180);
+        const waterMat = new THREE.MeshBasicMaterial({
+          color: 0x4fd1e8,
+          transparent: true,
+          opacity: 0.36,
+          side: THREE.DoubleSide
+        });
+        waterMesh = new THREE.Mesh(waterGeo, waterMat);
+        waterMesh.rotation.x = -Math.PI / 2;
+        waterMesh.position.y = 0.16;
+        worldGroup.add(waterMesh);
+      }
+
+      if (customSpawn) {
+        playerPos.set(customSpawn.x, 1.65, customSpawn.z);
+      } else {
+        playerPos.set(0, 1.65, 0);
+      }
+
+      setupZoneEntities(currentZoneKey);
+      updateChunksAroundPlayer();
+      zoneLabel.textContent = z.name;
+      playZoneAudio(currentZoneKey);
+      syncLocalPlayerTelemetry(false, 0.016);
+    }
+
+    function canMoveTo(nx, nz) {
+      for (const chunk of activeChunks.values()) {
+        for (const c of chunk.colliders) {
+          if (nx > c.minX && nx < c.maxX && nz > c.minZ && nz < c.maxZ) {
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    function checkPitfallsAndDoors() {
+      nearbyDoor = null;
+      promptBanner.style.display = 'none';
+
+      if (pitfallCooldown <= 0) {
+        for (const chunk of activeChunks.values()) {
+          for (const p of chunk.pitfalls) {
+            if (Math.abs(playerPos.x - p.x) < p.halfW && Math.abs(playerPos.z - p.z) < p.halfD) {
+              pitfallCooldown = 1.4;
+              loadZone(p.targetZone, { x: 0, z: 0 });
+              return;
+            }
           }
         }
       }
 
-      for (const [id, chunkObj] of activeChunks) {
-        if (!needed.has(id)) {
-          disposeChunk(chunkObj);
-          activeChunks.delete(id);
+      for (const chunk of activeChunks.values()) {
+        for (const d of chunk.doors) {
+          const dist = Math.hypot(playerPos.x - d.x, playerPos.z - d.z);
+          if (dist < 2.2) {
+            nearbyDoor = d;
+            promptBanner.textContent = `${d.label} (TAP USE DOOR)`;
+            promptBanner.style.display = 'block';
+            return;
+          }
         }
       }
 
-      updateFloodedWater();
+      for (const r of reverseNullMeshes) {
+        if (playerPos.distanceTo(r.position) < 1.35) {
+          promptBanner.textContent = 'NULL RIFT -> REAL WORLD (TAP USE DOOR)';
+          promptBanner.style.display = 'block';
+          nearbyDoor = { targetZone: '__REAL_WORLD__', label: 'EXIT TO REAL WORLD' };
+          return;
+        }
+      }
     }
 
-    function spawnEntityFarFromPlayer(ent) {
-      const minSpawnDist = 20;
-      const angle = yaw + Math.PI + (Math.random() - 0.5) * 1.4;
-      const dist = minSpawnDist + Math.random() * 8;
-      ent.pos.set(
-        playerPos.x - Math.sin(angle) * dist,
-        0,
-        playerPos.z - Math.cos(angle) * dist
-      );
-      ent.group.position.set(ent.pos.x, 0, ent.pos.z);
-    }
-
-    function loadZone(key) {
-      setHowlAudio(false);
-      stopJumpscareAudio();
-      localIsDead = false;
-      jumpscareActive = false;
+    function triggerJumpscare(entityType = 'clark') {
+      if (jumpscareActive) return;
+      jumpscareActive = true;
+      localIsDead = true;
       jumpscareElapsed = 0;
       jumpscareBloodShown = false;
       jumpscareDeathShown = false;
-      lastWaterStepTime = 0;
+      jumpscareDuration = entityType === 'starfish' ? 1.25 : 1.65;
+
+      setHowlAudio(false);
+      for (const ent of activeEntities) {
+        ent.mesh.visible = false;
+      }
+
+      buildJumpscareEntity(entityType);
+      jumpscareEntityGroup.visible = true;
+      jumpscareEntityGroup.position.set(
+        playerPos.x - Math.sin(yaw) * 1.15,
+        entityType === 'starfish' ? 0.35 : 0.0,
+        playerPos.z - Math.cos(yaw) * 1.15
+      );
+      jumpscareEntityGroup.lookAt(playerPos.x, jumpscareEntityGroup.position.y, playerPos.z);
+
+      staticFlash.style.opacity = '0.92';
       bloodOverlay.style.opacity = '0';
       deathScreen.style.opacity = '0';
-
-      currentZoneKey = key;
-      const z = ZONES[key];
-      const { wallTex, floorTex, ceilTex, lightTex } = createZoneTextures(key);
-
-      mode = 'in_zone';
-      nullZoneMesh.visible = false;
-      worldGroup.visible = true;
-
-      clearAllChunks();
-      zoneSeed = Math.floor(Math.random() * 100000);
-
-      renderer.setClearColor(z.fogColor, 1);
-      scene.background = new THREE.Color(z.fogColor);
-      scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
-
-      activeMaterials = {
-        wall: new THREE.MeshBasicMaterial({ map: wallTex }),
-        floor: new THREE.MeshBasicMaterial({ map: floorTex }),
-        ceil: new THREE.MeshBasicMaterial({ map: ceilTex }),
-        frame: new THREE.MeshBasicMaterial({ color: 0x4d4030 }),
-        light: lightTex
-          ? new THREE.MeshBasicMaterial({ map: lightTex })
-          : null
-      };
-
-      playerPos.set(0, 1.65, 0);
-      walkPhase = 0;
-      pitfallCooldown = 0.8;
-      updateStreamingChunks();
-      spawnZoneEntities(z);
-      zoneLabel.textContent = z.name;
-      playZoneAudio(key);
+      playJumpscareAudio(entityType === 'starfish');
       sendLocalPlayerState(false, performance.now(), true);
     }
 
-    function startNullZoneHunt() {
-      mode = 'null_hunt';
-      localIsDead = false;
-      jumpscareActive = false;
-      bloodOverlay.style.opacity = '0';
-      deathScreen.style.opacity = '0';
-      stopAllAudio();
-      clearAllChunks();
-      clearActiveEntities();
-      worldGroup.visible = false;
-      hazmatGroup.visible = false;
+    function updateJumpscare(dt, nowSec) {
+      if (!jumpscareActive) return;
+      jumpscareElapsed += dt;
 
-      renderer.setClearColor(0x000000, 0);
-      scene.background = null;
-      scene.fog = null;
-
-      playerPos.set(0, 1.65, 0);
-      nullZoneMesh.visible = true;
-      nullZoneMesh.position.set(1.45, 1.15, -4.6);
-      nullZoneMesh.lookAt(playerPos.x, playerPos.y, playerPos.z);
-      zoneLabel.textContent = 'REAL WORLD // SCANNING';
-      promptBanner.style.display = 'none';
-      sendLocalPlayerState(false, performance.now(), true);
-    }
-
-    function enterTheComplex() {
-      promptBanner.style.display = 'none';
-      loadZone('complex');
-    }
-
-    async function startCameraAndSensors() {
-      startBtn.disabled = true;
-      setStatus('Requesting camera & orientation sensors...');
-      ensureAudioGraph();
-      connectMultiplayer();
-
-      for (const t of Object.values(audioTracks)) {
-        t.load();
+      if (jumpscareEntityGroup) {
+        const pullIn = Math.min(0.65, jumpscareElapsed * 0.75);
+        jumpscareEntityGroup.position.set(
+          playerPos.x - Math.sin(yaw) * Math.max(0.55, 1.15 - pullIn),
+          jumpscareEntityType === 'starfish' ? 0.25 : 0.0,
+          playerPos.z - Math.cos(yaw) * Math.max(0.55, 1.15 - pullIn)
+        );
+        jumpscareEntityGroup.lookAt(playerPos.x, jumpscareEntityGroup.position.y, playerPos.z);
+        animateEntityGroup(jumpscareEntityGroup, jumpscareEntityType, nowSec, true, true);
       }
-      jumpscareAudio.load();
 
-      try {
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: 'environment' } },
-            audio: false
-          });
-          videoEl.srcObject = stream;
-          await videoEl.play();
-        } else {
-          setStatus('Camera API unavailable in this context; running with virtual view.');
+      camera.position.set(
+        playerPos.x + (Math.random() - 0.5) * 0.14,
+        playerPos.y + (Math.random() - 0.5) * 0.14,
+        playerPos.z
+      );
+      camera.rotation.set(pitch + (Math.random() - 0.5) * 0.08, yaw + (Math.random() - 0.5) * 0.1, 0);
+
+      if (jumpscareElapsed >= 0.45 && !jumpscareBloodShown) {
+        jumpscareBloodShown = true;
+        bloodOverlay.style.opacity = '0.94';
+      }
+
+      if (jumpscareElapsed >= 1.05 && !jumpscareDeathShown) {
+        jumpscareDeathShown = true;
+        deathScreen.style.opacity = '1';
+      }
+
+      if (jumpscareElapsed >= jumpscareDuration) {
+        jumpscareActive = false;
+        localIsDead = false;
+        staticFlash.style.opacity = '0';
+        bloodOverlay.style.opacity = '0';
+        deathScreen.style.opacity = '0';
+        stopJumpscareAudio();
+        if (jumpscareEntityGroup) {
+          jumpscareEntityGroup.visible = false;
         }
-      } catch (err) {
-        setStatus('Camera permission declined or unavailable; continuing with live view fallback.');
+        loadZone('complex', { x: 0, z: 0 });
+        sendLocalPlayerState(false, performance.now(), true);
       }
-
-      try {
-        if (
-          typeof DeviceOrientationEvent !== 'undefined' &&
-          typeof DeviceOrientationEvent.requestPermission === 'function'
-        ) {
-          const perm = await DeviceOrientationEvent.requestPermission();
-          if (perm === 'granted') {
-            gyroActive = true;
-            window.addEventListener('deviceorientation', handleOrientation, true);
-          }
-        } else if (typeof DeviceOrientationEvent !== 'undefined') {
-          gyroActive = true;
-          window.addEventListener('deviceorientation', handleOrientation, true);
-        }
-      } catch (err) {
-        gyroActive = false;
-      }
-
-      initThree();
-      startScreen.style.display = 'none';
-      hudEl.style.display = 'flex';
-      startNullZoneHunt();
-      requestAnimationFrame(loop);
     }
 
-    function handleOrientation(e) {
-      if (e.alpha === null || e.beta === null || e.gamma === null) return;
-      if (baseAlpha === null) baseAlpha = e.alpha;
-      const deg2rad = Math.PI / 180;
-      const relAlpha = ((e.alpha - baseAlpha + 360) % 360) * deg2rad;
-      const betaRad = (e.beta - 90) * deg2rad;
-      yaw = -relAlpha;
-      pitch = Math.max(-1.1, Math.min(1.1, betaRad * 0.5));
-    }
-function updateOpticalFlow() {
-      if (!camWalkEnabled || videoEl.readyState < 2 || videoEl.videoWidth === 0) {
-        smoothFlowX *= 0.7;
-        smoothFlowY *= 0.7;
+    function updateEntities(dt, nowSec) {
+      if (mode !== 'in_zone' || jumpscareActive) {
+        setHowlAudio(false);
         return;
       }
 
-      flowCtx.drawImage(videoEl, 0, 0, flowCanvas.width, flowCanvas.height);
-      const frame = flowCtx.getImageData(0, 0, flowCanvas.width, flowCanvas.height).data;
+      let anyChasing = false;
+      let anyHowling = false;
+      let closestDist = Infinity;
+      let closestType = activeEntities[0]?.type || 'bacteria';
+
+      for (const ent of activeEntities) {
+        ent.mesh.visible = true;
+        const dx = playerPos.x - ent.pos.x;
+        const dz = playerPos.z - ent.pos.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < closestDist) {
+          closestDist = dist;
+          closestType = ent.type;
+        }
+
+        const detectRange = ent.type === 'starfish' ? 10.5 : ent.type === 'smiler' ? 12.5 : 13.5;
+        if (dist < detectRange) {
+          ent.state = 'chasing';
+        } else if (dist > detectRange + 4.5) {
+          ent.state = 'stalking';
+        }
+
+        const isChasing = ent.state === 'chasing';
+        const baseSpeed =
+          ent.type === 'clark'
+            ? (isChasing ? 3.55 : 1.55)
+            : ent.type === 'smiler'
+              ? (isChasing ? 3.85 : 1.7)
+              : ent.type === 'starfish'
+                ? (isChasing ? 3.35 : 1.35)
+                : (isChasing ? 3.7 : 1.65);
+
+        if (dist > 0.01) {
+          const stepDist = baseSpeed * dt;
+          const stepX = (dx / dist) * stepDist;
+          const stepZ = (dz / dist) * stepDist;
+          if (canMoveTo(ent.pos.x + stepX, ent.pos.z)) ent.pos.x += stepX;
+          if (canMoveTo(ent.pos.x, ent.pos.z + stepZ)) ent.pos.z += stepZ;
+          ent.mesh.lookAt(playerPos.x, 0, playerPos.z);
+
+          if (ent.type === 'starfish' && isChasing) {
+            ent.stepAccum += stepDist;
+            if (ent.stepAccum >= 1.15 && nowSec - lastWaterStepTime > 0.22) {
+              ent.stepAccum = 0;
+              lastWaterStepTime = nowSec;
+              const proximityFactor = Math.max(0.25, Math.min(1.0, 1 - dist / 14));
+              playProceduralWaterStep(proximityFactor);
+            }
+          }
+        }
+
+        ent.mesh.position.set(ent.pos.x, 0, ent.pos.z);
+        animateEntityGroup(ent.mesh, ent.type, nowSec, isChasing, false);
+
+        if (isChasing) {
+          anyChasing = true;
+          if (ent.type !== 'starfish') {
+            anyHowling = true;
+          }
+        }
+
+        if (dist < 1.15) {
+          triggerJumpscare(ent.type);
+          return;
+        }
+      }
+
+      setHowlAudio(anyHowling);
+
+      if (anyChasing) {
+        const tag =
+          closestType === 'clark'
+            ? 'PIRATE CLARK CHASING'
+            : closestType === 'smiler'
+              ? 'THE SMILER CHASING'
+              : closestType === 'starfish'
+                ? 'STARFISH CHASING (WATER STEPS)'
+                : 'BACTERIA CHASING';
+        threatLabel.textContent = `${tag} (${closestDist.toFixed(1)}M)`;
+        threatLabel.style.color = '#ff6b6b';
+      } else {
+        const labelMap = {
+          clark: 'PIRATE CLARK STALKING',
+          smiler: 'THE SMILER IN DARK',
+          starfish: 'STARFISH STALKING (SILENT)',
+          bacteria: 'BACTERIA STALKING'
+        };
+        threatLabel.textContent = `${labelMap[closestType] || 'ENTITY STALKING'} (${closestDist.toFixed(1)}M)`;
+        threatLabel.style.color = '#f4e68c';
+      }
+    }
+
+    function computeOpticalFlow() {
+      if (!camWalkEnabled || videoEl.readyState < 2) {
+        smoothFlowX *= 0.8;
+        smoothFlowY *= 0.8;
+        return;
+      }
+
+      const w = flowCanvas.width;
+      const h = flowCanvas.height;
+      flowCtx.drawImage(videoEl, 0, 0, w, h);
+      const frame = flowCtx.getImageData(0, 0, w, h).data;
 
       if (!prevFrame) {
         prevFrame = new Uint8ClampedArray(frame);
         return;
       }
 
-      let sumDX = 0;
-      let sumDY = 0;
+      let sumX = 0;
+      let sumY = 0;
       let count = 0;
 
-      // Sample interior pixels using gradient approximation for lightweight motion estimation
-      for (let y = 2; y < flowCanvas.height - 2; y += 2) {
-        for (let x = 2; x < flowCanvas.width - 2; x += 2) {
-          const idx = (y * flowCanvas.width + x) * 4;
-          const lum = frame[idx] * 0.299 + frame[idx + 1] * 0.587 + frame[idx + 2] * 0.114;
-          const prevLum = prevFrame[idx] * 0.299 + prevFrame[idx + 1] * 0.587 + prevFrame[idx + 2] * 0.114;
-          const diff = lum - prevLum;
-
-          if (Math.abs(diff) > 10) {
-            const gx =
-              (frame[idx + 4] - frame[idx - 4]) * 0.299 +
-              (frame[idx + 5] - frame[idx - 5]) * 0.587 +
-              (frame[idx + 6] - frame[idx - 6]) * 0.114;
-            const gy =
-              (frame[(y + 1) * flowCanvas.width * 4 + x * 4] - frame[(y - 1) * flowCanvas.width * 4 + x * 4]) * 0.299 +
-              (frame[(y + 1) * flowCanvas.width * 4 + x * 4 + 1] - frame[(y - 1) * flowCanvas.width * 4 + x * 4 + 1]) * 0.587 +
-              (frame[(y + 1) * flowCanvas.width * 4 + x * 4 + 2] - frame[(y - 1) * flowCanvas.width * 4 + x * 4 + 2]) * 0.114;
-
-            const denom = gx * gx + gy * gy + 25;
-            sumDX += (-diff * gx) / denom;
-            sumDY += (-diff * gy) / denom;
+      for (let y = 4; y < h - 4; y += 2) {
+        for (let x = 4; x < w - 4; x += 2) {
+          const idx = (y * w + x) * 4;
+          const lumNow = frame[idx] * 0.3 + frame[idx + 1] * 0.59 + frame[idx + 2] * 0.11;
+          const lumPrev = prevFrame[idx] * 0.3 + prevFrame[idx + 1] * 0.59 + prevFrame[idx + 2] * 0.11;
+          const diff = lumNow - lumPrev;
+          if (Math.abs(diff) > 14) {
+            const gx = frame[idx + 4] - frame[idx - 4];
+            const gy = frame[idx + w * 4] - frame[idx - w * 4];
+            sumX += diff * Math.sign(gx || 1);
+            sumY += diff * Math.sign(gy || 1);
             count++;
           }
         }
@@ -2873,391 +2556,131 @@ function updateOpticalFlow() {
 
       prevFrame.set(frame);
 
-      if (count > 12) {
-        const avgX = Math.max(-3, Math.min(3, sumDX / count));
-        const avgY = Math.max(-3, Math.min(3, sumDY / count));
-        smoothFlowX = smoothFlowX * 0.65 + avgX * 0.35;
-        smoothFlowY = smoothFlowY * 0.65 + avgY * 0.35;
+      if (count > 25) {
+        const rawX = Math.max(-1, Math.min(1, sumX / (count * 38)));
+        const rawY = Math.max(-1, Math.min(1, sumY / (count * 38)));
+        smoothFlowX = smoothFlowX * 0.72 + rawX * 0.28;
+        smoothFlowY = smoothFlowY * 0.72 + rawY * 0.28;
       } else {
-        smoothFlowX *= 0.72;
-        smoothFlowY *= 0.72;
+        smoothFlowX *= 0.82;
+        smoothFlowY *= 0.82;
       }
     }
 
-    function collidesAt(nx, nz, radius = 0.36) {
-      if (mode !== 'in_zone') return false;
-      for (const [, chunkObj] of activeChunks) {
-        for (const w of chunkObj.walls) {
-          if (
-            nx + radius > w.minX &&
-            nx - radius < w.maxX &&
-            nz + radius > w.minZ &&
-            nz - radius < w.maxZ
-          ) {
-            return true;
-          }
-        }
-      }
-      return false;
-    }
+    function updateMovement(dt) {
+      if (jumpscareActive) return;
 
-    function moveWithCollision(dx, dz) {
-      const nextX = playerPos.x + dx;
-      if (!collidesAt(nextX, playerPos.z)) {
-        playerPos.x = nextX;
-      }
-      const nextZ = playerPos.z + dz;
-      if (!collidesAt(playerPos.x, nextZ)) {
-        playerPos.z = nextZ;
-      }
-    }
-
-    function checkHolesAndReverseNulls(dt) {
-      if (mode !== 'in_zone') return;
       if (pitfallCooldown > 0) {
         pitfallCooldown = Math.max(0, pitfallCooldown - dt);
-        return;
       }
 
-      for (const [, chunkObj] of activeChunks) {
-        for (const hole of chunkObj.holes) {
-          if (
-            Math.abs(playerPos.x - hole.x) < hole.halfSize * 0.78 &&
-            Math.abs(playerPos.z - hole.z) < hole.halfSize * 0.78
-          ) {
-            staticFlash.style.opacity = '0.85';
-            setTimeout(() => {
-              staticFlash.style.opacity = '0';
-            }, 180);
-            loadZone(hole.target);
-            return;
-          }
-        }
+      if (holdFlags.left) yaw += 1.85 * dt;
+      if (holdFlags.right) yaw -= 1.85 * dt;
+
+      let moveForward = 0;
+      let moveRight = 0;
+
+      if (holdFlags.fwd) moveForward += 1;
+      if (holdFlags.back) moveForward -= 1;
+
+      if (camWalkEnabled && Math.abs(smoothFlowY) > 0.08) {
+        moveForward += Math.max(-1, Math.min(1, -smoothFlowY * 1.6));
+      }
+      if (camWalkEnabled && Math.abs(smoothFlowX) > 0.12) {
+        moveRight += Math.max(-1, Math.min(1, -smoothFlowX * 1.2));
       }
 
-      if (currentZoneKey === 'complex') {
-        for (const rm of reverseNullMeshes) {
-          const dist = Math.hypot(playerPos.x - rm.position.x, playerPos.z - rm.position.z);
-          if (dist < 1.15) {
-            staticFlash.style.opacity = '0.9';
-            setTimeout(() => {
-              staticFlash.style.opacity = '0';
-            }, 220);
-            startNullZoneHunt();
-            return;
-          }
-        }
-      }
-    }
-
-    function findNearbyDoor() {
-      if (mode !== 'in_zone') return null;
-      let best = null;
-      let bestDist = 2.4;
-
-      for (const [, chunkObj] of activeChunks) {
-        for (const d of chunkObj.doors) {
-          const dist = Math.hypot(playerPos.x - d.x, playerPos.z - d.z);
-          if (dist < bestDist) {
-            bestDist = dist;
-            best = d;
-          }
-        }
-      }
-      return best;
-    }
-
-    function interactWithNearbyDoor() {
-      if (jumpscareActive) return;
-      if (mode === 'null_hunt') {
-        if (nullZoneMesh.visible) {
-          const d = Math.hypot(playerPos.x - nullZoneMesh.position.x, playerPos.z - nullZoneMesh.position.z);
-          if (d < 6.5) {
-            enterTheComplex();
-          }
-        }
-        return;
-      }
-
-      const door = nearbyDoor || findNearbyDoor();
-      if (door && door.target) {
-        staticFlash.style.opacity = '0.7';
-        setTimeout(() => {
-          staticFlash.style.opacity = '0';
-        }, 160);
-        loadZone(door.target);
-      }
-    }
-
-    function triggerJumpscare(entityType) {
-      if (jumpscareActive) return;
-      jumpscareActive = true;
-      localIsDead = true;
-      jumpscareElapsed = 0;
-      jumpscareBloodShown = false;
-      jumpscareDeathShown = false;
-      jumpscareEntityType = entityType || 'clark';
-      setHowlAudio(false);
-
-      const silentStarfish = jumpscareEntityType === 'starfish';
-      playJumpscareAudio(silentStarfish);
-
-      for (const ent of activeEntities) {
-        ent.group.visible = false;
-      }
-
-      if (jumpscareEntityType === 'starfish') jumpscareEntityGroup = buildGiantBlackStarfishMesh();
-      else if (jumpscareEntityType === 'bacteria') jumpscareEntityGroup = buildBacteriaMesh();
-      else if (jumpscareEntityType === 'smiler') jumpscareEntityGroup = buildSmilerMesh();
-      else jumpscareEntityGroup = buildCaptainClarkMesh();
-
-      jumpscareEntityGroup.visible = true;
-      scene.add(jumpscareEntityGroup);
-
-      staticFlash.style.opacity = '0.95';
-      setTimeout(() => {
-        staticFlash.style.opacity = '0';
-      }, 240);
-
-      sendLocalPlayerState(false, performance.now(), true);
-    }
-
-    function updateJumpscare(dt, nowSec) {
-      jumpscareElapsed += dt;
-
-      if (jumpscareEntityGroup) {
-        const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(0, yaw, 0, 'YXZ'));
-        const dist = Math.max(0.75, 1.85 - jumpscareElapsed * 0.95);
-        jumpscareEntityGroup.position.set(
-          playerPos.x + forward.x * dist,
-          0,
-          playerPos.z + forward.z * dist
-        );
-        jumpscareEntityGroup.lookAt(playerPos.x, 0, playerPos.z);
-        animateEntityInstance(
-          { type: jumpscareEntityType, group: jumpscareEntityGroup },
-          nowSec,
-          true,
-          true
-        );
-      }
-
-      if (!jumpscareBloodShown && jumpscareElapsed >= 0.65) {
-        jumpscareBloodShown = true;
-        bloodOverlay.style.opacity = '1';
-      }
-
-      if (!jumpscareDeathShown && jumpscareElapsed >= 1.15) {
-        jumpscareDeathShown = true;
-        deathScreen.style.opacity = '1';
-      }
-
-      if (jumpscareElapsed >= jumpscareDuration) {
-        if (jumpscareEntityGroup) {
-          scene.remove(jumpscareEntityGroup);
-          jumpscareEntityGroup = null;
-        }
-        bloodOverlay.style.opacity = '0';
-        deathScreen.style.opacity = '0';
-        jumpscareActive = false;
-        localIsDead = false;
-        loadZone(currentZoneKey);
-      }
-    }
-
-    function updateEntities(dt, nowSec) {
-      if (mode !== 'in_zone' || jumpscareActive) {
-        setHowlAudio(false);
-        threatLabel.textContent = 'ENTITY: DORMANT';
-        return;
-      }
-
-      let closestDist = Infinity;
-      let anyHowling = false;
-      let threatStatus = 'ENTITY: STALKING';
-
-      for (const ent of activeEntities) {
-        ent.group.visible = true;
-        const toPlayerX = playerPos.x - ent.pos.x;
-        const toPlayerZ = playerPos.z - ent.pos.z;
-        const dist = Math.hypot(toPlayerX, toPlayerZ);
-        if (dist < closestDist) closestDist = dist;
-
-        if (dist > 36) {
-          spawnEntityFarFromPlayer(ent);
-          continue;
-        }
-
-        const dirX = dist > 0.001 ? toPlayerX / dist : 0;
-        const dirZ = dist > 0.001 ? toPlayerZ / dist : 1;
-
-        const isChasing = dist < 11.5;
-        const speed = isChasing
-          ? ent.type === 'smiler'
-            ? 3.85
-            : ent.type === 'starfish'
-              ? 3.35
-              : 3.55
-          : 1.45;
-
-        if (isChasing) {
-          anyHowling = true;
-          threatStatus = `ENTITY: ${ent.type.toUpperCase()} CHASING`;
-        }
-
-        const stepX = dirX * speed * dt;
-        const stepZ = dirZ * speed * dt;
-
-        // Allow smilers and starfish to slip past obstacles more easily than ground walkers
-        const ignoreWall = ent.type === 'smiler' || ent.type === 'starfish';
-        if (ignoreWall) {
-          ent.pos.x += stepX;
-          ent.pos.z += stepZ;
-        } else {
-          if (!collidesAt(ent.pos.x + stepX, ent.pos.z, 0.35)) {
-            ent.pos.x += stepX;
-          } else {
-            const perpX = -dirZ * speed * 0.85 * dt;
-            const perpZ = dirX * speed * 0.85 * dt;
-            if (!collidesAt(ent.pos.x + perpX, ent.pos.z + perpZ, 0.35)) {
-              ent.pos.x += perpX;
-              ent.pos.z += perpZ;
-            }
-          }
-          if (!collidesAt(ent.pos.x, ent.pos.z + stepZ, 0.35)) {
-            ent.pos.z += stepZ;
-          }
-        }
-
-        ent.group.position.set(ent.pos.x, 0, ent.pos.z);
-        ent.group.lookAt(playerPos.x, 0, playerPos.z);
-        animateEntityInstance(ent, nowSec, isChasing, dist < 1.6);
-
-        if (dist < 1.18) {
-          triggerJumpscare(ent.type);
-          return;
-        }
-      }
-
-      setHowlAudio(anyHowling && currentZoneKey !== 'poolrooms');
-      threatLabel.textContent = threatStatus;
-    }
-
-    function updateNullZoneHunt(dt, nowSec) {
-      if (!nullZoneMesh.visible) return;
-
-      // Gently drift the null zone ring forward as the researcher scans
-      const toRingX = nullZoneMesh.position.x - playerPos.x;
-      const toRingZ = nullZoneMesh.position.z - playerPos.z;
-      const dist = Math.hypot(toRingX, toRingZ);
-
-      if (dist > 2.2) {
-        nullZoneMesh.position.x -= (toRingX / dist) * 0.25 * dt;
-        nullZoneMesh.position.z -= (toRingZ / dist) * 0.25 * dt;
-      }
-
-      const pulse = 1 + Math.sin(nowSec * 5) * 0.14;
-      nullZoneMesh.scale.set(pulse, pulse, 1);
-      nullZoneMesh.lookAt(playerPos.x, playerPos.y, playerPos.z);
-
-      if (dist < 4.2) {
-        promptBanner.style.display = 'block';
-        promptBanner.textContent = 'NULL ZONE DETECTED — PRESS USE DOOR OR TAP RING TO CROSS';
-      } else {
-        promptBanner.style.display = 'none';
-      }
-    }
-
-    function updatePlayerMovement(dt, nowSec) {
-      if (jumpscareActive) return;
-
-      let forwardInput = 0;
-      let strafeInput = 0;
-      let turnInput = 0;
-
-      if (holdFlags.fwd) forwardInput += 1;
-      if (holdFlags.back) forwardInput -= 1;
-      if (holdFlags.left) turnInput += 1;
-      if (holdFlags.right) turnInput -= 1;
-
-      if (camWalkEnabled && Math.hypot(smoothFlowX, smoothFlowY) > 0.14) {
-        forwardInput += Math.max(-0.8, Math.min(1.0, -smoothFlowY * 0.65));
-        strafeInput += Math.max(-0.8, Math.min(0.8, smoothFlowX * 0.55));
-      }
-
-      if (!gyroActive && turnInput !== 0) {
-        yaw += turnInput * 1.9 * dt;
-      }
-
-      const moveSpeed = 3.8;
+      const speed = 3.2;
       const forwardX = -Math.sin(yaw);
       const forwardZ = -Math.cos(yaw);
       const rightX = Math.cos(yaw);
       const rightZ = -Math.sin(yaw);
 
-      const dx = (forwardX * forwardInput + rightX * strafeInput) * moveSpeed * dt;
-      const dz = (forwardZ * forwardInput + rightZ * strafeInput) * moveSpeed * dt;
-      const moving = Math.hypot(dx, dz) > 0.0005;
+      const vx = (forwardX * moveForward + rightX * moveRight) * speed * dt;
+      const vz = (forwardZ * moveForward + rightZ * moveRight) * speed * dt;
+      const isMoving = Math.hypot(vx, vz) > 0.0005;
 
-      if (moving) {
-        moveWithCollision(dx, dz);
+      if (isMoving) {
         walkPhase += dt * 9.5;
-
-        if (mode === 'in_zone' && ZONES[currentZoneKey].hasWater && nowSec - lastWaterStepTime > 0.42) {
-          lastWaterStepTime = nowSec;
-          playProceduralWaterStep(0.85);
-        }
-      } else {
-        walkPhase += dt * 1.5;
       }
 
-      const bobOffset = moving ? Math.sin(walkPhase) * 0.045 : Math.sin(walkPhase * 0.5) * 0.012;
-      camera.position.set(playerPos.x, playerPos.y + bobOffset, playerPos.z);
-      camera.rotation.set(pitch, yaw, 0, 'YXZ');
+      if (mode === 'scanning_real') {
+        playerPos.x += vx;
+        playerPos.z += vz;
+        const bobY = isMoving ? Math.sin(walkPhase) * 0.045 : 0;
+        camera.position.set(playerPos.x, 1.65 + bobY, playerPos.z);
+        camera.rotation.set(pitch, yaw, 0);
 
-      coordsLabel.textContent = `POS: ${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)}`;
+        nullZoneMesh.visible = true;
+        nullZoneMesh.position.set(0, 0.2, -3.4);
+        nullZoneMesh.rotation.z += dt * 0.8;
+        nullZoneMesh.lookAt(camera.position);
+
+        const distToNull = camera.position.distanceTo(nullZoneMesh.position);
+        coordsLabel.textContent = `RIFT DIST: ${distToNull.toFixed(1)}M`;
+        if (distToNull < 1.55) {
+          mode = 'in_zone';
+          nullZoneMesh.visible = false;
+          loadZone('complex', { x: 0, z: 0 });
+        }
+        syncLocalPlayerTelemetry(isMoving, dt);
+        return;
+      }
 
       if (mode === 'in_zone') {
-        updateStreamingChunks();
-        checkHolesAndReverseNulls(dt);
-        nearbyDoor = findNearbyDoor();
-        if (nearbyDoor) {
-          promptBanner.style.display = 'block';
-          promptBanner.textContent = nearbyDoor.label;
-        } else {
-          promptBanner.style.display = 'none';
-        }
-      }
+        nullZoneMesh.visible = false;
+        if (canMoveTo(playerPos.x + vx, playerPos.z)) playerPos.x += vx;
+        if (canMoveTo(playerPos.x, playerPos.z + vz)) playerPos.z += vz;
 
-      syncLocalPlayerTelemetry(moving, dt);
+        const bobY = isMoving ? Math.sin(walkPhase) * 0.055 : 0;
+        camera.position.set(playerPos.x, playerPos.y + bobY, playerPos.z);
+        camera.rotation.set(pitch, yaw, 0);
+
+        updateChunksAroundPlayer();
+        checkPitfallsAndDoors();
+        coordsLabel.textContent = `POS: ${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)}`;
+        syncLocalPlayerTelemetry(isMoving, dt);
+      }
     }
 
-    function compositeRecordingFrame() {
+    function drawRecordingFrame() {
       if (!isRecording) return;
-      const w = canvasEl.width;
-      const h = canvasEl.height;
-      if (recCanvas.width !== w || recCanvas.height !== h) {
-        recCanvas.width = w;
-        recCanvas.height = h;
+      const w = recCanvas.width;
+      const h = recCanvas.height;
+      recCtx.fillStyle = '#070705';
+      recCtx.fillRect(0, 0, w, h);
+
+      if (videoEl.readyState >= 2) {
+        recCtx.drawImage(videoEl, 0, 0, w, h);
+      }
+      if (canvasEl.width > 0 && canvasEl.height > 0) {
+        recCtx.drawImage(canvasEl, 0, 0, w, h);
       }
 
-      recCtx.clearRect(0, 0, w, h);
-      if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
-        recCtx.drawImage(videoEl, 0, 0, w, h);
-      } else {
-        recCtx.fillStyle = '#090906';
-        recCtx.fillRect(0, 0, w, h);
-      }
-      recCtx.drawImage(canvasEl, 0, 0, w, h);
+      const elapsedSec = Math.floor((performance.now() - recStartTime) / 1000);
+      const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+      const secs = String(elapsedSec % 60).padStart(2, '0');
+
+      recCtx.fillStyle = 'rgba(10, 10, 7, 0.72)';
+      recCtx.fillRect(14, 14, 330, 52);
+      recCtx.fillStyle = '#ff6b6b';
+      recCtx.font = 'bold 16px "Courier New", monospace';
+      recCtx.fillText(`● REC ${mins}:${secs} // ${researcherName || 'RESEARCHER-01'}`, 24, 36);
+      recCtx.fillStyle = '#fff2a6';
+      recCtx.font = '12px "Courier New", monospace';
+      recCtx.fillText(zoneLabel.textContent, 24, 55);
     }
 
     function toggleRecording() {
-      ensureAudioGraph();
       if (!isRecording) {
         if (typeof MediaRecorder === 'undefined') {
-          setStatus('MediaRecorder is not supported in this browser.');
+          setStatus('Recording not supported on this browser.');
           return;
         }
+        ensureAudioGraph();
+        recCanvas.width = Math.min(1280, window.innerWidth || 720);
+        recCanvas.height = Math.min(720, window.innerHeight || 1280);
+
         const canvasStream = recCanvas.captureStream(30);
         const tracks = [...canvasStream.getVideoTracks()];
         if (recDest && recDest.stream) {
@@ -3265,32 +2688,38 @@ function updateOpticalFlow() {
         }
         const combinedStream = new MediaStream(tracks);
 
-        const mimeCandidates = [
+        const mimeTypes = [
           'video/webm;codecs=vp9,opus',
           'video/webm;codecs=vp8,opus',
-          'video/webm'
+          'video/webm',
+          'video/mp4'
         ];
-        const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+        const chosenMime = mimeTypes.find((m) => MediaRecorder.isTypeSupported(m)) || '';
 
         try {
-          mediaRecorder = mimeType
-            ? new MediaRecorder(combinedStream, { mimeType })
+          mediaRecorder = chosenMime
+            ? new MediaRecorder(combinedStream, { mimeType: chosenMime })
             : new MediaRecorder(combinedStream);
         } catch (err) {
-          setStatus('Unable to initialize archive recorder.');
+          setStatus(`Recorder error: ${err.message}`);
           return;
         }
 
         recordedChunks = [];
         mediaRecorder.ondataavailable = (ev) => {
-          if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+          if (ev.data && ev.data.size > 0) {
+            recordedChunks.push(ev.data);
+          }
         };
+
         mediaRecorder.onstop = () => {
-          const blob = new Blob(recordedChunks, { type: mimeType || 'video/webm' });
+          const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+          const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
+          const safeName = (researcherName || 'researcher').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
           a.href = url;
-          a.download = `async-archive-${Date.now()}.webm`;
+          a.download = `async_${safeName}_${currentZoneKey}_${Date.now()}.${ext}`;
           document.body.appendChild(a);
           a.click();
           a.remove();
@@ -3300,13 +2729,13 @@ function updateOpticalFlow() {
         mediaRecorder.start(250);
         isRecording = true;
         recStartTime = performance.now();
+        recBtn.textContent = 'STOP & SAVE';
         recBtn.classList.add('rec-active');
-        recBtn.textContent = 'STOP REC';
         recIndicator.style.display = 'inline';
       } else {
         isRecording = false;
-        recBtn.classList.remove('rec-active');
         recBtn.textContent = 'REC FOOTAGE';
+        recBtn.classList.remove('rec-active');
         recIndicator.style.display = 'none';
         if (mediaRecorder && mediaRecorder.state !== 'inactive') {
           mediaRecorder.stop();
@@ -3314,182 +2743,193 @@ function updateOpticalFlow() {
       }
     }
 
-    function bindHoldButton(btnId, key) {
-      const el = document.getElementById(btnId);
-      if (!el) return;
-      const setHold = (val) => {
-        holdFlags[key] = val;
-        el.classList.toggle('active', val);
-      };
-      el.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        setHold(true);
-      });
-      el.addEventListener('pointerup', () => setHold(false));
-      el.addEventListener('pointercancel', () => setHold(false));
-      el.addEventListener('pointerleave', () => setHold(false));
-    }
-
-    function bindUIControls() {
-      startBtn.addEventListener('click', startCameraAndSensors);
-
-      bindHoldButton('btn-fwd', 'fwd');
-      bindHoldButton('btn-back', 'back');
-      bindHoldButton('btn-left', 'left');
-      bindHoldButton('btn-right', 'right');
-
-      const camWalkBtn = document.getElementById('btn-camwalk');
-      camWalkBtn.addEventListener('click', () => {
-        camWalkEnabled = !camWalkEnabled;
-        camWalkBtn.classList.toggle('active', camWalkEnabled);
-        camMoveLabel.textContent = `CAM WALK: ${camWalkEnabled ? 'ON' : 'OFF'}`;
-      });
-
-      const noclipBtn = document.getElementById('btn-noclip');
-      noclipBtn.addEventListener('click', () => {
-        if (mode !== 'in_zone') return;
-        // Cycle quick test jump between complex and poolrooms or step forward cleanly
-        const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(0, yaw, 0, 'YXZ'));
-        playerPos.x += forward.x * 2.5;
-        playerPos.z += forward.z * 2.5;
-        updateStreamingChunks();
-      });
-
-      const interactBtn = document.getElementById('btn-interact');
-      interactBtn.addEventListener('click', interactWithNearbyDoor);
-
-      const exitBtn = document.getElementById('exit-btn');
-      exitBtn.addEventListener('click', () => {
-        startNullZoneHunt();
-      });
-
-      audioBtn.addEventListener('click', () => {
-        ensureAudioGraph();
-        audioMuted = !audioMuted;
-        syncMasterGain();
-        audioBtn.textContent = `AUDIO: ${audioMuted ? 'OFF' : 'ON'}`;
-      });
-
-      recBtn.addEventListener('click', toggleRecording);
-
-      // Drag look on touch/mouse layer + tap on Null Zone
-      touchLayer.addEventListener('pointerdown', (e) => {
-        lastTouchX = e.clientX;
-        lastTouchY = e.clientY;
-
-        if (mode === 'null_hunt' && nullZoneMesh.visible && camera) {
-          const rect = canvasEl.getBoundingClientRect();
-          const ndc = new THREE.Vector2(
-            ((e.clientX - rect.left) / rect.width) * 2 - 1,
-            -((e.clientY - rect.top) / rect.height) * 2 + 1
-          );
-          const raycaster = new THREE.Raycaster();
-          raycaster.setFromCamera(ndc, camera);
-          const hits = raycaster.intersectObject(nullZoneMesh, true);
-          if (hits.length > 0) {
-            enterTheComplex();
-          }
-        }
-      });
-
-      touchLayer.addEventListener('pointermove', (e) => {
-        if (lastTouchX === null || lastTouchY === null || jumpscareActive) return;
-        const dx = e.clientX - lastTouchX;
-        const dy = e.clientY - lastTouchY;
-        lastTouchX = e.clientX;
-        lastTouchY = e.clientY;
-
-        if (!gyroActive) {
-          yaw -= dx * 0.0055;
-          pitch = Math.max(-1.1, Math.min(1.1, pitch - dy * 0.0045));
-        }
-      });
-
-      const clearTouchDrag = () => {
-        lastTouchX = null;
-        lastTouchY = null;
-      };
-      touchLayer.addEventListener('pointerup', clearTouchDrag);
-      touchLayer.addEventListener('pointercancel', clearTouchDrag);
-
-      window.addEventListener('keydown', (e) => {
-        if (e.code === 'KeyW' || e.code === 'ArrowUp') holdFlags.fwd = true;
-        if (e.code === 'KeyS' || e.code === 'ArrowDown') holdFlags.back = true;
-        if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
-          if (gyroActive) strafeLeftFallback(true);
-          else holdFlags.left = true;
-        }
-        if (e.code === 'KeyD' || e.code === 'ArrowRight') {
-          if (gyroActive) strafeRightFallback(true);
-          else holdFlags.right = true;
-        }
-        if (e.code === 'KeyE' || e.code === 'Space') interactWithNearbyDoor();
-      });
-
-      window.addEventListener('keyup', (e) => {
-        if (e.code === 'KeyW' || e.code === 'ArrowUp') holdFlags.fwd = false;
-        if (e.code === 'KeyS' || e.code === 'ArrowDown') holdFlags.back = false;
-        if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
-          holdFlags.left = false;
-          strafeLeftFallback(false);
-        }
-        if (e.code === 'KeyD' || e.code === 'ArrowRight') {
-          holdFlags.right = false;
-          strafeRightFallback(false);
-        }
-      });
-    }
-
-    let extraStrafeL = false;
-    let extraStrafeR = false;
-    function strafeLeftFallback(active) {
-      extraStrafeL = active;
-    }
-    function strafeRightFallback(active) {
-      extraStrafeR = active;
-    }
-
-    function loop(now) {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       const nowSec = now / 1000;
 
-      updateOpticalFlow();
+      if (mode === 'idle') return;
 
-      if (extraStrafeL || extraStrafeR) {
-        const sDir = (extraStrafeR ? 1 : 0) - (extraStrafeL ? 1 : 0);
-        const rightX = Math.cos(yaw);
-        const rightZ = -Math.sin(yaw);
-        moveWithCollision(rightX * sDir * 3.4 * dt, rightZ * sDir * 3.4 * dt);
+      computeOpticalFlow();
+      updateMovement(dt);
+      updateEntities(dt, nowSec);
+      updateJumpscare(dt, nowSec);
+
+      if (waterMesh && mode === 'in_zone' && currentZoneKey === 'poolrooms') {
+        waterMesh.position.y = 0.16 + Math.sin(nowSec * 2.1) * 0.025;
       }
 
-      if (jumpscareActive) {
-        updateJumpscare(dt, nowSec);
-      } else {
-        updatePlayerMovement(dt, nowSec);
-        if (mode === 'null_hunt') {
-          updateNullZoneHunt(dt, nowSec);
-        } else if (mode === 'in_zone') {
-          updateEntities(dt, nowSec);
-        }
-      }
-
-      if (isRecording) {
-        const elapsedSec = Math.floor((now - recStartTime) / 1000);
-        const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
-        const secs = String(elapsedSec % 60).padStart(2, '0');
-        recIndicator.textContent = `● REC ${mins}:${secs}`;
-      }
-
-      if (renderer && scene && camera) {
-        renderer.render(scene, camera);
-      }
-      compositeRecordingFrame();
-
-      requestAnimationFrame(loop);
+      renderer.render(scene, camera);
+      drawRecordingFrame();
     }
 
-    bindUIControls();
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus('Camera API unavailable; continuing with orientation & touch controls.');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        videoEl.srcObject = stream;
+        await videoEl.play();
+      } catch (err) {
+        setStatus(`Camera notice: ${err.message}. Continuing in AR mode.`);
+      }
+    }
+
+    function enableGyro() {
+      const handleOrient = (e) => {
+        if (e.alpha === null && e.beta === null && e.gamma === null) return;
+        gyroActive = true;
+        if (baseAlpha === null && typeof e.alpha === 'number') {
+          baseAlpha = e.alpha;
+        }
+        const alpha = typeof e.alpha === 'number' ? e.alpha - (baseAlpha || 0) : 0;
+        const beta = typeof e.beta === 'number' ? e.beta : 90;
+        const gamma = typeof e.gamma === 'number' ? e.gamma : 0;
+
+        yaw = THREE.MathUtils.degToRad(-alpha) + (lastTouchX ? 0 : 0);
+        const rawPitch = THREE.MathUtils.degToRad(beta - 90);
+        pitch = Math.max(-1.1, Math.min(1.1, rawPitch + THREE.MathUtils.degToRad(gamma) * 0.15));
+      };
+
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission()
+          .then((res) => {
+            if (res === 'granted') {
+              window.addEventListener('deviceorientation', handleOrient, true);
+            }
+          })
+          .catch(() => {});
+      } else {
+        window.addEventListener('deviceorientation', handleOrient, true);
+      }
+    }
+
+    function bindHoldButton(id, flagKey) {
+      const el = document.getElementById(id);
+      const down = (e) => {
+        e.preventDefault();
+        ensureAudioGraph();
+        holdFlags[flagKey] = true;
+        el.classList.add('active');
+      };
+      const up = (e) => {
+        e.preventDefault();
+        holdFlags[flagKey] = false;
+        el.classList.remove('active');
+      };
+      el.addEventListener('pointerdown', down);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+      el.addEventListener('pointerleave', up);
+    }
+
+    bindHoldButton('btn-fwd', 'fwd');
+    bindHoldButton('btn-back', 'back');
+    bindHoldButton('btn-left', 'left');
+    bindHoldButton('btn-right', 'right');
+
+    document.getElementById('btn-camwalk').addEventListener('click', (e) => {
+      camWalkEnabled = !camWalkEnabled;
+      e.currentTarget.classList.toggle('active', camWalkEnabled);
+      camMoveLabel.textContent = `CAM WALK: ${camWalkEnabled ? 'ON' : 'OFF'}`;
+    });
+
+    document.getElementById('btn-noclip').addEventListener('click', () => {
+      if (mode !== 'in_zone' || jumpscareActive) return;
+      playerPos.y = playerPos.y > 2.2 ? 1.65 : 2.55;
+    });
+
+    document.getElementById('btn-interact').addEventListener('click', () => {
+      if (mode !== 'in_zone' || jumpscareActive || !nearbyDoor) return;
+      if (nearbyDoor.targetZone === '__REAL_WORLD__') {
+        mode = 'scanning_real';
+        playerPos.set(0, 1.65, 0);
+        zoneLabel.textContent = 'REAL WORLD (SCAN FOR NULL ZONE)';
+        promptBanner.style.display = 'none';
+        stopAllAudio();
+        syncLocalPlayerTelemetry(false, 0.016);
+        return;
+      }
+      loadZone(nearbyDoor.targetZone, { x: 0, z: 0 });
+    });
+
+    audioBtn.addEventListener('click', () => {
+      ensureAudioGraph();
+      audioMuted = !audioMuted;
+      syncMasterGain();
+      audioBtn.textContent = audioMuted ? 'AUDIO: MUTED' : 'AUDIO: ON';
+      if (!audioMuted && mode === 'in_zone') {
+        playZoneAudio(currentZoneKey);
+      }
+    });
+
+    recBtn.addEventListener('click', () => {
+      toggleRecording();
+    });
+
+    document.getElementById('exit-btn').addEventListener('click', () => {
+      if (jumpscareActive) return;
+      mode = 'scanning_real';
+      playerPos.set(0, 1.65, 0);
+      zoneLabel.textContent = 'REAL WORLD (SCAN FOR NULL ZONE)';
+      promptBanner.style.display = 'none';
+      stopAllAudio();
+      syncLocalPlayerTelemetry(false, 0.016);
+    });
+
+    touchLayer.addEventListener('pointerdown', (e) => {
+      ensureAudioGraph();
+      lastTouchX = e.clientX;
+      lastTouchY = e.clientY;
+    });
+
+    touchLayer.addEventListener('pointermove', (e) => {
+      if (lastTouchX === null || lastTouchY === null || jumpscareActive) return;
+      const dx = e.clientX - lastTouchX;
+      const dy = e.clientY - lastTouchY;
+      lastTouchX = e.clientX;
+      lastTouchY = e.clientY;
+
+      if (!gyroActive) {
+        yaw -= dx * 0.0065;
+        pitch = Math.max(-1.1, Math.min(1.1, pitch - dy * 0.005));
+      } else {
+        yaw -= dx * 0.004;
+      }
+    });
+
+    touchLayer.addEventListener('pointerup', () => {
+      lastTouchX = null;
+      lastTouchY = null;
+    });
+
+    touchLayer.addEventListener('pointercancel', () => {
+      lastTouchX = null;
+      lastTouchY = null;
+    });
+
+    startBtn.addEventListener('click', async () => {
+      startBtn.disabled = true;
+      setStatus('Initializing optical & audio subsystems...');
+      ensureAudioGraph();
+      initThree();
+      enableGyro();
+      await startCamera();
+      connectMultiplayer();
+
+      startScreen.style.display = 'none';
+      hudEl.style.display = 'flex';
+      mode = 'scanning_real';
+      playerPos.set(0, 1.65, 0);
+      lastTime = performance.now();
+      requestAnimationFrame(animate);
+    });
   </script>
 </body>
 </html>
