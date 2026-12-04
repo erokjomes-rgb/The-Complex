@@ -345,13 +345,14 @@
     <div class="hud-top">
       <div class="panel">
         <div><strong>ASYNC // <span id="hud-researcher">RESEARCHER</span></strong> <span id="rec-indicator">● REC</span></div>
-        <div id="zone-label">REAL WORLD (SCAN FOR NULL ZONE)</div>
+        <div id="zone-label">REAL WORLD (TAP OR WALK INTO NULL ZONE)</div>
         <div id="coords-label">POS: 0.0, 0.0</div>
       </div>
       <div class="panel" style="text-align:right;">
         <div id="threat-label">ENTITY: DORMANT</div>
         <div id="cam-move-label">CAM WALK: ON</div>
         <div style="margin-top:6px;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;">
+          <button id="recenter-gyro-btn" style="padding:5px 8px;font-size:11px;">RECENTER GYRO</button>
           <button id="audio-btn" style="padding:5px 8px;font-size:11px;">AUDIO: ON</button>
           <button id="rec-btn" style="padding:5px 8px;font-size:11px;">REC FOOTAGE</button>
           <button id="exit-btn" style="padding:5px 8px;font-size:11px;">RESPAWN REAL</button>
@@ -435,6 +436,7 @@
     const recBtn = document.getElementById('rec-btn');
     const recIndicator = document.getElementById('rec-indicator');
     const audioBtn = document.getElementById('audio-btn');
+    const recenterGyroBtn = document.getElementById('recenter-gyro-btn');
 
     const textureLoader = new THREE.TextureLoader();
     const CHUNK_SIZE = 16;
@@ -1079,11 +1081,14 @@
     let pitch = 0;
     let baseAlpha = null;
     let baseBeta = null;
+    let lastRawAlpha = null;
+    let lastRawBeta = null;
     let gyroPitchOffset = 0;
     let gyroActive = false;
     let camWalkEnabled = true;
 
     let holdFlags = { fwd: false, back: false, left: false, right: false };
+    let pointerDownPos = null;
     let lastTouchX = null;
     let lastTouchY = null;
 
@@ -1123,6 +1128,53 @@
         playerPos.z + forwardZ * VISOR_FRONT_OFFSET
       );
       return outVec;
+    }
+
+    function enterComplexFromNullZone() {
+      if (mode !== 'scanning_real' || jumpscareActive) return;
+      mode = 'in_zone';
+      nullZoneMesh.visible = false;
+      promptBanner.style.display = 'none';
+      loadZone('complex', { x: 0, z: 0 });
+    }
+
+    function checkNullZoneTap(clientX, clientY) {
+      if (mode !== 'scanning_real' || jumpscareActive || !nullZoneMesh || !nullZoneMesh.visible || !camera) {
+        return false;
+      }
+      camera.updateMatrixWorld();
+      nullZoneMesh.updateMatrixWorld();
+
+      const ndc = new THREE.Vector2(
+        (clientX / window.innerWidth) * 2 - 1,
+        -(clientY / window.innerHeight) * 2 + 1
+      );
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(ndc, camera);
+
+      const center = new THREE.Vector3();
+      nullZoneMesh.getWorldPosition(center);
+      const hitPoint = new THREE.Vector3();
+      const closest = raycaster.ray.closestPointToPoint(center, hitPoint);
+      if (closest.distanceTo(center) <= 0.95) {
+        enterComplexFromNullZone();
+        return true;
+      }
+      return false;
+    }
+
+    function recenterGyro() {
+      if (typeof lastRawAlpha === 'number') {
+        baseAlpha = lastRawAlpha;
+      }
+      if (typeof lastRawBeta === 'number') {
+        baseBeta = lastRawBeta;
+      }
+      gyroPitchOffset = 0;
+      pitch = 0;
+      if (camera) {
+        camera.rotation.set(pitch, yaw, 0);
+      }
     }
 
     function hash2D(x, z, salt = 0) {
@@ -2656,16 +2708,14 @@
         camera.rotation.set(pitch, yaw, 0);
 
         nullZoneMesh.visible = true;
-        nullZoneMesh.position.set(0, 0.2, -3.4);
+        nullZoneMesh.position.set(0, 1.35, -3.4);
         nullZoneMesh.rotation.z += dt * 0.8;
         nullZoneMesh.lookAt(camera.position);
 
         const distToNull = camera.position.distanceTo(nullZoneMesh.position);
-        coordsLabel.textContent = `RIFT DIST: ${distToNull.toFixed(1)}M`;
-        if (distToNull < 1.55) {
-          mode = 'in_zone';
-          nullZoneMesh.visible = false;
-          loadZone('complex', { x: 0, z: 0 });
+        coordsLabel.textContent = `RIFT DIST: ${distToNull.toFixed(1)}M // TAP RIFT`;
+        if (distToNull < 1.25) {
+          enterComplexFromNullZone();
         }
         syncLocalPlayerTelemetry(isMoving, dt);
         return;
@@ -2829,11 +2879,13 @@
         if (jumpscareActive) return;
         if (e.alpha === null && e.beta === null && e.gamma === null) return;
         gyroActive = true;
-        if (baseAlpha === null && typeof e.alpha === 'number') {
-          baseAlpha = e.alpha;
+        if (typeof e.alpha === 'number') {
+          lastRawAlpha = e.alpha;
+          if (baseAlpha === null) baseAlpha = e.alpha;
         }
-        if (baseBeta === null && typeof e.beta === 'number') {
-          baseBeta = e.beta;
+        if (typeof e.beta === 'number') {
+          lastRawBeta = e.beta;
+          if (baseBeta === null) baseBeta = e.beta;
         }
         const alpha = typeof e.alpha === 'number' ? e.alpha - (baseAlpha || 0) : 0;
         const betaDelta = typeof e.beta === 'number' ? e.beta - (baseBeta || 75) : 0;
@@ -2880,6 +2932,11 @@
     bindHoldButton('btn-left', 'left');
     bindHoldButton('btn-right', 'right');
 
+    recenterGyroBtn.addEventListener('click', () => {
+      ensureAudioGraph();
+      recenterGyro();
+    });
+
     document.getElementById('btn-camwalk').addEventListener('click', (e) => {
       camWalkEnabled = !camWalkEnabled;
       e.currentTarget.classList.toggle('active', camWalkEnabled);
@@ -2892,11 +2949,16 @@
     });
 
     document.getElementById('btn-interact').addEventListener('click', () => {
-      if (mode !== 'in_zone' || jumpscareActive || !nearbyDoor) return;
+      if (jumpscareActive) return;
+      if (mode === 'scanning_real') {
+        enterComplexFromNullZone();
+        return;
+      }
+      if (mode !== 'in_zone' || !nearbyDoor) return;
       if (nearbyDoor.targetZone === '__REAL_WORLD__') {
         mode = 'scanning_real';
         playerPos.set(0, 1.65, 0);
-        zoneLabel.textContent = 'REAL WORLD (SCAN FOR NULL ZONE)';
+        zoneLabel.textContent = 'REAL WORLD (TAP OR WALK INTO NULL ZONE)';
         promptBanner.style.display = 'none';
         stopAllAudio();
         syncLocalPlayerTelemetry(false, 0.016);
@@ -2923,7 +2985,7 @@
       if (jumpscareActive) return;
       mode = 'scanning_real';
       playerPos.set(0, 1.65, 0);
-      zoneLabel.textContent = 'REAL WORLD (SCAN FOR NULL ZONE)';
+      zoneLabel.textContent = 'REAL WORLD (TAP OR WALK INTO NULL ZONE)';
       promptBanner.style.display = 'none';
       stopAllAudio();
       syncLocalPlayerTelemetry(false, 0.016);
@@ -2931,6 +2993,7 @@
 
     touchLayer.addEventListener('pointerdown', (e) => {
       ensureAudioGraph();
+      pointerDownPos = { x: e.clientX, y: e.clientY };
       lastTouchX = e.clientX;
       lastTouchY = e.clientY;
     });
@@ -2951,12 +3014,20 @@
       }
     });
 
-    touchLayer.addEventListener('pointerup', () => {
+    touchLayer.addEventListener('pointerup', (e) => {
+      if (pointerDownPos) {
+        const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (moved < 12) {
+          checkNullZoneTap(e.clientX, e.clientY);
+        }
+      }
+      pointerDownPos = null;
       lastTouchX = null;
       lastTouchY = null;
     });
 
     touchLayer.addEventListener('pointercancel', () => {
+      pointerDownPos = null;
       lastTouchX = null;
       lastTouchY = null;
     });
