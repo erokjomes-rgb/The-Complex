@@ -111,7 +111,7 @@
       display: none;
       flex-direction: column;
       justify-content: space-between;
-      padding: 14px;
+      padding: 12px;
     }
 
     .hud-top {
@@ -123,11 +123,11 @@
     }
 
     .hud-panel {
-      background: rgba(12, 12, 8, 0.72);
-      border: 1px solid rgba(255, 240, 150, 0.35);
+      background: rgba(12, 12, 8, 0.76);
+      border: 1px solid rgba(255, 240, 150, 0.38);
       padding: 8px 12px;
       backdrop-filter: blur(4px);
-      font-size: 12px;
+      font-size: 11px;
       line-height: 1.45;
       text-transform: uppercase;
       letter-spacing: 1px;
@@ -146,7 +146,7 @@
 
     #prompt-banner {
       align-self: center;
-      background: rgba(20, 18, 8, 0.85);
+      background: rgba(20, 18, 8, 0.88);
       border: 1px solid #ffe875;
       color: #fff6b3;
       padding: 8px 16px;
@@ -156,30 +156,44 @@
       display: none;
     }
 
+    #distress-banner {
+      align-self: center;
+      background: rgba(110, 14, 14, 0.9);
+      border: 1px solid #ff8a8a;
+      color: #ffe2e2;
+      padding: 7px 14px;
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      display: none;
+    }
+
     .hud-bottom {
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
-      gap: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .control-group {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       pointer-events: auto;
       flex-wrap: wrap;
+      align-items: center;
     }
 
     .hud-btn {
-      background: rgba(18, 18, 12, 0.82);
+      background: rgba(18, 18, 12, 0.84);
       border: 1px solid rgba(255, 240, 150, 0.55);
       color: #fff3ad;
       font-family: inherit;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: bold;
-      letter-spacing: 1px;
+      letter-spacing: 0.8px;
       text-transform: uppercase;
-      padding: 12px 14px;
+      padding: 10px 11px;
       cursor: pointer;
     }
 
@@ -200,6 +214,105 @@
       background: rgba(24, 118, 82, 0.88);
       border-color: #9effd8;
       color: #ffffff;
+    }
+
+    .admin-wrap {
+      position: relative;
+      display: inline-block;
+      pointer-events: auto;
+    }
+
+    #admin-dropdown {
+      display: none;
+      position: absolute;
+      bottom: 100%;
+      right: 0;
+      margin-bottom: 6px;
+      width: 280px;
+      max-height: 340px;
+      overflow-y: auto;
+      background: rgba(14, 14, 9, 0.96);
+      border: 1px solid #ffe875;
+      padding: 10px;
+      z-index: 12;
+      font-size: 11px;
+      letter-spacing: 0.8px;
+    }
+
+    #admin-dropdown.open {
+      display: block;
+    }
+
+    .admin-section-title {
+      color: #ffe875;
+      font-weight: bold;
+      margin: 6px 0 4px 0;
+      border-bottom: 1px solid rgba(255, 232, 117, 0.25);
+      padding-bottom: 2px;
+    }
+
+    .admin-item-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: rgba(28, 26, 14, 0.9);
+      border: 1px solid rgba(255, 240, 150, 0.35);
+      color: #fff5b8;
+      font-family: inherit;
+      font-size: 11px;
+      padding: 6px 8px;
+      margin-bottom: 4px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .admin-item-btn:hover {
+      border-color: #ffffff;
+      background: rgba(255, 232, 117, 0.2);
+    }
+
+    #pc-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      background: rgba(5, 5, 3, 0.84);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    #pc-modal.open {
+      display: flex;
+    }
+
+    .pc-panel {
+      width: 100%;
+      max-width: 520px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: rgba(16, 15, 9, 0.97);
+      border: 2px solid #ffe875;
+      padding: 16px;
+      font-size: 12px;
+      line-height: 1.5;
+      pointer-events: auto;
+    }
+
+    .pc-tabs {
+      display: flex;
+      gap: 6px;
+      margin: 10px 0;
+      flex-wrap: wrap;
+    }
+
+    .pc-body {
+      background: rgba(8, 8, 5, 0.9);
+      border: 1px solid rgba(255, 232, 117, 0.35);
+      padding: 10px;
+      color: #e8da8c;
+      margin-bottom: 12px;
+      white-space: pre-line;
     }
 
     #start-screen {
@@ -353,6 +466,25 @@
       word-break: break-word;
     }
 
+    #mp-roster {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 235, 130, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .roster-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 7px;
+      border-left: 4px solid #ffe875;
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 11px;
+    }
+
     #start-btn {
       background: #ffe875;
       color: #141208;
@@ -386,9 +518,50 @@
     }
   </script>
   <script type="module">
-    import Peer from 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/+esm';
-    window.PeerJSClass = Peer;
-    window.dispatchEvent(new Event('peerjs-ready'));
+    // Guard read-only mediaDevices properties in sandboxed iframes before webrtc-adapter runs
+    try {
+      if (navigator && navigator.mediaDevices) {
+        const md = navigator.mediaDevices;
+        for (const prop of ['getUserMedia', 'enumerateDevices', 'getSupportedConstraints', 'getDisplayMedia']) {
+          const desc = Object.getOwnPropertyDescriptor(md, prop);
+          if (desc && desc.writable === false && !desc.set) {
+            const orig = typeof md[prop] === 'function' ? md[prop].bind(md) : undefined;
+            Object.defineProperty(md, prop, {
+              configurable: true,
+              enumerable: true,
+              get() {
+                return orig;
+              },
+              set(val) {
+                try {
+                  Object.defineProperty(md, prop, {
+                    value: val,
+                    writable: true,
+                    configurable: true,
+                    enumerable: true
+                  });
+                } catch (_) {}
+              }
+            });
+          }
+        }
+      }
+    } catch (_) {}
+
+    window.addEventListener('error', (ev) => {
+      const msg = ev && ev.message ? String(ev.message) : '';
+      if (msg.includes("Cannot assign to read only property 'getUserMedia'")) {
+        ev.preventDefault();
+      }
+    });
+
+    try {
+      const { default: Peer } = await import('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/+esm');
+      window.PeerJSClass = Peer;
+      window.dispatchEvent(new Event('peerjs-ready'));
+    } catch (err) {
+      console.warn('PeerJS module load notice:', err);
+    }
   </script>
 </head>
 <body>
@@ -403,6 +576,27 @@
     <div id="death-sub">SUIT INTEGRITY LOST // RE-INSERTING INTO LEVEL 0</div>
   </div>
 
+  <div id="pc-modal">
+    <div class="pc-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="color:#ffe875; font-size:13px;">A-SYNC HUB TERMINAL // RESEARCH ARCHIVE</strong>
+        <button type="button" class="mp-btn" id="btn-close-pc">CLOSE</button>
+      </div>
+      <div class="pc-tabs">
+        <button type="button" class="mp-btn" data-pc-tab="complex">THE COMPLEX</button>
+        <button type="button" class="mp-btn" data-pc-tab="levels">LEVELS & PIPE DREAMS</button>
+        <button type="button" class="mp-btn" data-pc-tab="entities">ENTITIES & HOUNDS</button>
+      </div>
+      <div id="pc-content" class="pc-body"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span id="pc-rescue-status" style="color:#ffb8b8; font-size:11px;">DISTRESS LINK READY</span>
+        <button type="button" class="mp-btn" id="btn-request-rescue" style="border-color:#ff7875; color:#ffd2d1;">
+          REQUEST RESCUE (A-SYNC MANAGER)
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div id="hud">
     <div class="hud-top">
       <div class="hud-panel">
@@ -414,24 +608,32 @@
       </div>
       <div class="hud-panel" style="text-align: right;">
         <div class="hud-title" id="threat-label">BACTERIA STALKING</div>
-        <div class="hud-sub" id="cam-move-label">CAM WALK: OFF</div>
+        <div class="hud-sub" id="cam-move-label">CAM WALK: OFF // PACE: WALK</div>
         <div class="hud-sub" id="rec-indicator" style="color:#ff6b6b; display:none;">● REC ACTIVE</div>
       </div>
     </div>
 
+    <div id="distress-banner"></div>
     <div id="prompt-banner"></div>
 
     <div class="hud-bottom">
       <div class="control-group">
         <button class="hud-btn" id="btn-fwd">WALK FWD</button>
+        <button class="hud-btn" id="btn-sprint">PACE: WALK</button>
+        <button class="hud-btn" id="btn-light">LIGHT: ON</button>
+        <button class="hud-btn" id="btn-walkie">WALKIE: ON</button>
         <button class="hud-btn" id="btn-camwalk">CAM WALK</button>
         <button class="hud-btn" id="btn-recenter">RECENTER</button>
       </div>
       <div class="control-group">
-        <button class="hud-btn" id="btn-interact">USE DOOR</button>
+        <button class="hud-btn" id="btn-interact">USE / PC</button>
         <button class="hud-btn" id="btn-voice">VOICE: OFF</button>
         <button class="hud-btn" id="btn-audio">AUDIO: ON</button>
         <button class="hud-btn" id="btn-rec">REC FOOTAGE</button>
+        <div class="admin-wrap" id="admin-wrap" style="display:none;">
+          <button class="hud-btn" id="btn-admin-menu">A-SYNC ADMIN</button>
+          <div id="admin-dropdown"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -445,7 +647,7 @@
           class="login-input"
           type="text"
           maxlength="18"
-          placeholder="ENTER CALLSIGN (E.G. KANE)"
+          placeholder="AUTO CALLSIGN IF BLANK"
           autocomplete="off"
         />
         <div id="suit-preview-pill" class="suit-preview-pill">SUIT #1</div>
@@ -459,9 +661,8 @@
     </div>
 
     <p class="start-desc">
-      Drag to look around (or use device gyro), walk with <strong>WALK FWD</strong> or <strong>CAM WALK</strong>,
-      and enter the Null Zone rift to cross into shared levels. Teammates in the same zone appear with distinct
-      suit colors, floating name tags, and live voice chat.
+      Drag to look around (or use device gyro), walk or run with <strong>WALK FWD</strong> / <strong>PACE</strong>,
+      toggle <strong>LIGHT</strong> and <strong>WALKIE</strong>, inspect <strong>A-SYNC HUB PCs</strong>, and enter the Null Zone rift.
     </p>
 
     <div class="mp-box">
@@ -473,6 +674,7 @@
         <button type="button" class="mp-btn" id="btn-join-room">JOIN ROOM</button>
       </div>
       <div id="mp-status">STATUS: SOLO MODE // HOST OR JOIN A ROOM BEFORE ENGAGING</div>
+      <div id="mp-roster"></div>
     </div>
 
     <button id="start-btn">ENGAGE SENSOR LINK</button>
@@ -481,6 +683,12 @@
 
   <script type="module">
     import * as THREE from 'three';
+
+    const AUTO_CALLSIGNS = [
+      'KANE-04', 'VANCE-11', 'SOLIS-07', 'MERCER-19',
+      'REYES-02', 'HAYES-15', 'DARROW-08', 'VALE-23',
+      'CHEN-06', 'STRAND-14', 'KOWALSKI-09', 'BROOKS-17'
+    ];
 
     const SUIT_PALETTES = [
       { name: 'HAZARD YELLOW', suit: 0xf4c430, accent: 0xfff394, badgeBg: '#2b2305', badgeBorder: '#ffe875', badgeText: '#fff6b3' },
@@ -524,22 +732,32 @@
     const suitPreviewPillEl = document.getElementById('suit-preview-pill');
     const researcherHudLabelEl = document.getElementById('researcher-hud-label');
 
-    function sanitizeResearcherName(raw) {
+    let autoSessionSeed = Math.floor(Math.random() * 900) + 100;
+
+    function pickAutoCallsign(extraSalt = '') {
+      const idx = hashStringToIndex(`${autoSessionSeed}_${extraSalt}`, AUTO_CALLSIGNS.length);
+      return AUTO_CALLSIGNS[idx];
+    }
+
+    function sanitizeResearcherName(raw, allowAuto = true) {
       const cleaned = String(raw || '')
         .replace(/\s+/g, ' ')
         .trim()
         .toUpperCase()
         .slice(0, 18);
-      return cleaned || 'RESEARCHER-01';
+      if (cleaned) return cleaned;
+      return allowAuto ? pickAutoCallsign('local') : 'RESEARCHER-01';
     }
 
-    let researcherName = sanitizeResearcherName(localStorage.getItem(STORAGE_NAME_KEY) || '');
+    let researcherName = sanitizeResearcherName(localStorage.getItem(STORAGE_NAME_KEY) || '', true);
     researcherInputEl.value = researcherName;
     let localSuitPalette = getSuitPaletteForKey(researcherName);
 
     function applyResearcherIdentityUI() {
-      researcherName = sanitizeResearcherName(researcherInputEl.value);
-      localStorage.setItem(STORAGE_NAME_KEY, researcherName);
+      researcherName = sanitizeResearcherName(researcherInputEl.value, true);
+      if (String(researcherInputEl.value || '').trim()) {
+        localStorage.setItem(STORAGE_NAME_KEY, researcherName);
+      }
       localSuitPalette = getSuitPaletteForKey(researcherName);
 
       const hexStr = `#${localSuitPalette.suit.toString(16).padStart(6, '0')}`;
@@ -551,15 +769,10 @@
       if (researcherHudLabelEl) {
         researcherHudLabelEl.textContent = `NAME: ${researcherName} // ${localSuitPalette.name}`;
       }
-    }
-
-    applyResearcherIdentityUI();
-    researcherInputEl.addEventListener('input', () => {
-      applyResearcherIdentityUI();
-      if (typeof sendLocalPlayerState === 'function') {
-        sendLocalPlayerState(false, performance.now(), true);
+      if (typeof renderLobbyRoster === 'function') {
+        renderLobbyRoster();
       }
-    });
+    }
 
     const videoEl = document.getElementById('video-feed');
     const canvasEl = document.getElementById('ar-canvas');
@@ -578,9 +791,21 @@
     const threatLabel = document.getElementById('threat-label');
     const camMoveLabel = document.getElementById('cam-move-label');
     const promptBanner = document.getElementById('prompt-banner');
+    const distressBanner = document.getElementById('distress-banner');
     const recBtn = document.getElementById('btn-rec');
     const voiceBtn = document.getElementById('btn-voice');
     const audioBtn = document.getElementById('btn-audio');
+    const sprintBtn = document.getElementById('btn-sprint');
+    const lightBtn = document.getElementById('btn-light');
+    const walkieBtn = document.getElementById('btn-walkie');
+    const adminWrap = document.getElementById('admin-wrap');
+    const adminMenuBtn = document.getElementById('btn-admin-menu');
+    const adminDropdown = document.getElementById('admin-dropdown');
+    const pcModal = document.getElementById('pc-modal');
+    const pcContent = document.getElementById('pc-content');
+    const pcRescueStatus = document.getElementById('pc-rescue-status');
+    const closePcBtn = document.getElementById('btn-close-pc');
+    const requestRescueBtn = document.getElementById('btn-request-rescue');
     const recIndicator = document.getElementById('rec-indicator');
     const recenterGyroBtn = document.getElementById('btn-recenter');
     const roomCodeInput = document.getElementById('room-code-input');
@@ -588,6 +813,7 @@
     const hostRoomBtn = document.getElementById('btn-host-room');
     const joinRoomBtn = document.getElementById('btn-join-room');
     const mpStatusEl = document.getElementById('mp-status');
+    const mpRosterEl = document.getElementById('mp-roster');
 
     const flowCanvas = document.createElement('canvas');
     flowCanvas.width = 96;
@@ -601,6 +827,7 @@
     let worldGroup = new THREE.Group();
     let nullZoneMesh = null;
     let hazmatGroup = null;
+    let flashlightBeamMesh = null;
     let waterMesh = null;
     let activeMaterials = {};
 
@@ -609,8 +836,16 @@
     let zoneSeed = 101;
     let activeChunks = new Map();
     let radialPitfalls = [];
+    let hubTerminals = [];
     let nearbyDoor = null;
+    let nearbyPC = null;
     let pitfallCooldown = 0;
+    let currentChasingAny = false;
+
+    let sprintEnabled = false;
+    let flashlightEnabled = true;
+    let walkieEnabled = true;
+    let distressAlerts = [];
 
     let activeEntities = [];
     let jumpscareEntityGroup = null;
@@ -657,6 +892,7 @@
     let localVoiceStream = null;
     let ambientAudioEl = null;
     let howlAudioEl = null;
+    let houndAudioEl = null;
     let jumpscareAudioEl = null;
     let lastWaterStepTime = 0;
 
@@ -696,9 +932,27 @@
         ambienceFile: './audio/light.mp3',
         entityTypes: ['bacteria'],
         exitTargets: [
+          { target: 'level2', label: 'DOOR -> LEVEL 2 PIPE DREAMS' },
           { target: 'poolrooms', label: 'DOOR -> LEVEL 37 POOLROOMS' },
-          { target: 'hotel', label: 'DOOR -> LEVEL 5 TERROR HOTEL' },
-          { target: 'pitfalls', label: 'DOOR -> MOSAIC PITFALLS' }
+          { target: 'hotel', label: 'DOOR -> LEVEL 5 TERROR HOTEL' }
+        ]
+      },
+      level2: {
+        name: 'LEVEL 2 // PIPE DREAMS',
+        wallColor: '#575d63',
+        floorColor: '#363b40',
+        ceilColor: '#25292e',
+        lightColor: '#ffd28a',
+        fogColor: 0x262a2e,
+        wallChance: 0.56,
+        height: 2.9,
+        isPipeDreams: true,
+        darkZone: true,
+        ambienceFile: './audio/light.mp3',
+        entityTypes: ['smiler', 'hound'],
+        exitTargets: [
+          { target: 'complex', label: 'DOOR -> LEVEL 0 COMPLEX' },
+          { target: 'poolrooms', label: 'DOOR -> LEVEL 37 POOLROOMS' }
         ]
       },
       poolrooms: {
@@ -715,6 +969,7 @@
         entityTypes: ['starfish'],
         exitTargets: [
           { target: 'complex', label: 'DOOR -> LEVEL 0 COMPLEX' },
+          { target: 'level2', label: 'DOOR -> LEVEL 2 PIPE DREAMS' },
           { target: 'mall', label: 'DOOR -> LEVEL 33 THE MALL' }
         ]
       },
@@ -898,6 +1153,25 @@
       }
     };
 
+    const PC_LORE_ENTRIES = {
+      complex:
+        'A-SYNC FILE // LEVEL 0 (THE COMPLEX)\n' +
+        'Endless yellow wallpaper corridors, damp carpet, and buzzing fluorescent grids.\n' +
+        'A-SYNC Safe Hubs are established in select sectors with terminal PCs and distress links.\n' +
+        'Note: Singular basement holes are decommissioned in standard Level 0 sectors.',
+      levels:
+        'A-SYNC SURVEY // SUB-LEVELS & PIPE DREAMS\n' +
+        '• LEVEL 2 (PIPE DREAMS): Tight maintenance tunnels lined with industrial & ceiling pipes. High threat.\n' +
+        '• LEVEL 37 (POOLROOMS): Flooded tiled halls; listen closely for splashing water steps.\n' +
+        '• LEVEL 5 / LEVEL 94 / RED CITY: Hotel sectors and open-air towns with distinct hazards.',
+      entities:
+        'A-SYNC THREAT DOSSIER\n' +
+        '• BACTERIA: Tall angular stalkers in Level 0 corridors.\n' +
+        '• HOUND: Quadrupedal predator prowling Level 2 maintenance tunnels; fast when charging.\n' +
+        '• THE SMILER: Lurks in dark sectors and Pipe Dreams; avoid lingering in the dark.\n' +
+        '• CAPTAIN CLARK & STARFISH: Zone-specific threats—keep moving and use A-SYNC hubs.'
+    };
+
     function setStatus(msg) {
       statusMsg.textContent = msg;
     }
@@ -919,31 +1193,142 @@
       if (mpStatusEl) mpStatusEl.textContent = msg;
     }
 
+    // Auto-assign unique name & suit color across connected peers in the lobby
+    function buildResolvedLobbyRoster() {
+      const entries = [];
+      const usedNames = new Set();
+
+      const rawLocal = String(researcherInputEl.value || '').trim().toUpperCase().slice(0, 18);
+      let finalLocalName = rawLocal || pickAutoCallsign('self');
+      let attempt = 1;
+      while (usedNames.has(finalLocalName)) {
+        finalLocalName = `${(rawLocal || pickAutoCallsign(`dup_${attempt}`)).slice(0, 14)}-${attempt}`;
+        attempt++;
+      }
+      usedNames.add(finalLocalName);
+      researcherName = finalLocalName;
+      localSuitPalette = getSuitPaletteForKey(finalLocalName);
+
+      entries.push({
+        id: peerId || 'local',
+        name: finalLocalName,
+        suitColor: localSuitPalette.suit,
+        palette: localSuitPalette,
+        role: peerRole === 'host' ? 'HOST / A-SYNC MGR' : 'LOCAL',
+        zone: mode === 'in_zone' ? currentZoneKey : 'lobby'
+      });
+
+      for (const [id, st] of remotePlayerStates.entries()) {
+        if (!id || id === peerId) continue;
+        let pName = sanitizeResearcherName(st.name || '', true);
+        let suffix = 1;
+        while (usedNames.has(pName)) {
+          pName = `${sanitizeResearcherName(st.name || '', true).slice(0, 14)}-${suffix}`;
+          suffix++;
+        }
+        usedNames.add(pName);
+        const pal = getSuitPaletteForKey(`${pName}_${id}`);
+        entries.push({
+          id,
+          name: pName,
+          suitColor: pal.suit,
+          palette: pal,
+          role: id.endsWith('_HOST') ? 'HOST / A-SYNC MGR' : 'PEER',
+          zone: st.zone || 'lobby',
+          x: st.x || 0,
+          z: st.z || 0
+        });
+      }
+
+      return entries;
+    }
+
+    function renderLobbyRoster() {
+      if (!mpRosterEl) return;
+      const roster = buildResolvedLobbyRoster();
+      const hexStr = `#${localSuitPalette.suit.toString(16).padStart(6, '0')}`;
+      suitPreviewPillEl.textContent = localSuitPalette.name;
+      suitPreviewPillEl.style.backgroundColor = localSuitPalette.badgeBg;
+      suitPreviewPillEl.style.borderColor = hexStr;
+      suitPreviewPillEl.style.color = localSuitPalette.badgeText;
+      if (researcherHudLabelEl) {
+        researcherHudLabelEl.textContent = `NAME: ${researcherName} // ${localSuitPalette.name}`;
+      }
+
+      mpRosterEl.innerHTML = `<div style="color:#ffe875; font-weight:bold;">PLAYERS IN ROOM: ${roster.length}</div>`;
+      for (const item of roster) {
+        const borderHex = `#${item.suitColor.toString(16).padStart(6, '0')}`;
+        const row = document.createElement('div');
+        row.className = 'roster-item';
+        row.style.borderLeftColor = borderHex;
+        row.innerHTML = `<span><strong style="color:${item.palette.badgeText};">${item.name}</strong> <span style="color:#c7b868;">[${item.palette.name}]</span></span><span style="color:#d8ca78;">${item.role}</span>`;
+        mpRosterEl.appendChild(row);
+      }
+    }
+
+    applyResearcherIdentityUI();
+    researcherInputEl.addEventListener('input', () => {
+      applyResearcherIdentityUI();
+      if (typeof sendLocalPlayerState === 'function') {
+        sendLocalPlayerState(false, performance.now(), true);
+      }
+    });
+
+    function updatePaceAndGearUi() {
+      if (sprintBtn) {
+        sprintBtn.classList.toggle('active', sprintEnabled);
+        sprintBtn.textContent = sprintEnabled ? 'PACE: RUN' : 'PACE: WALK';
+      }
+      if (lightBtn) {
+        lightBtn.classList.toggle('active', flashlightEnabled);
+        lightBtn.textContent = flashlightEnabled ? 'LIGHT: ON' : 'LIGHT: OFF';
+      }
+      if (walkieBtn) {
+        walkieBtn.classList.toggle('active', walkieEnabled);
+        walkieBtn.textContent = walkieEnabled ? 'WALKIE: ON' : 'WALKIE: OFF';
+      }
+      if (camMoveLabel) {
+        camMoveLabel.textContent = `CAM WALK: ${camWalkEnabled ? 'ON' : 'OFF'} // PACE: ${sprintEnabled ? 'RUN' : 'WALK'}`;
+      }
+      if (flashlightBeamMesh) {
+        flashlightBeamMesh.visible = flashlightEnabled && mode === 'in_zone' && !jumpscareActive;
+      }
+    }
+
     function updateVoiceUi() {
       if (!voiceBtn || !voiceHudLabel) return;
       voiceBtn.classList.toggle('voice-active', voiceEnabled);
       voiceBtn.textContent = voiceEnabled ? 'VOICE: ON' : 'VOICE: OFF';
       const activeCallsCount = Array.from(voiceCalls.values()).filter((c) => c && c.open).length;
+      const walkieTag = walkieEnabled ? 'WALKIE-TX' : 'WALKIE-OFF';
       if (!voiceEnabled) {
-        voiceHudLabel.textContent = 'VOICE: MUTED';
+        voiceHudLabel.textContent = `VOICE: MUTED // ${walkieTag}`;
       } else if (activeCallsCount > 0) {
-        voiceHudLabel.textContent = `VOICE: LIVE (${activeCallsCount} PEER${activeCallsCount > 1 ? 'S' : ''})`;
+        voiceHudLabel.textContent = `VOICE: LIVE (${activeCallsCount} PEER${activeCallsCount > 1 ? 'S' : ''}) // ${walkieTag}`;
       } else {
-        voiceHudLabel.textContent = 'VOICE: MIC READY';
+        voiceHudLabel.textContent = `VOICE: MIC READY // ${walkieTag}`;
       }
     }
 
     function updateP2pUi() {
+      if (adminWrap) {
+        adminWrap.style.display = peerRole === 'host' ? 'inline-block' : 'none';
+      }
+      if (peerRole !== 'host' && adminDropdown) {
+        adminDropdown.classList.remove('open');
+      }
       if (!mpHudLabel) return;
       const sharedZoneCount = latestRemotePlayers.length;
       if (peerRole === 'host') {
-        mpHudLabel.textContent = `HOST // ${activeRoomCode} (${sharedZoneCount} IN ZONE)`;
+        mpHudLabel.textContent = `HOST (A-SYNC MGR) // ${activeRoomCode} (${sharedZoneCount} IN ZONE)`;
       } else if (peerRole === 'client') {
         mpHudLabel.textContent = `CLIENT // ${activeRoomCode} (${sharedZoneCount} IN ZONE)`;
       } else {
         mpHudLabel.textContent = `LINK: OFFLINE (${sharedZoneCount} IN ZONE)`;
       }
       updateVoiceUi();
+      renderLobbyRoster();
+      renderAdminMenu();
     }
 
     function refreshRemotePlayersList() {
@@ -956,6 +1341,109 @@
       }
       latestRemotePlayers = list;
       updateP2pUi();
+    }
+
+    function showDistressAlert(text) {
+      distressAlerts = [
+        { text, ts: performance.now() },
+        ...distressAlerts.slice(0, 2)
+      ];
+      if (distressBanner) {
+        distressBanner.textContent = `⚠ A-SYNC DISTRESS: ${text}`;
+        distressBanner.style.display = 'block';
+      }
+      if (pcRescueStatus) {
+        pcRescueStatus.textContent = `ALERT SENT: ${text}`;
+      }
+    }
+
+    function renderAdminMenu() {
+      if (!adminDropdown) return;
+      if (peerRole !== 'host') {
+        adminDropdown.innerHTML = '';
+        return;
+      }
+
+      let html = `<div style="color:#ffe875; font-weight:bold; margin-bottom:4px;">A-SYNC MANAGER TELEPORT</div>`;
+      html += `<div class="admin-section-title">TELEPORT TO ZONE</div>`;
+      for (const [zKey, zObj] of Object.entries(ZONES)) {
+        html += `<button type="button" class="admin-item-btn" data-admin-zone="${zKey}">${zObj.name}</button>`;
+      }
+
+      html += `<div class="admin-section-title">TELEPORT TO PLAYER</div>`;
+      const otherPlayers = Array.from(remotePlayerStates.values()).filter((p) => p && p.id && p.id !== peerId);
+      if (otherPlayers.length === 0) {
+        html += `<div style="color:#b8aa68; padding:4px 0;">NO REMOTE RESEARCHERS CONNECTED</div>`;
+      } else {
+        for (const p of otherPlayers) {
+          const zName = (ZONES[p.zone] && ZONES[p.zone].name) || p.zone || 'UNKNOWN';
+          html += `<button type="button" class="admin-item-btn" data-admin-player="${p.id}">TO ${sanitizeResearcherName(p.name, true)} (${zName})</button>`;
+        }
+      }
+
+      adminDropdown.innerHTML = html;
+
+      adminDropdown.querySelectorAll('[data-admin-zone]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const targetZ = btn.getAttribute('data-admin-zone');
+          if (targetZ && targetZ in ZONES) {
+            loadZone(targetZ, { x: 0, z: 0 });
+            adminDropdown.classList.remove('open');
+            setStatus(`A-SYNC Manager teleported to ${ZONES[targetZ].name}.`);
+          }
+        });
+      });
+
+      adminDropdown.querySelectorAll('[data-admin-player]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const targetId = btn.getAttribute('data-admin-player');
+          const pState = remotePlayerStates.get(targetId);
+          if (pState) {
+            const targetZone = pState.zone && pState.zone in ZONES ? pState.zone : 'complex';
+            const rescuePos = {
+              x: (typeof pState.x === 'number' ? pState.x : 0) + 1.4,
+              z: (typeof pState.z === 'number' ? pState.z : 0) + 1.4
+            };
+            if (currentZoneKey !== targetZone) {
+              loadZone(targetZone, rescuePos);
+            } else {
+              playerPos.set(rescuePos.x, 0, rescuePos.z);
+              updateChunksAroundPlayer();
+              syncLocalPlayerTelemetry(false, 0.016);
+            }
+            adminDropdown.classList.remove('open');
+            setStatus(`A-SYNC Manager warped to ${sanitizeResearcherName(pState.name, true)} in ${ZONES[targetZone].name}.`);
+          }
+        });
+      });
+    }
+
+    function openPcTerminal() {
+      if (!pcModal) return;
+      pcContent.textContent = PC_LORE_ENTRIES.complex;
+      pcModal.classList.add('open');
+    }
+
+    function closePcTerminal() {
+      if (!pcModal) return;
+      pcModal.classList.remove('open');
+    }
+
+    function sendRescueDistressSignal() {
+      const msgText = `${researcherName} AT (${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)}) IN ${ZONES[currentZoneKey]?.name || currentZoneKey}${currentChasingAny ? ' — ENTITY CHASE!' : ' — REQUESTING EXTRACTION'}`;
+      showDistressAlert(msgText);
+      broadcastPayload({
+        type: 'distress_signal',
+        fromId: peerId || 'local',
+        fromName: researcherName,
+        zone: currentZoneKey,
+        x: playerPos.x,
+        z: playerPos.z,
+        chasing: currentChasingAny,
+        message: msgText
+      });
     }
 
     function attachLocalMicToAudioGraph() {
@@ -982,7 +1470,7 @@
         remoteVoiceAudios.set(remotePeerId, audioEl);
       }
       audioEl.srcObject = stream;
-      audioEl.muted = !voiceEnabled || audioMuted;
+      audioEl.muted = !voiceEnabled || audioMuted || !walkieEnabled;
       audioEl.play().catch(() => {});
 
       if (audioCtx) {
@@ -1006,7 +1494,7 @@
     }
 
     function syncRemoteVoicePlaybackState() {
-      const shouldHear = voiceEnabled && !audioMuted;
+      const shouldHear = voiceEnabled && !audioMuted && walkieEnabled;
       for (const audioEl of remoteVoiceAudios.values()) {
         audioEl.muted = !shouldHear;
         if (shouldHear && audioEl.srcObject) {
@@ -1070,7 +1558,7 @@
             });
           } else {
             for (const t of localVoiceStream.getAudioTracks()) {
-              t.enabled = true;
+              t.enabled = walkieEnabled;
             }
           }
           attachLocalMicToAudioGraph();
@@ -1125,6 +1613,12 @@
 
         if (peerRole === 'host') {
           broadcastPayload({ type: 'player_state', state: st }, senderPeerId || st.id);
+        }
+      } else if (msg.type === 'distress_signal' && msg.message) {
+        if (!walkieEnabled) return;
+        showDistressAlert(msg.message);
+        if (peerRole === 'host') {
+          broadcastPayload(msg, senderPeerId);
         }
       } else if (msg.type === 'roster_sync' && Array.isArray(msg.players)) {
         for (const st of msg.players) {
@@ -1204,7 +1698,7 @@
       peer.on('call', (incomingCall) => {
         const callerId = incomingCall.peer;
         voiceCalls.set(callerId, incomingCall);
-        if (voiceEnabled && localVoiceStream) {
+        if (voiceEnabled && localVoiceStream && walkieEnabled) {
           incomingCall.answer(localVoiceStream);
         } else {
           incomingCall.answer();
@@ -1364,6 +1858,21 @@
         }
       }
 
+      if (!houndAudioEl) {
+        houndAudioEl = document.createElement('audio');
+        houndAudioEl.src = './audio/hound.mp3';
+        houndAudioEl.loop = true;
+        houndAudioEl.playsInline = true;
+        houndAudioEl.volume = 0.82;
+        document.body.appendChild(houndAudioEl);
+        if (audioCtx && masterGain) {
+          try {
+            const src = audioCtx.createMediaElementSource(houndAudioEl);
+            src.connect(masterGain);
+          } catch (_) {}
+        }
+      }
+
       if (!jumpscareAudioEl) {
         jumpscareAudioEl = document.createElement('audio');
         jumpscareAudioEl.src = './audio/jumpscare.m4a';
@@ -1388,6 +1897,9 @@
       }
       if (howlAudioEl) {
         howlAudioEl.muted = audioMuted;
+      }
+      if (houndAudioEl) {
+        houndAudioEl.muted = audioMuted;
       }
       if (jumpscareAudioEl) {
         jumpscareAudioEl.muted = audioMuted;
@@ -1474,6 +1986,22 @@
       }
     }
 
+    function setHoundAudio(active) {
+      ensureAudioGraph();
+      if (!houndAudioEl) return;
+      houndAudioEl.muted = audioMuted;
+      if (active) {
+        if (houndAudioEl.paused) {
+          houndAudioEl.play().catch(() => {});
+        }
+      } else if (!houndAudioEl.paused) {
+        try {
+          houndAudioEl.pause();
+          houndAudioEl.currentTime = 0;
+        } catch (_) {}
+      }
+    }
+
     function playJumpscareAudio() {
       ensureAudioGraph();
       if (!jumpscareAudioEl) return;
@@ -1507,11 +2035,13 @@
       radialPitfalls = [];
     }
 
+    // Singular holes omitted on Level 0 ('complex'), town zones, and single-hole rooms
     function refreshPitfallsAroundPlayer30m() {
       const z = ZONES[currentZoneKey];
       clearRadialPitfalls();
       if (
         !z ||
+        currentZoneKey === 'complex' ||
         z.isSingleHoleBasement ||
         z.isSingularMosaicPitfalls ||
         z.isRedCityTown ||
@@ -1521,7 +2051,7 @@
         return;
       }
 
-      const pool = ['complex', 'poolrooms', 'hotel', 'redcity', 'level94', 'pitfalls', 'basement', 'redrooms', 'house', 'mall', 'library'];
+      const pool = ['level2', 'poolrooms', 'hotel', 'redcity', 'level94', 'pitfalls', 'basement', 'redrooms', 'house', 'mall', 'library'];
       const minX = Math.floor((playerPos.x - PITFALL_RADIUS) / CHUNK_SIZE);
       const maxX = Math.floor((playerPos.x + PITFALL_RADIUS) / CHUNK_SIZE);
       const minZ = Math.floor((playerPos.z - PITFALL_RADIUS) / CHUNK_SIZE);
@@ -1589,9 +2119,11 @@
         videoEl.style.opacity = '1';
       } else {
         const z = ZONES[currentZoneKey] || ZONES.complex;
-        scene.fog = new THREE.FogExp2(z.fogColor, z.darkZone ? 0.065 : 0.028);
+        const fogDensity = currentZoneKey === 'level2' ? (flashlightEnabled ? 0.036 : 0.068) : (z.darkZone ? 0.065 : 0.028);
+        scene.fog = new THREE.FogExp2(z.fogColor, fogDensity);
         videoEl.style.opacity = '0';
       }
+      updatePaceAndGearUi();
     }
 
     function recenterGyro() {
@@ -1748,7 +2280,7 @@
 
     function renderNameTagCanvas(canvas, text, suitHex) {
       const ctx = canvas.getContext('2d');
-      const label = sanitizeResearcherName(text);
+      const label = sanitizeResearcherName(text, true);
       const pal = paletteForSuitHex(suitHex);
       const borderHex = `#${suitHex.toString(16).padStart(6, '0')}`;
 
@@ -1784,7 +2316,7 @@
       sprite.userData = {
         canvas: c,
         tex,
-        lastLabel: sanitizeResearcherName(labelText),
+        lastLabel: sanitizeResearcherName(labelText, true),
         lastSuitHex: suitHex
       };
       return sprite;
@@ -1792,7 +2324,7 @@
 
     function updateNameSprite(sprite, labelText, suitHex) {
       if (!sprite || !sprite.userData) return;
-      const clean = sanitizeResearcherName(labelText);
+      const clean = sanitizeResearcherName(labelText, true);
       if (sprite.userData.lastLabel === clean && sprite.userData.lastSuitHex === suitHex) return;
       sprite.userData.lastLabel = clean;
       sprite.userData.lastSuitHex = suitHex;
@@ -2014,7 +2546,6 @@
       }
     }
 
-    // Suit rotates with lookYaw; head & helmet-cam pitch toward lookPitch
     function animateHazmatRig(rig, timeSec, moving, lookYaw, lookPitch = 0) {
       if (!rig || !rig.group.visible) return;
       rig.group.rotation.y = lookYaw;
@@ -2152,6 +2683,15 @@
         hazmatGroup.position.set(playerPos.x, playerPos.y, playerPos.z);
         animateHazmatRig(hazmatGroup.userData.rig, performance.now() / 1000, moving, yaw, pitch);
       }
+      if (flashlightBeamMesh) {
+        flashlightBeamMesh.visible = flashlightEnabled && inAnyLevel;
+        if (flashlightBeamMesh.visible) {
+          flashlightBeamMesh.position.copy(camera.position);
+          flashlightBeamMesh.rotation.copy(camera.rotation);
+          flashlightBeamMesh.rotateX(-Math.PI / 2);
+          flashlightBeamMesh.translateY(-3.2);
+        }
+      }
       sendLocalPlayerState(moving);
       syncRemoteHazmatPlayers(latestRemotePlayers, dt);
     }
@@ -2172,6 +2712,18 @@
       camera.rotation.order = 'YXZ';
 
       scene.add(worldGroup);
+
+      const beamGeo = new THREE.ConeGeometry(1.45, 6.4, 16, 1, true);
+      const beamMat = new THREE.MeshBasicMaterial({
+        color: 0xfff3b8,
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      flashlightBeamMesh = new THREE.Mesh(beamGeo, beamMat);
+      flashlightBeamMesh.visible = false;
+      scene.add(flashlightBeamMesh);
 
       const nullGeo = new THREE.RingGeometry(0.18, 0.34, 24);
       const nullMat = new THREE.MeshBasicMaterial({
@@ -2281,6 +2833,190 @@
 
       g.userData.parts = { torso, head, leftArm, rightArm, leftLeg, rightLeg };
       return g;
+    }
+
+    // Detailed quadrupedal Hound rig with chest, rear haunches, ridged spine mane, head, snout, spiked crest, red eyes, fangs, and 4 two-segment legs
+    function buildHoundMesh() {
+      const g = new THREE.Group();
+
+      const furMat = new THREE.MeshBasicMaterial({ color: 0x141114 });
+      const muscleMat = new THREE.MeshBasicMaterial({ color: 0x221b20 });
+      const maneMat = new THREE.MeshBasicMaterial({ color: 0x332428 });
+      const fangMat = new THREE.MeshBasicMaterial({ color: 0xf5efe2 });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2424 });
+
+      const bodyGroup = new THREE.Group();
+      bodyGroup.position.set(0, 0.6, 0);
+      g.add(bodyGroup);
+
+      // Muscular chest & rib barrel
+      const chestBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, 0.44, 8), muscleMat);
+      chestBarrel.rotation.x = Math.PI / 2 - 0.08;
+      chestBarrel.scale.set(1.08, 1.0, 0.96);
+      chestBarrel.position.set(0, 0.06, 0.16);
+      const sternumKeel = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.34, 6), furMat);
+      sternumKeel.rotation.x = Math.PI / 2 + 0.28;
+      sternumKeel.position.set(0, -0.05, 0.26);
+      bodyGroup.add(chestBarrel, sternumKeel);
+
+      // Rear haunches & waist
+      const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.28, 8), furMat);
+      waist.rotation.x = Math.PI / 2;
+      waist.position.set(0, 0.04, -0.09);
+      const rearHaunchL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.28, 0.32), muscleMat);
+      rearHaunchL.position.set(-0.13, 0.03, -0.28);
+      const rearHaunchR = rearHaunchL.clone();
+      rearHaunchR.position.x = 0.13;
+      const rumpCore = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.28), furMat);
+      rumpCore.position.set(0, 0.05, -0.28);
+      bodyGroup.add(waist, rearHaunchL, rearHaunchR, rumpCore);
+
+      // Ridged spine mane along back
+      const spineSpikes = [];
+      for (let i = 0; i < 6; i++) {
+        const t = i / 5;
+        const zPos = 0.28 - t * 0.62;
+        const yPos = 0.22 - Math.abs(t - 0.35) * 0.06;
+        const ridgeBlock = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.12), maneMat);
+        ridgeBlock.position.set(0, yPos, zPos);
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.16, 4), maneMat);
+        spike.position.set(0, yPos + 0.09, zPos);
+        spike.rotation.x = -0.35;
+        bodyGroup.add(ridgeBlock, spike);
+        spineSpikes.push(spike);
+      }
+
+      // Articulated head, snout, spiked hair crest, red eyes, and fangs
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.15, 0.38);
+      bodyGroup.add(headGroup);
+
+      const cranium = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.22, 0.26), muscleMat);
+      cranium.position.set(0, 0.03, 0.07);
+      const browRidge = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.06, 0.12), maneMat);
+      browRidge.position.set(0, 0.11, 0.14);
+
+      const snout = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.24), furMat);
+      snout.position.set(0, 0.0, 0.26);
+      const lowerJaw = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.055, 0.2), maneMat);
+      lowerJaw.position.set(0, -0.075, 0.24);
+      headGroup.add(cranium, browRidge, snout, lowerJaw);
+
+      // Spiked hair crest on head/neck
+      for (let c = 0; c < 4; c++) {
+        const crestSpike = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.24 - c * 0.02, 5), maneMat);
+        crestSpike.position.set(0, 0.19 - c * 0.02, 0.12 - c * 0.09);
+        crestSpike.rotation.x = -0.65 - c * 0.1;
+        headGroup.add(crestSpike);
+      }
+
+      // Glowing red eyes
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), eyeMat);
+      eyeL.position.set(-0.095, 0.065, 0.17);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.095;
+      headGroup.add(eyeL, eyeR);
+
+      // Multiple sharp fangs (upper canines & lower fangs)
+      const fangPositions = [
+        [-0.062, -0.055, 0.35, Math.PI],
+        [0.062, -0.055, 0.35, Math.PI],
+        [-0.042, -0.055, 0.36, Math.PI],
+        [0.042, -0.055, 0.36, Math.PI],
+        [-0.05, -0.04, 0.31, 0],
+        [0.05, -0.04, 0.31, 0]
+      ];
+      for (const [fx, fy, fz, rx] of fangPositions) {
+        const fang = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.085, 4), fangMat);
+        fang.position.set(fx, fy, fz);
+        fang.rotation.x = rx;
+        headGroup.add(fang);
+      }
+
+      // Four two-segment legs (upper leg pivot + lower leg/paw segment)
+      function makeTwoSegmentLeg(xPos, yPos, zPos, isFront) {
+        const upperPivot = new THREE.Group();
+        upperPivot.position.set(xPos, yPos, zPos);
+
+        const shoulderOrHip = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), muscleMat);
+        upperPivot.add(shoulderOrHip);
+
+        const upperSeg = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.052, 0.28, 7), furMat);
+        upperSeg.position.set(0, -0.14, 0);
+        upperPivot.add(upperSeg);
+
+        const lowerPivot = new THREE.Group();
+        lowerPivot.position.set(0, -0.28, 0);
+        upperPivot.add(lowerPivot);
+
+        const jointKnuckle = new THREE.Mesh(new THREE.SphereGeometry(0.052, 6, 6), maneMat);
+        const lowerSeg = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.032, 0.26, 7), maneMat);
+        lowerSeg.position.set(0, -0.13, isFront ? 0.02 : -0.02);
+        const paw = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.06, 0.16), furMat);
+        paw.position.set(0, -0.26, 0.04);
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.075, 4), fangMat);
+        claw.position.set(0, -0.26, 0.13);
+        claw.rotation.x = Math.PI / 2;
+
+        lowerPivot.add(jointKnuckle, lowerSeg, paw, claw);
+        return { upperPivot, lowerPivot };
+      }
+
+      const legFL = makeTwoSegmentLeg(-0.15, 0.54, 0.26, true);
+      const legFR = makeTwoSegmentLeg(0.15, 0.54, 0.26, true);
+      const legBL = makeTwoSegmentLeg(-0.14, 0.54, -0.28, false);
+      const legBR = makeTwoSegmentLeg(0.14, 0.54, -0.28, false);
+
+      g.add(legFL.upperPivot, legFR.upperPivot, legBL.upperPivot, legBR.upperPivot);
+
+      g.userData.parts = {
+        bodyGroup,
+        headGroup,
+        lowerJaw,
+        spineSpikes,
+        legFL,
+        legFR,
+        legBL,
+        legBR,
+        eyeL,
+        eyeR
+      };
+      return g;
+    }
+
+    // Bounding, pouncing & lunging animation for the quadrupedal Hound
+    function animateHoundOnGroup(targetGroup, timeSec, isChasing, grabbing = false) {
+      if (!targetGroup || !targetGroup.visible || !targetGroup.userData.parts) return;
+      const p = targetGroup.userData.parts;
+      const rate = isChasing ? 15.5 : 5.5;
+      const stride = isChasing ? 0.68 : 0.26;
+      const wave = Math.sin(timeSec * rate);
+      const boundWave = Math.cos(timeSec * rate);
+
+      // Diagonal bound pairs (FL+BR, FR+BL) with two-segment knee/hock articulation
+      p.legFL.upperPivot.rotation.x = wave * stride;
+      p.legBR.upperPivot.rotation.x = wave * stride;
+      p.legFR.upperPivot.rotation.x = -wave * stride;
+      p.legBL.upperPivot.rotation.x = -wave * stride;
+
+      p.legFL.lowerPivot.rotation.x = Math.max(-0.55, -Math.abs(wave) * 0.55);
+      p.legBR.lowerPivot.rotation.x = Math.max(-0.55, -Math.abs(wave) * 0.55);
+      p.legFR.lowerPivot.rotation.x = Math.max(-0.55, -Math.abs(boundWave) * 0.55);
+      p.legBL.lowerPivot.rotation.x = Math.max(-0.55, -Math.abs(boundWave) * 0.55);
+
+      // Body bounding & pounce/lunge pitch
+      const boundLift = Math.max(0, Math.sin(timeSec * rate)) * (isChasing ? 0.14 : 0.04);
+      p.bodyGroup.position.y = 0.6 + boundLift;
+      p.bodyGroup.rotation.x = grabbing ? -0.26 : (isChasing ? Math.cos(timeSec * rate) * 0.18 - 0.06 : Math.cos(timeSec * rate) * 0.05);
+
+      // Head snap & jaw snarl/lunge
+      p.headGroup.rotation.x = grabbing ? -0.35 : (isChasing ? -0.14 + Math.sin(timeSec * rate * 2) * 0.08 : -0.08);
+      p.headGroup.rotation.y = Math.sin(timeSec * 4.2) * (isChasing ? 0.12 : 0.06);
+      p.lowerJaw.rotation.x = grabbing ? 0.42 : (isChasing ? 0.24 + Math.abs(Math.sin(timeSec * 12)) * 0.14 : 0.06);
+
+      const eyeScale = grabbing ? 1.55 : isChasing ? 1.28 : 1.0;
+      p.eyeL.scale.setScalar(eyeScale);
+      p.eyeR.scale.setScalar(eyeScale);
     }
 
     function createArm(side, bodyMat, jointMat, clawMat) {
@@ -2635,6 +3371,7 @@
       if (type === 'clark') return buildCaptainClarkMesh();
       if (type === 'smiler') return buildSmilerMesh();
       if (type === 'starfish') return buildGiantStarfishMesh();
+      if (type === 'hound') return buildHoundMesh();
       return buildBacteriaMesh();
     }
 
@@ -2642,6 +3379,7 @@
       if (type === 'clark') animateCaptainClarkOnGroup(group, timeSec, isChasing, grabbing);
       else if (type === 'smiler') animateSmilerOnGroup(group, timeSec, isChasing, grabbing);
       else if (type === 'starfish') animateStarfishOnGroup(group, timeSec, isChasing, grabbing);
+      else if (type === 'hound') animateHoundOnGroup(group, timeSec, isChasing, grabbing);
       else animateBacteriaOnGroup(group, timeSec, isChasing, grabbing);
     }
 
@@ -2657,7 +3395,7 @@
       types.forEach((type, idx) => {
         const mesh = createEntityMesh(type);
         const angle = idx === 0 ? 0.55 : -1.95;
-        const dist = idx === 0 ? 24 : 28;
+        const dist = idx === 0 ? 22 : 26;
         const pos = new THREE.Vector3(
           playerPos.x + Math.sin(angle) * dist,
           0,
@@ -2696,6 +3434,7 @@
         }
       }
       activeChunks.clear();
+      hubTerminals = [];
       clearRadialPitfalls();
 
       if (waterMesh) {
@@ -2736,6 +3475,47 @@
         label: customLabel || `ENTER ${String(targetKey).toUpperCase()}`
       };
       return group;
+    }
+
+    // A-SYNC Safe Hub / Base with interactable PC terminal inside Level 0
+    function createAsyncSafeHub(hubX, hubZ, objects) {
+      const hubGroup = new THREE.Group();
+      hubGroup.position.set(hubX, 0, hubZ);
+
+      const baseMat = new THREE.MeshBasicMaterial({ color: 0x242830 });
+      const trimMat = new THREE.MeshBasicMaterial({ color: 0xffe875 });
+      const screenMat = new THREE.MeshBasicMaterial({ color: 0x26c6da });
+
+      const floorPad = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), baseMat);
+      floorPad.rotation.x = -Math.PI / 2;
+      floorPad.position.y = 0.02;
+
+      const borderRing = new THREE.Mesh(new THREE.RingGeometry(2.35, 2.52, 4), trimMat);
+      borderRing.rotation.x = -Math.PI / 2;
+      borderRing.rotation.z = Math.PI / 4;
+      borderRing.position.y = 0.03;
+
+      const desk = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.85, 0.65), baseMat);
+      desk.position.set(0, 0.425, -1.2);
+
+      const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.44, 0.14), baseMat);
+      monitor.position.set(0, 1.08, -1.2);
+
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.32), screenMat);
+      screen.position.set(0, 1.08, -1.12);
+
+      const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.22, 0.14), trimMat);
+      beacon.position.set(0, 2.35, -1.35);
+
+      hubGroup.add(floorPad, borderRing, desk, monitor, screen, beacon);
+      worldGroup.add(hubGroup);
+      objects.push(hubGroup);
+
+      hubTerminals.push({
+        x: hubX,
+        z: hubZ - 0.6,
+        label: 'A-SYNC HUB PC // LORE & DISTRESS RESCUE'
+      });
     }
 
     function registerHole(x, z, holeSize, targetZone, spawnPos, objects) {
@@ -3230,6 +4010,33 @@
       }
     }
 
+    // Claustrophobic maintenance pipes lining walls & ceilings for Level 2 // Pipe Dreams
+    function populatePipeDreamsTunnel(objects, cx, cz, h) {
+      const originX = cx * CHUNK_SIZE;
+      const originZ = cz * CHUNK_SIZE;
+      const rustPipeMat = new THREE.MeshBasicMaterial({ color: 0x6e3726 });
+      const steelPipeMat = new THREE.MeshBasicMaterial({ color: 0x3f4952 });
+
+      const ceilPipe1 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, CHUNK_SIZE, 8), steelPipeMat);
+      ceilPipe1.rotation.x = Math.PI / 2;
+      ceilPipe1.position.set(originX + 5, h - 0.22, originZ + CHUNK_SIZE / 2);
+
+      const ceilPipe2 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, CHUNK_SIZE, 8), rustPipeMat);
+      ceilPipe2.rotation.x = Math.PI / 2;
+      ceilPipe2.position.set(originX + 11, h - 0.18, originZ + CHUNK_SIZE / 2);
+
+      const crossPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, CHUNK_SIZE, 8), steelPipeMat);
+      crossPipe.rotation.z = Math.PI / 2;
+      crossPipe.position.set(originX + CHUNK_SIZE / 2, h - 0.32, originZ + 8);
+
+      const lowSidePipe = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, CHUNK_SIZE, 8), rustPipeMat);
+      lowSidePipe.rotation.x = Math.PI / 2;
+      lowSidePipe.position.set(originX + 0.35, 0.75, originZ + CHUNK_SIZE / 2);
+
+      worldGroup.add(ceilPipe1, ceilPipe2, crossPipe, lowSidePipe);
+      objects.push(ceilPipe1, ceilPipe2, crossPipe, lowSidePipe);
+    }
+
     function buildChunk(cx, cz) {
       const key = `${cx},${cz}`;
       if (activeChunks.has(key)) return;
@@ -3264,37 +4071,54 @@
         objects.push(l1, l2);
       }
 
-      if (z.isSingleHoleBasement) {
-        if (cx === 0 && cz === 0) {
-          registerHole(0, -5.0, 3.2, 'basement', { x: 0, z: 4.5 }, objects);
-        }
-      } else {
-        const wallThick = 0.6;
-        const segments = [
-          { x: cx * CHUNK_SIZE + 8, z: cz * CHUNK_SIZE + 4, w: 6, d: wallThick, salt: 1 },
-          { x: cx * CHUNK_SIZE + 8, z: cz * CHUNK_SIZE + 12, w: 6, d: wallThick, salt: 2 },
-          { x: cx * CHUNK_SIZE + 4, z: cz * CHUNK_SIZE + 8, w: wallThick, d: 6, salt: 3 },
-          { x: cx * CHUNK_SIZE + 12, z: cz * CHUNK_SIZE + 8, w: wallThick, d: 6, salt: 4 }
-        ];
+      if (z.isPipeDreams) {
+        populatePipeDreamsTunnel(objects, cx, cz, h);
+      }
 
-        for (const seg of segments) {
-          const distFromSpawn = Math.hypot(seg.x, seg.z);
-          if (distFromSpawn < 3.4) continue;
-          if (hash2D(cx + seg.salt, cz - seg.salt, seg.salt) < z.wallChance) {
-            const wallMesh = new THREE.Mesh(
-              new THREE.BoxGeometry(seg.w, h, seg.d),
-              activeMaterials.wallMat
-            );
-            wallMesh.position.set(seg.x, h / 2, seg.z);
-            worldGroup.add(wallMesh);
-            objects.push(wallMesh);
-            colliders.push({
-              minX: seg.x - seg.w / 2 - 0.35,
-              maxX: seg.x + seg.w / 2 + 0.35,
-              minZ: seg.z - seg.d / 2 - 0.35,
-              maxZ: seg.z + seg.d / 2 + 0.35
-            });
+      if (currentZoneKey === 'complex' && (cx === 1 && cz === 0 || cx === -1 && cz === 1)) {
+        createAsyncSafeHub(cx * CHUNK_SIZE + 8, cz * CHUNK_SIZE + 8, objects);
+      }
+
+      const wallThick = z.isPipeDreams ? 0.85 : 0.6;
+      const segments = z.isPipeDreams
+        ? [
+            { x: cx * CHUNK_SIZE + 8, z: cz * CHUNK_SIZE + 3.5, w: 8.5, d: wallThick, salt: 1 },
+            { x: cx * CHUNK_SIZE + 8, z: cz * CHUNK_SIZE + 12.5, w: 8.5, d: wallThick, salt: 2 },
+            { x: cx * CHUNK_SIZE + 3.5, z: cz * CHUNK_SIZE + 8, w: wallThick, d: 8.5, salt: 3 },
+            { x: cx * CHUNK_SIZE + 12.5, z: cz * CHUNK_SIZE + 8, w: wallThick, d: 8.5, salt: 4 }
+          ]
+        : [
+            { x: cx * CHUNK_SIZE + 8, z: cz * CHUNK_SIZE + 4, w: 6, d: wallThick, salt: 1 },
+            { x: cx * CHUNK_SIZE + 8, z: cz * CHUNK_SIZE + 12, w: 6, d: wallThick, salt: 2 },
+            { x: cx * CHUNK_SIZE + 4, z: cz * CHUNK_SIZE + 8, w: wallThick, d: 6, salt: 3 },
+            { x: cx * CHUNK_SIZE + 12, z: cz * CHUNK_SIZE + 8, w: wallThick, d: 6, salt: 4 }
+          ];
+
+      for (const seg of segments) {
+        const distFromSpawn = Math.hypot(seg.x, seg.z);
+        if (distFromSpawn < 3.4) continue;
+        let blockedByHub = false;
+        for (const ht of hubTerminals) {
+          if (Math.hypot(seg.x - ht.x, seg.z - (ht.z + 0.6)) < 3.0) {
+            blockedByHub = true;
+            break;
           }
+        }
+        if (blockedByHub) continue;
+        if (hash2D(cx + seg.salt, cz - seg.salt, seg.salt) < z.wallChance) {
+          const wallMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(seg.w, h, seg.d),
+            activeMaterials.wallMat
+          );
+          wallMesh.position.set(seg.x, h / 2, seg.z);
+          worldGroup.add(wallMesh);
+          objects.push(wallMesh);
+          colliders.push({
+            minX: seg.x - seg.w / 2 - 0.35,
+            maxX: seg.x + seg.w / 2 + 0.35,
+            minZ: seg.z - seg.d / 2 - 0.35,
+            maxZ: seg.z + seg.d / 2 + 0.35
+          });
         }
       }
 
@@ -3457,6 +4281,7 @@
 
     function checkPitfallsAndDoors() {
       nearbyDoor = null;
+      nearbyPC = null;
       promptBanner.style.display = 'none';
 
       if (pitfallCooldown <= 0) {
@@ -3469,12 +4294,21 @@
         }
       }
 
+      for (const pc of hubTerminals) {
+        if (Math.hypot(playerPos.x - pc.x, playerPos.z - pc.z) < 2.2) {
+          nearbyPC = pc;
+          promptBanner.textContent = `${pc.label} (TAP USE / PC)`;
+          promptBanner.style.display = 'block';
+          return;
+        }
+      }
+
       for (const chunk of activeChunks.values()) {
         for (const d of chunk.doors) {
           const dist = Math.hypot(playerPos.x - d.x, playerPos.z - d.z);
           if (dist < 2.2) {
             nearbyDoor = d;
-            promptBanner.textContent = `${d.label} (TAP USE DOOR)`;
+            promptBanner.textContent = `${d.label} (TAP USE / PC)`;
             promptBanner.style.display = 'block';
             return;
           }
@@ -3493,7 +4327,7 @@
         jumpscareEntityGroup.lookAt(eyePos.x, ey, eyePos.z);
       }
 
-      const targetY = jumpscareEntityType === 'starfish' ? 0.55 : 1.45;
+      const targetY = (jumpscareEntityType === 'starfish' || jumpscareEntityType === 'hound') ? 0.62 : 1.45;
       const dx = ex - eyePos.x;
       const dy = targetY - eyePos.y;
       const dz = ez - eyePos.z;
@@ -3513,10 +4347,11 @@
       jumpscareElapsed = 0;
       jumpscareBloodShown = false;
       jumpscareDeathShown = false;
-      jumpscareDuration = entityType === 'starfish' ? 1.25 : 1.65;
+      jumpscareDuration = (entityType === 'starfish' || entityType === 'hound') ? 1.25 : 1.65;
       jumpscareAnchorYaw = yaw;
 
       setHowlAudio(false);
+      setHoundAudio(false);
       for (const ent of activeEntities) {
         ent.mesh.visible = false;
       }
@@ -3575,12 +4410,15 @@
 
     function updateEntities(dt, nowSec) {
       if (mode !== 'in_zone' || jumpscareActive) {
+        currentChasingAny = false;
         setHowlAudio(false);
+        setHoundAudio(false);
         return;
       }
 
       let anyChasing = false;
       let anyHowling = false;
+      let anyHoundChasing = false;
       let closestDist = Infinity;
       let closestType = activeEntities[0]?.type || 'bacteria';
 
@@ -3594,7 +4432,7 @@
           closestType = ent.type;
         }
 
-        const detectRange = ent.type === 'starfish' ? 7.5 : ent.type === 'smiler' ? 8.5 : 9.0;
+        const detectRange = ent.type === 'hound' ? 9.5 : ent.type === 'starfish' ? 7.5 : ent.type === 'smiler' ? 8.5 : 9.0;
         if (dist < detectRange) {
           ent.state = 'chasing';
         } else if (dist > detectRange + 4.5) {
@@ -3603,13 +4441,15 @@
 
         const isChasing = ent.state === 'chasing';
         const baseSpeed =
-          ent.type === 'clark'
-            ? (isChasing ? 3.55 : 1.55)
-            : ent.type === 'smiler'
-              ? (isChasing ? 3.85 : 1.7)
-              : ent.type === 'starfish'
-                ? (isChasing ? 3.35 : 1.35)
-                : (isChasing ? 3.7 : 1.65);
+          ent.type === 'hound'
+            ? (isChasing ? 4.35 : 2.15)
+            : ent.type === 'clark'
+              ? (isChasing ? 3.55 : 1.55)
+              : ent.type === 'smiler'
+                ? (isChasing ? 3.85 : 1.7)
+                : ent.type === 'starfish'
+                  ? (isChasing ? 3.35 : 1.35)
+                  : (isChasing ? 3.7 : 1.65);
 
         if (dist > 0.01) {
           const stepDist = baseSpeed * dt;
@@ -3635,7 +4475,9 @@
 
         if (isChasing) {
           anyChasing = true;
-          if (ent.type !== 'starfish') {
+          if (ent.type === 'hound') {
+            anyHoundChasing = true;
+          } else if (ent.type !== 'starfish') {
             anyHowling = true;
           }
         }
@@ -3646,21 +4488,30 @@
         }
       }
 
+      currentChasingAny = anyChasing;
       setHowlAudio(anyHowling);
+      setHoundAudio(anyHoundChasing);
+
+      if (distressAlerts.length > 0 && nowSec * 1000 - distressAlerts[0].ts > 8000 && distressBanner) {
+        distressBanner.style.display = 'none';
+      }
 
       if (anyChasing) {
         const tag =
-          closestType === 'clark'
-            ? 'PIRATE CLARK CHASING'
-            : closestType === 'smiler'
-              ? 'THE SMILER CHASING'
-              : closestType === 'starfish'
-                ? 'STARFISH CHASING (WATER STEPS)'
-                : 'BACTERIA CHASING';
+          closestType === 'hound'
+            ? 'HOUND LUNGING'
+            : closestType === 'clark'
+              ? 'PIRATE CLARK CHASING'
+              : closestType === 'smiler'
+                ? 'THE SMILER CHASING'
+                : closestType === 'starfish'
+                  ? 'STARFISH CHASING (WATER STEPS)'
+                  : 'BACTERIA CHASING';
         threatLabel.textContent = `${tag} (${closestDist.toFixed(1)}M)`;
         threatLabel.style.color = '#ff6b6b';
       } else {
         const labelMap = {
+          hound: 'HOUND PROWLING TUNNELS',
           clark: 'PIRATE CLARK STALKING',
           smiler: 'THE SMILER IN DARK',
           starfish: 'STARFISH STALKING (SILENT)',
@@ -3740,7 +4591,7 @@
         moveRight += Math.max(-1, Math.min(1, -smoothFlowX * 1.2));
       }
 
-      const speed = 3.2;
+      const speed = sprintEnabled ? 5.3 : 3.2;
       const forwardX = -Math.sin(yaw);
       const forwardZ = -Math.cos(yaw);
       const rightX = Math.cos(yaw);
@@ -3751,10 +4602,10 @@
       const isMoving = Math.hypot(vx, vz) > 0.0005;
 
       if (isMoving) {
-        walkPhase += dt * 9.5;
+        walkPhase += dt * (sprintEnabled ? 13.5 : 9.5);
       }
 
-      const bobOffset = isMoving ? Math.sin(walkPhase) * 0.035 : 0;
+      const bobOffset = isMoving ? Math.sin(walkPhase) * (sprintEnabled ? 0.05 : 0.035) : 0;
 
       if (mode === 'scanning_real') {
         playerPos.x += vx;
@@ -4004,10 +4855,55 @@
       recenterGyro();
     });
 
+    sprintBtn.addEventListener('click', () => {
+      sprintEnabled = !sprintEnabled;
+      updatePaceAndGearUi();
+    });
+
+    lightBtn.addEventListener('click', () => {
+      flashlightEnabled = !flashlightEnabled;
+      applyEnvironmentBackdropForMode();
+    });
+
+    walkieBtn.addEventListener('click', () => {
+      walkieEnabled = !walkieEnabled;
+      if (localVoiceStream) {
+        for (const t of localVoiceStream.getAudioTracks()) {
+          t.enabled = voiceEnabled && walkieEnabled;
+        }
+      }
+      syncRemoteVoicePlaybackState();
+      updatePaceAndGearUi();
+    });
+
+    adminMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (peerRole !== 'host') return;
+      renderAdminMenu();
+      adminDropdown.classList.toggle('open');
+    });
+
+    closePcBtn.addEventListener('click', () => {
+      closePcTerminal();
+    });
+
+    pcModal.querySelectorAll('[data-pc-tab]').forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => {
+        const key = tabBtn.getAttribute('data-pc-tab');
+        if (key && key in PC_LORE_ENTRIES) {
+          pcContent.textContent = PC_LORE_ENTRIES[key];
+        }
+      });
+    });
+
+    requestRescueBtn.addEventListener('click', () => {
+      sendRescueDistressSignal();
+    });
+
     document.getElementById('btn-camwalk').addEventListener('click', (e) => {
       camWalkEnabled = !camWalkEnabled;
       e.currentTarget.classList.toggle('active', camWalkEnabled);
-      camMoveLabel.textContent = `CAM WALK: ${camWalkEnabled ? 'ON' : 'OFF'}`;
+      updatePaceAndGearUi();
     });
 
     document.getElementById('btn-interact').addEventListener('click', () => {
@@ -4016,7 +4912,12 @@
         enterComplexFromNullZone();
         return;
       }
-      if (mode !== 'in_zone' || !nearbyDoor) return;
+      if (mode !== 'in_zone') return;
+      if (nearbyPC) {
+        openPcTerminal();
+        return;
+      }
+      if (!nearbyDoor) return;
       loadZone(nearbyDoor.targetZone, nearbyDoor.spawnPos || { x: 0, z: 0 });
     });
 
@@ -4040,6 +4941,9 @@
 
     touchLayer.addEventListener('pointerdown', (e) => {
       ensureAudioGraph();
+      if (adminDropdown && adminDropdown.classList.contains('open')) {
+        adminDropdown.classList.remove('open');
+      }
       pointerDownPos = { x: e.clientX, y: e.clientY };
       lastTouchX = e.clientX;
       lastTouchY = e.clientY;
@@ -4099,6 +5003,7 @@
       enableGyro();
       await startCamera();
       updateP2pUi();
+      updatePaceAndGearUi();
 
       startScreen.style.display = 'none';
       hudEl.style.display = 'flex';
