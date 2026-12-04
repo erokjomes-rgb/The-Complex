@@ -210,6 +210,13 @@
       padding-top: 10px;
     }
 
+    .room-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
     input[type="text"] {
       user-select: text;
       -webkit-user-select: text;
@@ -221,6 +228,14 @@
       font-size: 14px;
       padding: 10px 12px;
       outline: none;
+    }
+
+    #room-code-input {
+      flex: 1 1 160px;
+      width: auto;
+      font-size: 12px;
+      padding: 9px 10px;
+      text-transform: uppercase;
     }
 
     #status-msg {
@@ -322,11 +337,18 @@
       </div>
       <h1>OPTICAL FIELD TERMINAL</h1>
       <p>
-        Calibrates optical sensor and orientation telemetry to detect spatial Null Zones and cross into the Complex with live audio capture and archive recording.
+        Calibrates optical sensor and orientation telemetry to detect spatial Null Zones and cross into the Complex with live audio capture, archive recording, and serverless PeerJS room codes.
       </p>
+      <div class="room-row">
+        <input id="room-code-input" type="text" maxlength="24" placeholder="ROOM CODE (E.G. ASYNC-4821)" autocomplete="off" />
+        <button id="gen-room-btn" type="button" style="padding:9px 10px;font-size:11px;">NEW CODE</button>
+        <button id="host-room-btn" type="button" style="padding:9px 10px;font-size:11px;">HOST ROOM</button>
+        <button id="join-room-btn" type="button" style="padding:9px 10px;font-size:11px;">JOIN ROOM</button>
+      </div>
+      <div id="p2p-status" style="font-size:11px;color:#b5a963;">P2P LINK: OFFLINE (HOST OR JOIN A ROOM CODE)</div>
       <div class="unit-specs">
         OPTICS: REAR CAMERA STREAM // TELEMETRY: 6-DOF GYRO &amp; OPTICAL FLOW<br />
-        AUDIO BUS: AMBIENT &amp; PROXIMITY LOGGING // RECORDER: ASYNC ARCHIVE
+        MULTIPLAYER: SERVERLESS WEBRTC (PEERJS ROOM CODES) // RECORDER: ASYNC ARCHIVE
       </div>
       <button id="start-btn" style="padding:12px 18px;font-size:13px;width:100%;">ENGAGE SENSOR LINK</button>
       <div id="status-msg"></div>
@@ -347,6 +369,7 @@
         <div><strong>ASYNC // <span id="hud-researcher">RESEARCHER</span></strong> <span id="rec-indicator">● REC</span></div>
         <div id="zone-label">REAL WORLD (TAP OR WALK INTO NULL ZONE)</div>
         <div id="coords-label">POS: 0.0, 0.0</div>
+        <div id="hud-p2p-label" style="color:#b5a963;font-size:11px;">P2P: SOLO</div>
       </div>
       <div class="panel" style="text-align:right;">
         <div id="threat-label">ENTITY: DORMANT</div>
@@ -372,6 +395,7 @@
 
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js';
+    import { Peer } from 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/+esm';
 
     const logoSplash = document.getElementById('logo-splash');
     const logoImg = document.getElementById('async-logo-img');
@@ -382,10 +406,32 @@
     const badgeHeader = document.getElementById('badge-header');
     const hudResearcher = document.getElementById('hud-researcher');
 
+    const roomCodeInput = document.getElementById('room-code-input');
+    const genRoomBtn = document.getElementById('gen-room-btn');
+    const hostRoomBtn = document.getElementById('host-room-btn');
+    const joinRoomBtn = document.getElementById('join-room-btn');
+    const p2pStatusEl = document.getElementById('p2p-status');
+    const hudP2pLabel = document.getElementById('hud-p2p-label');
+
     let researcherName = localStorage.getItem('async_researcher_name') || '';
     if (researcherName) {
       researcherInput.value = researcherName;
     }
+
+    function generateRoomCode() {
+      const num = Math.floor(1000 + Math.random() * 9000);
+      return `ASYNC-${num}`;
+    }
+
+    function normalizeRoomCode(raw) {
+      const cleaned = String(raw || '')
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9_-]/g, '');
+      return cleaned || generateRoomCode();
+    }
+
+    roomCodeInput.value = generateRoomCode();
 
     logoImg.addEventListener('error', () => {
       logoImg.style.display = 'none';
@@ -438,13 +484,184 @@
     const CHUNK_RADIUS = 2;
     const PITFALL_SPAWN_RADIUS = 30.0;
 
-    // Update to your deployed wss:// URL when hosting server.js outside localhost
-    const MULTIPLAYER_URL = 'ws://localhost:8080';
-    let socket = null;
-    let socketId = null;
+    // Serverless PeerJS WebRTC room mesh state
+    let peerInstance = null;
+    let peerId = null;
+    let isRoomHost = false;
+    let activeRoomCode = '';
+    let peerConns = new Map(); // remotePeerId -> DataConnection
+    let peerPlayerStates = new Map(); // peerId -> player state object
     let latestRemotePlayers = [];
     let localIsDead = false;
     let lastNetSend = 0;
+
+    function updateP2pUi() {
+      const peerCount = peerPlayerStates.size;
+      if (!peerInstance) {
+        p2pStatusEl.textContent = 'P2P LINK: OFFLINE (HOST OR JOIN A ROOM CODE)';
+        hudP2pLabel.textContent = 'P2P: SOLO';
+        return;
+      }
+      const role = isRoomHost ? 'HOST' : 'CLIENT';
+      const codeDisp = activeRoomCode || peerId || 'CONNECTED';
+      p2pStatusEl.textContent = `P2P LINK: ${role} // ROOM ${codeDisp} (${peerCount + 1} IN ROOM)`;
+      hudP2pLabel.textContent = `P2P: ${codeDisp} (${peerCount + 1}P)`;
+    }
+
+    function refreshRemotePlayersList() {
+      const list = [];
+      for (const [id, st] of peerPlayerStates.entries()) {
+        if (!id || id === peerId) continue;
+        if (st && st.zone === currentZoneKey) {
+          list.push({ ...st, id });
+        }
+      }
+      latestRemotePlayers = list;
+      updateP2pUi();
+    }
+
+    function broadcastPayload(payload, excludePeerId = null) {
+      for (const [remoteId, conn] of peerConns.entries()) {
+        if (remoteId === excludePeerId) continue;
+        if (conn && conn.open) {
+          try {
+            conn.send(payload);
+          } catch (_) {}
+        }
+      }
+    }
+
+    function attachPeerConnection(conn) {
+      const remoteId = conn.peer;
+      peerConns.set(remoteId, conn);
+
+      conn.on('open', () => {
+        updateP2pUi();
+        sendLocalPlayerState(false, performance.now(), true);
+        if (isRoomHost) {
+          const snapshot = [];
+          for (const [id, st] of peerPlayerStates.entries()) {
+            snapshot.push({ ...st, id });
+          }
+          try {
+            conn.send({ type: 'roster_sync', players: snapshot });
+          } catch (_) {}
+        }
+      });
+
+      conn.on('data', (msg) => {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'player_state' && msg.state && msg.state.id) {
+          const senderId = msg.state.id;
+          peerPlayerStates.set(senderId, msg.state);
+          refreshRemotePlayersList();
+          if (isRoomHost) {
+            broadcastPayload(msg, remoteId);
+          }
+        } else if (msg.type === 'roster_sync' && Array.isArray(msg.players)) {
+          for (const p of msg.players) {
+            if (p && p.id && p.id !== peerId) {
+              peerPlayerStates.set(p.id, p);
+            }
+          }
+          refreshRemotePlayersList();
+        } else if (msg.type === 'player_leave' && msg.id) {
+          peerPlayerStates.delete(msg.id);
+          refreshRemotePlayersList();
+          if (isRoomHost) {
+            broadcastPayload(msg, remoteId);
+          }
+        }
+      });
+
+      conn.on('close', () => {
+        peerConns.delete(remoteId);
+        peerPlayerStates.delete(remoteId);
+        refreshRemotePlayersList();
+        if (isRoomHost) {
+          broadcastPayload({ type: 'player_leave', id: remoteId });
+        }
+      });
+
+      conn.on('error', () => {
+        peerConns.delete(remoteId);
+        updateP2pUi();
+      });
+    }
+
+    function tearDownPeer() {
+      for (const conn of peerConns.values()) {
+        try { conn.close(); } catch (_) {}
+      }
+      peerConns.clear();
+      peerPlayerStates.clear();
+      latestRemotePlayers = [];
+      if (peerInstance) {
+        try { peerInstance.destroy(); } catch (_) {}
+        peerInstance = null;
+      }
+      peerId = null;
+      isRoomHost = false;
+      activeRoomCode = '';
+      updateP2pUi();
+    }
+
+    function hostPeerRoom(code) {
+      const normalized = normalizeRoomCode(code);
+      roomCodeInput.value = normalized;
+      tearDownPeer();
+      isRoomHost = true;
+      activeRoomCode = normalized;
+      p2pStatusEl.textContent = `P2P LINK: REGISTERING HOST ${normalized}...`;
+
+      const peer = new Peer(normalized);
+      peerInstance = peer;
+
+      peer.on('open', (id) => {
+        peerId = id;
+        updateP2pUi();
+        sendLocalPlayerState(false, performance.now(), true);
+      });
+
+      peer.on('connection', (conn) => {
+        attachPeerConnection(conn);
+      });
+
+      peer.on('error', (err) => {
+        if (err && err.type === 'unavailable-id') {
+          p2pStatusEl.textContent = `P2P LINK: CODE ${normalized} IN USE — TRY NEW CODE OR JOIN`;
+        } else {
+          p2pStatusEl.textContent = `P2P LINK ERROR: ${err?.message || err?.type || 'FAILED'}`;
+        }
+      });
+    }
+
+    function joinPeerRoom(code) {
+      const targetCode = normalizeRoomCode(code);
+      roomCodeInput.value = targetCode;
+      tearDownPeer();
+      isRoomHost = false;
+      activeRoomCode = targetCode;
+      p2pStatusEl.textContent = `P2P LINK: CONNECTING TO ${targetCode}...`;
+
+      const peer = new Peer();
+      peerInstance = peer;
+
+      peer.on('open', (id) => {
+        peerId = id;
+        updateP2pUi();
+        const conn = peer.connect(targetCode, { reliable: true });
+        attachPeerConnection(conn);
+      });
+
+      peer.on('connection', (conn) => {
+        attachPeerConnection(conn);
+      });
+
+      peer.on('error', (err) => {
+        p2pStatusEl.textContent = `P2P LINK ERROR: ${err?.message || err?.type || 'UNREACHABLE'}`;
+      });
+    }
 
     let audioCtx = null;
     let masterGain = null;
@@ -1612,7 +1829,7 @@
     function syncRemoteHazmatPlayers(playerList, dt = 0.016) {
       const seen = new Set();
       for (const p of playerList || []) {
-        if (!p || !p.id || p.id === 'local') continue;
+        if (!p || !p.id || p.id === 'local' || p.id === peerId) continue;
         seen.add(p.id);
         let rig = remoteHazmatRigs.get(p.id);
         if (!rig) {
@@ -1643,59 +1860,26 @@
       }
     }
 
-    function connectMultiplayer() {
-      if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
-        return;
-      }
-      try {
-        socket = new WebSocket(MULTIPLAYER_URL);
-      } catch (_) {
-        return;
-      }
-
-      socket.addEventListener('open', () => {
-        sendLocalPlayerState(false, performance.now(), true);
-      });
-
-      socket.addEventListener('message', (event) => {
-        let data;
-        try {
-          data = JSON.parse(event.data);
-        } catch (_) {
-          return;
-        }
-        if (data.type === 'welcome') {
-          socketId = data.id;
-        } else if (data.type === 'roster' && Array.isArray(data.players)) {
-          latestRemotePlayers = data.players
-            .filter((p) => p.id !== socketId && p.zone === currentZoneKey)
-            .map((p) => ({ ...p, id: p.id === socketId ? 'local' : p.id }));
-        }
-      });
-
-      socket.addEventListener('close', () => {
-        latestRemotePlayers = [];
-        setTimeout(connectMultiplayer, 2500);
-      });
-    }
-
     function sendLocalPlayerState(moving, now = performance.now(), force = false) {
-      if (!socket || socket.readyState !== WebSocket.OPEN) return;
+      if (!peerInstance || !peerId) return;
       if (!force && now - lastNetSend < 65) return;
       lastNetSend = now;
-      socket.send(JSON.stringify({
-        type: 'state',
-        state: {
-          name: researcherName || 'RESEARCHER-01',
-          suitColor: 0xe6b822,
-          zone: mode === 'in_zone' ? currentZoneKey : 'real_world',
-          x: playerPos.x,
-          z: playerPos.z,
-          yaw,
-          moving: Boolean(moving),
-          isDead: Boolean(localIsDead || jumpscareActive)
-        }
-      }));
+
+      const stateObj = {
+        id: peerId,
+        name: researcherName || 'RESEARCHER-01',
+        suitColor: 0xe6b822,
+        zone: mode === 'in_zone' ? currentZoneKey : 'real_world',
+        x: playerPos.x,
+        z: playerPos.z,
+        yaw,
+        moving: Boolean(moving),
+        isDead: Boolean(localIsDead || jumpscareActive)
+      };
+
+      const msg = { type: 'player_state', state: stateObj };
+      broadcastPayload(msg);
+      refreshRemotePlayersList();
     }
 
     function syncLocalPlayerTelemetry(moving, dt = 0.016) {
@@ -2305,7 +2489,6 @@
         });
       }
 
-      // Building door leading into the small yellow Complex hallway with Pirate Clark
       const hallDoorX = 0;
       const hallDoorZ = -19.35;
       const hallDoor = createDoorObject(
@@ -2834,6 +3017,7 @@
       }
 
       zoneLabel.textContent = z.name;
+      refreshRemotePlayersList();
       playZoneAudio(currentZoneKey);
       syncLocalPlayerTelemetry(false, 0.016);
     }
@@ -3378,6 +3562,18 @@
 
     bindHoldButton('btn-fwd', 'fwd');
 
+    genRoomBtn.addEventListener('click', () => {
+      roomCodeInput.value = generateRoomCode();
+    });
+
+    hostRoomBtn.addEventListener('click', () => {
+      hostPeerRoom(roomCodeInput.value);
+    });
+
+    joinRoomBtn.addEventListener('click', () => {
+      joinPeerRoom(roomCodeInput.value);
+    });
+
     recenterGyroBtn.addEventListener('click', () => {
       ensureAudioGraph();
       recenterGyro();
@@ -3454,6 +3650,12 @@
       lastTouchY = null;
     });
 
+    window.addEventListener('beforeunload', () => {
+      if (peerId) {
+        broadcastPayload({ type: 'player_leave', id: peerId });
+      }
+    });
+
     startBtn.addEventListener('click', async () => {
       startBtn.disabled = true;
       setStatus('Initializing optical & audio subsystems...');
@@ -3461,7 +3663,7 @@
       initThree();
       enableGyro();
       await startCamera();
-      connectMultiplayer();
+      updateP2pUi();
 
       startScreen.style.display = 'none';
       hudEl.style.display = 'flex';
