@@ -355,7 +355,6 @@
           <button id="recenter-gyro-btn" style="padding:5px 8px;font-size:11px;">RECENTER GYRO</button>
           <button id="audio-btn" style="padding:5px 8px;font-size:11px;">AUDIO: ON</button>
           <button id="rec-btn" style="padding:5px 8px;font-size:11px;">REC FOOTAGE</button>
-          <button id="exit-btn" style="padding:5px 8px;font-size:11px;">RESPAWN REAL</button>
         </div>
       </div>
     </div>
@@ -363,13 +362,9 @@
     <div class="hud-bottom">
       <div class="controls-group">
         <button id="btn-fwd">WALK</button>
-        <button id="btn-back">BACK</button>
-        <button id="btn-left">TURN L</button>
-        <button id="btn-right">TURN R</button>
         <button id="btn-camwalk" class="active">CAM WALK</button>
       </div>
       <div class="controls-group" style="justify-content:flex-end;">
-        <button id="btn-noclip">NOCLIP / JUMP</button>
         <button id="btn-interact">USE DOOR</button>
       </div>
     </div>
@@ -578,8 +573,16 @@
       let nextKey = null;
       if (zoneKey === 'complex' || zoneKey === 'pitfalls' || zoneKey === 'basement_drop') nextKey = 'light';
       else if (zoneKey === 'poolrooms') nextKey = 'pool';
-      else if (zoneKey === 'hotel' || zoneKey === 'house' || zoneKey === 'mall' || zoneKey === 'library') nextKey = 'hotel';
-      else if (zoneKey === 'level94' || zoneKey === 'redcity') nextKey = 'birds';
+      else if (
+        zoneKey === 'hotel' ||
+        zoneKey === 'house' ||
+        zoneKey === 'mall' ||
+        zoneKey === 'library' ||
+        zoneKey === 'basement' ||
+        zoneKey === 'ff1_hallway'
+      ) {
+        nextKey = 'hotel';
+      } else if (zoneKey === 'level94' || zoneKey === 'redcity') nextKey = 'birds';
 
       if (activeTrackKey && activeTrackKey !== nextKey && audioTracks[activeTrackKey]) {
         audioTracks[activeTrackKey].pause();
@@ -850,7 +853,7 @@
       if (targetKey === 'poolrooms') return loadFileTexture('PoolTile.jpg', 1, 1);
       if (targetKey === 'hotel') return loadFileTexture('HotelWall.png', 1, 1);
       if (targetKey === 'redcity') return createRedCityProceduralTextures().wallTex;
-      if (targetKey === 'basement') return createBasementProceduralTextures().wallTex;
+      if (targetKey === 'basement' || targetKey === 'ff1_hallway') return createBasementProceduralTextures().wallTex;
       if (targetKey === 'house') return createHouseProceduralTextures().wallTex;
       if (targetKey === 'mall') return createMallProceduralTextures().wallTex;
       if (targetKey === 'library') return createLibraryProceduralTextures().wallTex;
@@ -860,7 +863,7 @@
     function createZoneTextures(key) {
       if (key === 'level94') return createLevel94ProceduralTextures();
       if (key === 'redcity') return createRedCityProceduralTextures();
-      if (key === 'basement') return createBasementProceduralTextures();
+      if (key === 'basement' || key === 'ff1_hallway') return createBasementProceduralTextures();
       if (key === 'house') return createHouseProceduralTextures();
       if (key === 'mall') return createMallProceduralTextures();
       if (key === 'library') return createLibraryProceduralTextures();
@@ -920,7 +923,7 @@
           { target: 'pitfalls', label: 'DOOR -> PITFALLS ROOM' },
           { target: 'poolrooms', label: 'DOOR -> POOLROOMS' },
           { target: 'hotel', label: 'DOOR -> LIMINAL HOTEL' },
-          { target: 'basement_drop', label: 'DOOR -> SQUARE HOLE CHAMBER' },
+          { target: 'basement_drop', label: 'DOOR -> SINGULAR HOLE CHAMBER' },
           { target: 'house', label: 'DOOR -> FURNISHED HOUSE' },
           { target: 'mall', label: 'DOOR -> MALL' },
           { target: 'library', label: 'DOOR -> LIBRARY' }
@@ -938,15 +941,39 @@
         entityTypes: ['smiler'],
         exitTargets: []
       },
+      basement: {
+        name: 'HOUSE BASEMENT -> ENCLOSED STAIRS',
+        fogColor: 0x3b3833,
+        fogDensity: 0.074,
+        height: 3.2,
+        wallChance: 0.0,
+        furnished: false,
+        darkZone: true,
+        isSingularHouseBasement: true,
+        entityTypes: ['smiler'],
+        exitTargets: []
+      },
+      ff1_hallway: {
+        name: 'FF1 HALLWAY // WINDOW TO COMPLEX DOOR',
+        fogColor: 0x4d4942,
+        fogDensity: 0.068,
+        height: 3.2,
+        wallChance: 0.0,
+        furnished: false,
+        darkZone: false,
+        isFF1Hallway: true,
+        entityTypes: ['bacteria'],
+        exitTargets: []
+      },
       pitfalls: {
-        name: 'LEVEL 0 // PITFALLS ROOM',
+        name: 'LEVEL 0 // MOSAIC PITFALLS ROOM',
         fogColor: 0x8c7324,
         fogDensity: 0.075,
         height: 3.4,
-        wallChance: 0.2,
+        wallChance: 0.0,
         furnished: false,
         darkZone: true,
-        isPitfallsRoom: true,
+        isSingularMosaicPitfalls: true,
         entityTypes: ['smiler'],
         exitTargets: []
       },
@@ -987,18 +1014,6 @@
         exitTargets: [
           { target: 'complex', label: 'DOOR -> THE COMPLEX' }
         ]
-      },
-      basement: {
-        name: 'BASEMENT -> FF1 COURTYARD HALLWAY',
-        fogColor: 0x3b3833,
-        fogDensity: 0.074,
-        height: 3.2,
-        wallChance: 0.0,
-        furnished: false,
-        darkZone: true,
-        isBasementFF1: true,
-        entityTypes: ['smiler'],
-        exitTargets: []
       },
       level94: {
         name: 'LEVEL 94 // MOTION',
@@ -1058,7 +1073,6 @@
     let renderer, scene, camera;
     let worldGroup = new THREE.Group();
     let nullZoneMesh = null;
-    let reverseNullMeshes = [];
 
     let radialPitfalls = [];
     let activeEntities = [];
@@ -1087,7 +1101,7 @@
     let gyroActive = false;
     let camWalkEnabled = true;
 
-    let holdFlags = { fwd: false, back: false, left: false, right: false };
+    let holdFlags = { fwd: false };
     let pointerDownPos = null;
     let lastTouchX = null;
     let lastTouchY = null;
@@ -1122,24 +1136,16 @@
       if (!renderer || !scene) return;
       if (mode === 'in_zone') {
         const z = ZONES[currentZoneKey] || ZONES.complex;
+        videoEl.style.display = 'none';
         scene.background = new THREE.Color(z.fogColor);
         scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
         renderer.setClearColor(z.fogColor, 1);
       } else {
+        videoEl.style.display = 'block';
         scene.background = null;
         scene.fog = null;
         renderer.setClearColor(0x000000, 0);
       }
-    }
-
-    function returnToRealWorld() {
-      mode = 'scanning_real';
-      playerPos.set(0, 1.65, 0);
-      zoneLabel.textContent = 'REAL WORLD (TAP OR WALK INTO NULL ZONE)';
-      promptBanner.style.display = 'none';
-      applyEnvironmentBackdropForMode();
-      stopAllAudio();
-      syncLocalPlayerTelemetry(false, 0.016);
     }
 
     function getVisorCameraWorldPosition(outVec = new THREE.Vector3(), bobOffset = 0) {
@@ -1244,9 +1250,16 @@
     function refreshPitfallsAroundPlayer30m() {
       if (mode !== 'in_zone') return;
       const z = ZONES[currentZoneKey];
-      if (!z || z.isSingleHoleBasement || z.isPitfallsRoom || z.isBasementFF1) return;
+      if (
+        !z ||
+        z.isSingleHoleBasement ||
+        z.isSingularHouseBasement ||
+        z.isFF1Hallway ||
+        z.isSingularMosaicPitfalls
+      ) {
+        return;
+      }
 
-      const targetZone = currentZoneKey === 'complex' ? 'pitfalls' : 'redcity';
       const activeCount = radialPitfalls.filter(
         (p) => Math.hypot(p.x - playerPos.x, p.z - playerPos.z) < PITFALL_SPAWN_RADIUS + 18
       ).length;
@@ -1255,7 +1268,7 @@
         const baseAngle = Math.random() * Math.PI * 2;
         for (let i = 0; i < 4; i++) {
           const angle = baseAngle + (i / 4) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
-          spawnPitfallAtRadius(playerPos.x, playerPos.z, angle, PITFALL_SPAWN_RADIUS, targetZone);
+          spawnPitfallAtRadius(playerPos.x, playerPos.z, angle, PITFALL_SPAWN_RADIUS, 'pitfalls');
         }
       }
     }
@@ -2106,11 +2119,6 @@
       activeChunks.clear();
       clearRadialPitfalls();
 
-      for (const r of reverseNullMeshes) {
-        worldGroup.remove(r);
-      }
-      reverseNullMeshes = [];
-
       if (waterMesh) {
         worldGroup.remove(waterMesh);
         waterMesh = null;
@@ -2146,6 +2154,213 @@
         label: customLabel || `ENTER ${String(targetKey).toUpperCase()}`
       };
       return group;
+    }
+
+    function registerHole(x, z, holeSize, targetZone, spawnPos, objects) {
+      const holeMat = new THREE.MeshBasicMaterial({ color: 0x020202 });
+      const rimColor = targetZone === 'redcity' ? 0x8f1d18 : 0x2a2417;
+      const rimMat = new THREE.MeshBasicMaterial({ color: rimColor });
+
+      const pitGroup = new THREE.Group();
+      const holeWell = new THREE.Mesh(new THREE.BoxGeometry(holeSize, 0.24, holeSize), holeMat);
+      holeWell.position.set(0, 0.02, 0);
+      const rim = new THREE.Mesh(new THREE.RingGeometry(holeSize * 0.5, holeSize * 0.56, 4), rimMat);
+      rim.rotation.x = -Math.PI / 2;
+      rim.rotation.z = Math.PI / 4;
+      rim.position.set(0, 0.04, 0);
+      pitGroup.add(holeWell, rim);
+      pitGroup.position.set(x, 0, z);
+      worldGroup.add(pitGroup);
+      objects.push(pitGroup);
+
+      radialPitfalls.push({
+        x,
+        z,
+        halfW: holeSize * 0.44,
+        halfD: holeSize * 0.44,
+        targetZone,
+        spawnPos,
+        mesh: pitGroup
+      });
+    }
+
+    function buildSingularHouseBasementRoom(objects, colliders) {
+      const h = getZoneHeight('basement');
+      const roomW = 14;
+      const roomD = 16;
+
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), activeMaterials.floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(0, 0, 0);
+
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), activeMaterials.ceilMat);
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.set(0, h, 0);
+
+      const northWall = new THREE.Mesh(new THREE.BoxGeometry(roomW, h, 0.6), activeMaterials.wallMat);
+      northWall.position.set(0, h / 2, -roomD / 2);
+
+      const southWall = new THREE.Mesh(new THREE.BoxGeometry(roomW, h, 0.6), activeMaterials.wallMat);
+      southWall.position.set(0, h / 2, roomD / 2);
+
+      const westWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, h, roomD), activeMaterials.wallMat);
+      westWall.position.set(-roomW / 2, h / 2, 0);
+
+      const eastWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, h, roomD), activeMaterials.wallMat);
+      eastWall.position.set(roomW / 2, h / 2, 0);
+
+      // Enclosed staircase leading up from basement into FF1 hallway
+      const stairEnclosureMat = new THREE.MeshBasicMaterial({ color: 0x3b3630 });
+      const stepMat = new THREE.MeshBasicMaterial({ color: 0x6b5842 });
+      const stairLeft = new THREE.Mesh(new THREE.BoxGeometry(0.35, h, 6.2), stairEnclosureMat);
+      stairLeft.position.set(-1.35, h / 2, -4.5);
+      const stairRight = new THREE.Mesh(new THREE.BoxGeometry(0.35, h, 6.2), stairEnclosureMat);
+      stairRight.position.set(1.35, h / 2, -4.5);
+      const stairRoof = new THREE.Mesh(new THREE.BoxGeometry(3.05, 0.3, 6.2), stairEnclosureMat);
+      stairRoof.position.set(0, 2.55, -4.5);
+
+      objects.push(floor, ceil, northWall, southWall, westWall, eastWall, stairLeft, stairRight, stairRoof);
+      worldGroup.add(floor, ceil, northWall, southWall, westWall, eastWall, stairLeft, stairRight, stairRoof);
+
+      const stepCount = 9;
+      for (let i = 0; i < stepCount; i++) {
+        const frac = (i + 1) / stepCount;
+        const step = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.22, 0.65), stepMat);
+        step.position.set(0, frac * 1.6, -1.8 - frac * 5.2);
+        objects.push(step);
+        worldGroup.add(step);
+      }
+
+      const stairPortal = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.1, 2.2),
+        new THREE.MeshBasicMaterial({ color: 0xd9c7a3 })
+      );
+      stairPortal.position.set(0, 1.15, -7.4);
+      objects.push(stairPortal);
+      worldGroup.add(stairPortal);
+
+      registerHole(0, -6.2, 2.1, 'ff1_hallway', { x: 0, z: 10.5 }, objects);
+
+      colliders.push(
+        { minX: -roomW / 2, maxX: -roomW / 2 + 0.7, minZ: -roomD / 2, maxZ: roomD / 2 },
+        { minX: roomW / 2 - 0.7, maxX: roomW / 2, minZ: -roomD / 2, maxZ: roomD / 2 },
+        { minX: -roomW / 2, maxX: roomW / 2, minZ: -roomD / 2, maxZ: -roomD / 2 + 0.7 },
+        { minX: -roomW / 2, maxX: roomW / 2, maxZ: roomD / 2, minZ: roomD / 2 - 0.7 }
+      );
+    }
+
+    function buildFF1HallwayRoom(objects, colliders, doors) {
+      const h = getZoneHeight('ff1_hallway');
+      const hallW = 5.4;
+      const hallLen = 28;
+
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(hallW, hallLen), activeMaterials.floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(0, 0, 0);
+
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(hallW, hallLen), activeMaterials.ceilMat);
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.set(0, h, 0);
+
+      const westWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, hallLen), activeMaterials.wallMat);
+      westWall.position.set(-hallW / 2, h / 2, 0);
+
+      const eastWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, hallLen), activeMaterials.wallMat);
+      eastWall.position.set(hallW / 2, h / 2, 0);
+
+      const northEndWall = new THREE.Mesh(new THREE.BoxGeometry(hallW, h, 0.5), activeMaterials.wallMat);
+      northEndWall.position.set(0, h / 2, -hallLen / 2);
+
+      const southEndWall = new THREE.Mesh(new THREE.BoxGeometry(hallW, h, 0.5), activeMaterials.wallMat);
+      southEndWall.position.set(0, h / 2, hallLen / 2);
+
+      // FF1 window along the east wall
+      const frameMat = new THREE.MeshBasicMaterial({ color: 0x382e24 });
+      const glassMat = new THREE.MeshBasicMaterial({ color: 0xcfe8ff });
+      const winGroup = new THREE.Group();
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.25), glassMat);
+      const topFrame = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.1, 0.14), frameMat);
+      topFrame.position.y = 0.66;
+      const botFrame = topFrame.clone();
+      botFrame.position.y = -0.66;
+      const leftFrame = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.42, 0.14), frameMat);
+      leftFrame.position.x = -0.88;
+      const rightFrame = leftFrame.clone();
+      rightFrame.position.x = 0.88;
+      winGroup.add(glass, topFrame, botFrame, leftFrame, rightFrame);
+      winGroup.position.set(hallW / 2 - 0.27, 1.65, 2.0);
+      winGroup.rotation.y = -Math.PI / 2;
+
+      const doorToComplex = createDoorObject('complex', 'DOOR -> THE COMPLEX', 0, 0, -hallLen / 2 + 0.55, 0);
+
+      objects.push(floor, ceil, westWall, eastWall, northEndWall, southEndWall, winGroup, doorToComplex);
+      worldGroup.add(floor, ceil, westWall, eastWall, northEndWall, southEndWall, winGroup, doorToComplex);
+
+      doors.push({
+        x: 0,
+        z: -hallLen / 2 + 0.55,
+        targetZone: 'complex',
+        spawnPos: { x: 0, z: 0 },
+        label: 'DOOR -> THE COMPLEX'
+      });
+
+      colliders.push(
+        { minX: -hallW / 2, maxX: -hallW / 2 + 0.65, minZ: -hallLen / 2, maxZ: hallLen / 2 },
+        { minX: hallW / 2 - 0.65, maxX: hallW / 2, minZ: -hallLen / 2, maxZ: hallLen / 2 },
+        { minX: -hallW / 2, maxX: hallW / 2, minZ: -hallLen / 2, maxZ: -hallLen / 2 + 0.65 },
+        { minX: -hallW / 2, maxX: hallW / 2, maxZ: hallLen / 2, minZ: hallLen / 2 - 0.65 }
+      );
+    }
+
+    function buildSingularMosaicPitfallsRoom(objects, colliders) {
+      const h = getZoneHeight('pitfalls');
+      const roomSize = 24;
+
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(roomSize, roomSize), activeMaterials.floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(0, 0, 0);
+
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(roomSize, roomSize), activeMaterials.ceilMat);
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.set(0, h, 0);
+
+      const half = roomSize / 2;
+      const nWall = new THREE.Mesh(new THREE.BoxGeometry(roomSize, h, 0.6), activeMaterials.wallMat);
+      nWall.position.set(0, h / 2, -half);
+      const sWall = new THREE.Mesh(new THREE.BoxGeometry(roomSize, h, 0.6), activeMaterials.wallMat);
+      sWall.position.set(0, h / 2, half);
+      const wWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, h, roomSize), activeMaterials.wallMat);
+      wWall.position.set(-half, h / 2, 0);
+      const eWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, h, roomSize), activeMaterials.wallMat);
+      eWall.position.set(half, h / 2, 0);
+
+      objects.push(floor, ceil, nWall, sWall, wWall, eWall);
+      worldGroup.add(floor, ceil, nWall, sWall, wWall, eWall);
+
+      // Two center holes lead to Red City; surrounding mosaic holes lead to other levels
+      registerHole(-2.1, -4.5, 2.2, 'redcity', { x: 0, z: 0 }, objects);
+      registerHole(2.1, -4.5, 2.2, 'redcity', { x: 0, z: 0 }, objects);
+
+      const outerHoles = [
+        { x: -6.5, z: -8.0, target: 'poolrooms' },
+        { x: 0.0, z: -8.5, target: 'mall' },
+        { x: 6.5, z: -8.0, target: 'hotel' },
+        { x: -6.5, z: -1.5, target: 'library' },
+        { x: 6.5, z: -1.5, target: 'house' },
+        { x: -4.2, z: 5.5, target: 'level94' },
+        { x: 4.2, z: 5.5, target: 'poolrooms' }
+      ];
+
+      for (const item of outerHoles) {
+        registerHole(item.x, item.z, 2.0, item.target, { x: 0, z: 0 }, objects);
+      }
+
+      colliders.push(
+        { minX: -half, maxX: -half + 0.75, minZ: -half, maxZ: half },
+        { minX: half - 0.75, maxX: half, minZ: -half, maxZ: half },
+        { minX: -half, maxX: half, minZ: -half, maxZ: -half + 0.75 },
+        { minX: -half, maxX: half, maxZ: half, minZ: half - 0.75 }
+      );
     }
 
     function populateFurnishedChunk(objects, cx, cz, h, ceilMat) {
@@ -2243,23 +2458,9 @@
 
       if (z.isSingleHoleBasement) {
         if (cx === 0 && cz === 0) {
-          const holeSize = 3.2;
-          const holeMat = new THREE.MeshBasicMaterial({ color: 0x020202 });
-          const holeWell = new THREE.Mesh(new THREE.BoxGeometry(holeSize, 0.25, holeSize), holeMat);
-          holeWell.position.set(0, 0.02, -5.0);
-          worldGroup.add(holeWell);
-          objects.push(holeWell);
-
-          radialPitfalls.push({
-            x: 0,
-            z: -5.0,
-            halfW: holeSize * 0.45,
-            halfD: holeSize * 0.45,
-            targetZone: 'basement',
-            mesh: null
-          });
+          registerHole(0, -5.0, 3.2, 'basement', { x: 0, z: 4.5 }, objects);
         }
-      } else if (!z.isBasementFF1) {
+      } else {
         const wallThick = 0.6;
         const segments = [
           { x: cx * CHUNK_SIZE + 8, z: cz * CHUNK_SIZE + 4, w: 6, d: wallThick, salt: 1 },
@@ -2317,21 +2518,15 @@
         }
       }
 
-      if (cx === 0 && cz === 0 && currentZoneKey !== 'complex') {
-        const revNull = new THREE.Mesh(
-          new THREE.RingGeometry(0.22, 0.42, 24),
-          new THREE.MeshBasicMaterial({ color: 0x99f3ff, side: THREE.DoubleSide })
-        );
-        revNull.rotation.x = -Math.PI / 2;
-        revNull.position.set(0, 0.04, 2.2);
-        worldGroup.add(revNull);
-        reverseNullMeshes.push(revNull);
-      }
-
       activeChunks.set(key, { objects, colliders, doors });
     }
 
     function updateChunksAroundPlayer() {
+      const z = ZONES[currentZoneKey];
+      if (z && (z.isSingularHouseBasement || z.isFF1Hallway || z.isSingularMosaicPitfalls)) {
+        return;
+      }
+
       const pcx = Math.floor(playerPos.x / CHUNK_SIZE);
       const pcz = Math.floor(playerPos.z / CHUNK_SIZE);
       const needed = new Set();
@@ -2394,7 +2589,27 @@
       }
 
       setupZoneEntities(currentZoneKey);
-      updateChunksAroundPlayer();
+
+      if (z.isSingularHouseBasement) {
+        const objects = [];
+        const colliders = [];
+        buildSingularHouseBasementRoom(objects, colliders);
+        activeChunks.set('singular_basement', { objects, colliders, doors: [] });
+      } else if (z.isFF1Hallway) {
+        const objects = [];
+        const colliders = [];
+        const doors = [];
+        buildFF1HallwayRoom(objects, colliders, doors);
+        activeChunks.set('ff1_hallway', { objects, colliders, doors });
+      } else if (z.isSingularMosaicPitfalls) {
+        const objects = [];
+        const colliders = [];
+        buildSingularMosaicPitfallsRoom(objects, colliders);
+        activeChunks.set('singular_pitfalls', { objects, colliders, doors: [] });
+      } else {
+        updateChunksAroundPlayer();
+      }
+
       zoneLabel.textContent = z.name;
       playZoneAudio(currentZoneKey);
       syncLocalPlayerTelemetry(false, 0.016);
@@ -2419,7 +2634,7 @@
         for (const p of radialPitfalls) {
           if (Math.abs(playerPos.x - p.x) < p.halfW && Math.abs(playerPos.z - p.z) < p.halfD) {
             pitfallCooldown = 1.4;
-            loadZone(p.targetZone, { x: 0, z: 0 });
+            loadZone(p.targetZone, p.spawnPos || { x: 0, z: 0 });
             return;
           }
         }
@@ -2434,15 +2649,6 @@
             promptBanner.style.display = 'block';
             return;
           }
-        }
-      }
-
-      for (const r of reverseNullMeshes) {
-        if (playerPos.distanceTo(r.position) < 1.35) {
-          promptBanner.textContent = 'NULL RIFT -> REAL WORLD (TAP USE DOOR)';
-          promptBanner.style.display = 'block';
-          nearbyDoor = { targetZone: '__REAL_WORLD__', label: 'EXIT TO REAL WORLD' };
-          return;
         }
       }
     }
@@ -2693,14 +2899,10 @@
         pitfallCooldown = Math.max(0, pitfallCooldown - dt);
       }
 
-      if (holdFlags.left) yaw += 1.85 * dt;
-      if (holdFlags.right) yaw -= 1.85 * dt;
-
       let moveForward = 0;
       let moveRight = 0;
 
       if (holdFlags.fwd) moveForward += 1;
-      if (holdFlags.back) moveForward -= 1;
 
       if (camWalkEnabled && Math.abs(smoothFlowY) > 0.08) {
         moveForward += Math.max(-1, Math.min(1, -smoothFlowY * 1.6));
@@ -2767,7 +2969,7 @@
       recCtx.fillStyle = '#070705';
       recCtx.fillRect(0, 0, w, h);
 
-      if (videoEl.readyState >= 2) {
+      if (mode === 'scanning_real' && videoEl.readyState >= 2) {
         recCtx.drawImage(videoEl, 0, 0, w, h);
       }
       if (canvasEl.width > 0 && canvasEl.height > 0) {
@@ -2952,9 +3154,6 @@
     }
 
     bindHoldButton('btn-fwd', 'fwd');
-    bindHoldButton('btn-back', 'back');
-    bindHoldButton('btn-left', 'left');
-    bindHoldButton('btn-right', 'right');
 
     recenterGyroBtn.addEventListener('click', () => {
       ensureAudioGraph();
@@ -2967,11 +3166,6 @@
       camMoveLabel.textContent = `CAM WALK: ${camWalkEnabled ? 'ON' : 'OFF'}`;
     });
 
-    document.getElementById('btn-noclip').addEventListener('click', () => {
-      if (mode !== 'in_zone' || jumpscareActive) return;
-      playerPos.y = playerPos.y > 2.2 ? 1.65 : 2.55;
-    });
-
     document.getElementById('btn-interact').addEventListener('click', () => {
       if (jumpscareActive) return;
       if (mode === 'scanning_real') {
@@ -2979,11 +3173,7 @@
         return;
       }
       if (mode !== 'in_zone' || !nearbyDoor) return;
-      if (nearbyDoor.targetZone === '__REAL_WORLD__') {
-        returnToRealWorld();
-        return;
-      }
-      loadZone(nearbyDoor.targetZone, { x: 0, z: 0 });
+      loadZone(nearbyDoor.targetZone, nearbyDoor.spawnPos || { x: 0, z: 0 });
     });
 
     audioBtn.addEventListener('click', () => {
@@ -2998,11 +3188,6 @@
 
     recBtn.addEventListener('click', () => {
       toggleRecording();
-    });
-
-    document.getElementById('exit-btn').addEventListener('click', () => {
-      if (jumpscareActive) return;
-      returnToRealWorld();
     });
 
     touchLayer.addEventListener('pointerdown', (e) => {
