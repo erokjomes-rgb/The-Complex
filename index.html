@@ -441,7 +441,7 @@
     const CHUNK_RADIUS = 2;
 
     // Update to your deployed wss:// URL when hosting server.js outside localhost
-    const MULTIPLAYER_URL = 'wss://optimal-diane-sub-cattle.trycloudflare.com';
+    const MULTIPLAYER_URL = 'ws://localhost:8080';
     let socket = null;
     let socketId = null;
     let latestRemotePlayers = [];
@@ -465,6 +465,7 @@
     let audioMuted = false;
     let activeTrackKey = null;
     let howlingActive = false;
+    let lastWaterStepTime = 0;
 
     function createLoopAudio(src, volume) {
       const el = new Audio(src);
@@ -511,8 +512,45 @@
       bindAudioNode(jumpscareAudio);
     }
 
-    function playJumpscareAudio() {
+    function playProceduralWaterStep(intensity = 1.0) {
       ensureAudioGraph();
+      if (!audioCtx || !masterGain || audioMuted) return;
+
+      const now = audioCtx.currentTime;
+      const duration = 0.14;
+      const bufferSize = Math.max(1, Math.floor(audioCtx.sampleRate * duration));
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        const env = Math.sin((i / bufferSize) * Math.PI);
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(520 + Math.random() * 260, now);
+      filter.Q.setValueAtTime(2.2, now);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.28 * intensity, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+      noise.start(now);
+      noise.stop(now + duration);
+    }
+
+    function playJumpscareAudio(silentStarfish = false) {
+      ensureAudioGraph();
+      if (silentStarfish) {
+        playProceduralWaterStep(1.35);
+        return;
+      }
       if (jumpscareAudio) {
         jumpscareAudio.currentTime = 0;
         jumpscareAudio.play().catch(() => {});
@@ -902,7 +940,8 @@
         height: 3.2,
         wallChance: 0.62,
         furnished: false,
-        entityType: 'bacteria',
+        darkZone: false,
+        entityTypes: ['clark', 'bacteria'],
         exitTargets: [
           { target: 'pitfalls', label: 'DOOR -> PITFALLS ROOM' },
           { target: 'poolrooms', label: 'DOOR -> POOLROOMS' },
@@ -915,34 +954,37 @@
       },
       basement_drop: {
         name: 'LEVEL 0 // SINGULAR HOLE CHAMBER',
-        fogColor: 0xd5c476,
-        fogDensity: 0.034,
+        fogColor: 0x5c5338,
+        fogDensity: 0.042,
         height: 3.3,
         wallChance: 0.15,
         furnished: false,
+        darkZone: true,
         isSingleHoleBasement: true,
-        entityType: 'bacteria',
+        entityTypes: ['smiler'],
         exitTargets: []
       },
       pitfalls: {
         name: 'LEVEL 0 // PITFALLS ROOM',
-        fogColor: 0xd8c87a,
-        fogDensity: 0.034,
+        fogColor: 0x5d5437,
+        fogDensity: 0.042,
         height: 3.4,
         wallChance: 0.2,
         furnished: false,
+        darkZone: true,
         isPitfallsRoom: true,
-        entityType: 'smiler',
+        entityTypes: ['smiler'],
         exitTargets: []
       },
       redcity: {
         name: 'LEVEL // THE RED CITY',
-        fogColor: 0xa6352d,
-        fogDensity: 0.038,
+        fogColor: 0x591815,
+        fogDensity: 0.045,
         height: 4.0,
         wallChance: 0.45,
         furnished: false,
-        entityType: 'clark',
+        darkZone: true,
+        entityTypes: ['smiler'],
         exitTargets: []
       },
       poolrooms: {
@@ -952,8 +994,9 @@
         height: 3.6,
         wallChance: 0.48,
         furnished: false,
+        darkZone: false,
         hasWater: true,
-        entityType: 'smiler',
+        entityTypes: ['starfish'],
         exitTargets: [
           { target: 'complex', label: 'DOOR -> THE COMPLEX' }
         ]
@@ -965,20 +1008,22 @@
         height: 3.3,
         wallChance: 0.55,
         furnished: false,
-        entityType: 'clark',
+        darkZone: false,
+        entityTypes: ['clark'],
         exitTargets: [
           { target: 'complex', label: 'DOOR -> THE COMPLEX' }
         ]
       },
       basement: {
         name: 'BASEMENT -> FF1 COURTYARD HALLWAY',
-        fogColor: 0x8e897f,
-        fogDensity: 0.035,
+        fogColor: 0x423f3a,
+        fogDensity: 0.044,
         height: 3.2,
         wallChance: 0.0,
         furnished: false,
+        darkZone: true,
         isBasementFF1: true,
-        entityType: 'smiler',
+        entityTypes: ['smiler'],
         exitTargets: []
       },
       level94: {
@@ -988,7 +1033,8 @@
         height: 3.4,
         wallChance: 0.48,
         furnished: false,
-        entityType: 'clark',
+        darkZone: false,
+        entityTypes: ['smiler'],
         exitTargets: []
       },
       house: {
@@ -998,7 +1044,8 @@
         height: 3.0,
         wallChance: 0.5,
         furnished: true,
-        entityType: 'bacteria',
+        darkZone: false,
+        entityTypes: ['smiler'],
         exitTargets: [
           { target: 'complex', label: 'DOOR -> THE COMPLEX' }
         ]
@@ -1010,19 +1057,21 @@
         height: 3.6,
         wallChance: 0.42,
         furnished: true,
-        entityType: 'clark',
+        darkZone: false,
+        entityTypes: ['smiler'],
         exitTargets: [
           { target: 'complex', label: 'DOOR -> THE COMPLEX' }
         ]
       },
       library: {
         name: 'MISREMEMBERED // THE LIBRARY',
-        fogColor: 0x8e6e4f,
-        fogDensity: 0.038,
+        fogColor: 0x4d3927,
+        fogDensity: 0.045,
         height: 3.4,
         wallChance: 0.46,
         furnished: true,
-        entityType: 'smiler',
+        darkZone: true,
+        entityTypes: ['clark', 'smiler'],
         exitTargets: [
           { target: 'complex', label: 'DOOR -> THE COMPLEX' }
         ]
@@ -1038,10 +1087,14 @@
     let bacteriaParts = {};
     let clarkGroup = null;
     let clarkParts = {};
+    let starfishGroup = null;
+    let starfishParts = {};
     let smilerGroup = null;
     let smilerParts = {};
-    let activeEntityGroup = null;
-    let activeEntityType = 'bacteria';
+
+    let activeEntities = [];
+    let jumpscareEntityType = 'clark';
+    let jumpscareEntityGroup = null;
 
     let hazmatGroup = new THREE.Group();
     let remoteHazmatRigs = new Map();
@@ -1072,8 +1125,6 @@
     let smoothFlowX = 0;
     let smoothFlowY = 0;
 
-    let entityPos = new THREE.Vector3(20, 0, -20);
-    let entityState = 'stalk';
     let jumpscareActive = false;
     let jumpscareElapsed = 0;
     let jumpscareDuration = 1.65;
@@ -1478,6 +1529,10 @@
       clarkGroup.visible = false;
       scene.add(clarkGroup);
 
+      starfishGroup = buildGiantBlackStarfishMesh();
+      starfishGroup.visible = false;
+      scene.add(starfishGroup);
+
       smilerGroup = buildSmilerMesh();
       smilerGroup.visible = false;
       scene.add(smilerGroup);
@@ -1512,7 +1567,6 @@
       torso.position.set(0, 1.12, 0);
       torso.rotation.x = 0.42;
       g.add(torso);
-      bacteriaParts.torso = torso;
 
       const ribcage = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.15, 0.78, 6), bodyMat);
       ribcage.position.y = 0.36;
@@ -1535,7 +1589,6 @@
       head.position.set(0, 0.96, 0.28);
       head.rotation.x = -0.35;
       torso.add(head);
-      bacteriaParts.head = head;
 
       const cranium = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), bodyMat);
       cranium.scale.set(0.85, 0.8, 1.25);
@@ -1552,22 +1605,23 @@
       rightEye.position.x = 0.075;
       head.add(leftEye, rightEye);
 
-      bacteriaParts.leftArm = createArm(-1, bodyMat, jointMat);
-      bacteriaParts.leftArm.position.set(-0.27, 0.64, 0.04);
-      torso.add(bacteriaParts.leftArm);
+      const leftArm = createArm(-1, bodyMat, jointMat);
+      leftArm.position.set(-0.27, 0.64, 0.04);
+      torso.add(leftArm);
 
-      bacteriaParts.rightArm = createArm(1, bodyMat, jointMat);
-      bacteriaParts.rightArm.position.set(0.27, 0.64, 0.04);
-      torso.add(bacteriaParts.rightArm);
+      const rightArm = createArm(1, bodyMat, jointMat);
+      rightArm.position.set(0.27, 0.64, 0.04);
+      torso.add(rightArm);
 
-      bacteriaParts.leftLeg = createLeg(-1, bodyMat, jointMat);
-      bacteriaParts.leftLeg.position.set(-0.17, 0.98, -0.05);
-      g.add(bacteriaParts.leftLeg);
+      const leftLeg = createLeg(-1, bodyMat, jointMat);
+      leftLeg.position.set(-0.17, 0.98, -0.05);
+      g.add(leftLeg);
 
-      bacteriaParts.rightLeg = createLeg(1, bodyMat, jointMat);
-      bacteriaParts.rightLeg.position.set(0.17, 0.98, -0.05);
-      g.add(bacteriaParts.rightLeg);
+      const rightLeg = createLeg(1, bodyMat, jointMat);
+      rightLeg.position.set(0.17, 0.98, -0.05);
+      g.add(rightLeg);
 
+      g.userData.parts = { torso, head, leftArm, rightArm, leftLeg, rightLeg };
       return g;
     }
 
@@ -1619,24 +1673,25 @@
       return leg;
     }
 
-    function animateBacteria(timeSec, isChasing, grabbing = false) {
-      if (!bacteriaGroup.visible) return;
+    function animateBacteriaOnGroup(targetGroup, timeSec, isChasing, grabbing = false) {
+      if (!targetGroup || !targetGroup.visible || !targetGroup.userData.parts) return;
+      const p = targetGroup.userData.parts;
       const rate = isChasing ? 11.5 : 4.2;
       const stride = isChasing ? 0.52 : 0.24;
       const wave = Math.sin(timeSec * rate);
 
-      bacteriaParts.leftLeg.rotation.x = wave * stride;
-      bacteriaParts.rightLeg.rotation.x = -wave * stride;
+      p.leftLeg.rotation.x = wave * stride;
+      p.rightLeg.rotation.x = -wave * stride;
       if (grabbing) {
-        bacteriaParts.leftArm.rotation.x = -1.35 + Math.sin(timeSec * 24) * 0.15;
-        bacteriaParts.rightArm.rotation.x = -1.35 - Math.sin(timeSec * 24) * 0.15;
+        p.leftArm.rotation.x = -1.35 + Math.sin(timeSec * 24) * 0.15;
+        p.rightArm.rotation.x = -1.35 - Math.sin(timeSec * 24) * 0.15;
       } else {
-        bacteriaParts.leftArm.rotation.x = -wave * stride * 0.85;
-        bacteriaParts.rightArm.rotation.x = wave * stride * 0.85;
+        p.leftArm.rotation.x = -wave * stride * 0.85;
+        p.rightArm.rotation.x = wave * stride * 0.85;
       }
-      bacteriaParts.torso.rotation.x = (isChasing ? 0.56 : 0.4) + Math.abs(wave) * 0.06;
-      bacteriaParts.head.rotation.z = Math.sin(timeSec * 2.3) * 0.14;
-      bacteriaGroup.position.y = Math.abs(wave) * (isChasing ? 0.09 : 0.03);
+      p.torso.rotation.x = (isChasing ? 0.56 : 0.4) + Math.abs(wave) * 0.06;
+      p.head.rotation.z = Math.sin(timeSec * 2.3) * 0.14;
+      targetGroup.position.y = Math.abs(wave) * (isChasing ? 0.09 : 0.03);
     }
 
     function buildCaptainClarkMesh() {
@@ -1661,7 +1716,6 @@
       torso.position.set(0, 1.14, 0);
       torso.rotation.set(0.26, 0.08, -0.07);
       g.add(torso);
-      clarkParts.torso = torso;
 
       const coatBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.82, 6), coatMat);
       coatBody.position.y = 0.39;
@@ -1689,7 +1743,6 @@
       head.position.set(0, 0.94, 0.06);
       head.rotation.set(-0.08, -0.06, 0.11);
       torso.add(head);
-      clarkParts.head = head;
 
       const skull = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), limbMat);
       skull.scale.set(0.92, 1.04, 0.98);
@@ -1750,13 +1803,13 @@
         return arm;
       }
 
-      clarkParts.leftArm = makeClarkArm(-1);
-      clarkParts.leftArm.position.set(-0.31, 0.66, 0);
-      torso.add(clarkParts.leftArm);
+      const leftArm = makeClarkArm(-1);
+      leftArm.position.set(-0.31, 0.66, 0);
+      torso.add(leftArm);
 
-      clarkParts.rightArm = makeClarkArm(1);
-      clarkParts.rightArm.position.set(0.31, 0.66, 0);
-      torso.add(clarkParts.rightArm);
+      const rightArm = makeClarkArm(1);
+      rightArm.position.set(0.31, 0.66, 0);
+      torso.add(rightArm);
 
       function makeClarkLeg(side) {
         const leg = new THREE.Group();
@@ -1778,177 +1831,242 @@
         return leg;
       }
 
-      clarkParts.leftLeg = makeClarkLeg(-1);
-      clarkParts.leftLeg.position.set(-0.16, 1.0, 0);
-      g.add(clarkParts.leftLeg);
+      const leftLeg = makeClarkLeg(-1);
+      leftLeg.position.set(-0.16, 1.0, 0);
+      g.add(leftLeg);
 
-      clarkParts.rightLeg = makeClarkLeg(1);
-      clarkParts.rightLeg.position.set(0.16, 1.0, 0);
-      g.add(clarkParts.rightLeg);
+      const rightLeg = makeClarkLeg(1);
+      rightLeg.position.set(0.16, 1.0, 0);
+      g.add(rightLeg);
 
+      g.userData.parts = { torso, head, leftArm, rightArm, leftLeg, rightLeg };
       return g;
     }
 
-    function animateCaptainClark(timeSec, isChasing, grabbing = false) {
-      if (!clarkGroup.visible) return;
+    function animateCaptainClarkOnGroup(targetGroup, timeSec, isChasing, grabbing = false) {
+      if (!targetGroup || !targetGroup.visible || !targetGroup.userData.parts) return;
+      const p = targetGroup.userData.parts;
       const rate = isChasing ? 10.5 : 3.8;
       const stride = isChasing ? 0.52 : 0.24;
       const wave = Math.sin(timeSec * rate);
 
-      clarkParts.leftLeg.rotation.x = wave * stride;
-      clarkParts.rightLeg.rotation.x = -wave * stride;
+      p.leftLeg.rotation.x = wave * stride;
+      p.rightLeg.rotation.x = -wave * stride;
       if (grabbing) {
-        clarkParts.leftArm.rotation.x = -1.3;
-        clarkParts.rightArm.rotation.x = -1.45;
+        p.leftArm.rotation.x = -1.3;
+        p.rightArm.rotation.x = -1.45;
       } else {
-        clarkParts.leftArm.rotation.x = -wave * stride * 0.85;
-        clarkParts.rightArm.rotation.x = wave * stride * 0.75 - (isChasing ? 0.5 : 0.15);
+        p.leftArm.rotation.x = -wave * stride * 0.85;
+        p.rightArm.rotation.x = wave * stride * 0.75 - (isChasing ? 0.5 : 0.15);
       }
-      clarkParts.torso.rotation.x = (isChasing ? 0.44 : 0.26) + Math.abs(wave) * 0.05;
-      clarkParts.torso.rotation.z = -0.07 + Math.sin(timeSec * rate * 0.5) * 0.05;
-      clarkParts.head.rotation.y = Math.sin(timeSec * 2.1) * 0.22;
-      clarkParts.head.rotation.z = 0.11 + Math.cos(timeSec * 1.7) * 0.06;
-      clarkGroup.position.y = Math.abs(wave) * (isChasing ? 0.09 : 0.03);
+      p.torso.rotation.x = (isChasing ? 0.44 : 0.26) + Math.abs(wave) * 0.05;
+      p.torso.rotation.z = -0.07 + Math.sin(timeSec * rate * 0.5) * 0.05;
+      p.head.rotation.y = Math.sin(timeSec * 2.1) * 0.22;
+      p.head.rotation.z = 0.11 + Math.cos(timeSec * 1.7) * 0.06;
+      targetGroup.position.y = Math.abs(wave) * (isChasing ? 0.09 : 0.03);
+    }
+
+    function buildGiantBlackStarfishMesh() {
+      const g = new THREE.Group();
+
+      const shellMat = new THREE.MeshBasicMaterial({ color: 0x0e0d12 });
+      const ridgeMat = new THREE.MeshBasicMaterial({ color: 0x23202b });
+      const mouthMat = new THREE.MeshBasicMaterial({ color: 0x3a090c });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfff6c2 });
+
+      const bodyPivot = new THREE.Group();
+      bodyPivot.position.set(0, 1.48, 0);
+      bodyPivot.rotation.x = 0.28;
+      g.add(bodyPivot);
+
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.56, 0.24, 10), shellMat);
+      disc.scale.set(1.05, 1, 0.85);
+      bodyPivot.add(disc);
+
+      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(0.34, 0), ridgeMat);
+      crown.position.set(0, 0.12, 0);
+      crown.scale.set(1.1, 0.65, 1.0);
+      bodyPivot.add(crown);
+
+      const maw = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), mouthMat);
+      maw.position.set(0, -0.04, 0.34);
+      maw.scale.set(1.25, 0.9, 0.6);
+      bodyPivot.add(maw);
+
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), eyeMat);
+      eyeL.position.set(-0.14, 0.14, 0.28);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.14;
+      bodyPivot.add(eyeL, eyeR);
+
+      const arms = [];
+      const armAngles = [
+        0,
+        (Math.PI * 2) / 5,
+        (Math.PI * 4) / 5,
+        (Math.PI * 6) / 5,
+        (Math.PI * 8) / 5
+      ];
+
+      armAngles.forEach((ang, idx) => {
+        const armPivot = new THREE.Group();
+        armPivot.position.set(Math.sin(ang) * 0.36, 0, Math.cos(ang) * 0.32);
+        armPivot.rotation.y = ang;
+        armPivot.rotation.x = idx === 0 ? 0.55 : 0.85;
+
+        const baseArm = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.95, 6), shellMat);
+        baseArm.rotation.x = Math.PI / 2;
+        baseArm.position.set(0, -0.14, 0.44);
+        baseArm.scale.set(1.0, 0.65, 1.0);
+
+        const spineRidge = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.85, 5), ridgeMat);
+        spineRidge.rotation.x = Math.PI / 2;
+        spineRidge.position.set(0, 0.02, 0.42);
+
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 5), ridgeMat);
+        tip.rotation.x = Math.PI / 2 + 0.18;
+        tip.position.set(0, -0.26, 0.96);
+
+        const tipEye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 6), eyeMat);
+        tipEye.position.set(0, -0.22, 1.12);
+
+        armPivot.add(baseArm, spineRidge, tip, tipEye);
+        bodyPivot.add(armPivot);
+        arms.push({ pivot: armPivot, baseRotX: armPivot.rotation.x, index: idx });
+      });
+
+      g.userData.parts = { bodyPivot, arms };
+      return g;
+    }
+
+    function animateGiantBlackStarfishOnGroup(targetGroup, timeSec, isChasing, grabbing = false) {
+      if (!targetGroup || !targetGroup.visible || !targetGroup.userData.parts) return;
+      const p = targetGroup.userData.parts;
+      const rate = isChasing ? 11.5 : 3.4;
+      const amp = isChasing ? 0.34 : 0.14;
+
+      p.bodyPivot.rotation.z = Math.sin(timeSec * (rate * 0.5)) * (isChasing ? 0.24 : 0.08);
+      p.bodyPivot.rotation.y = Math.sin(timeSec * 1.9) * 0.15;
+      targetGroup.position.y = Math.abs(Math.sin(timeSec * rate)) * (isChasing ? 0.12 : 0.04);
+
+      for (const arm of p.arms) {
+        const phase = timeSec * rate + arm.index * 1.25;
+        if (grabbing) {
+          arm.pivot.rotation.x = 0.22 + Math.sin(timeSec * 22 + arm.index) * 0.18;
+        } else if (arm.index === 0) {
+          arm.pivot.rotation.x = (isChasing ? 0.35 : 0.55) + Math.sin(phase) * (amp * 0.8);
+        } else {
+          arm.pivot.rotation.x = arm.baseRotX + Math.sin(phase) * amp;
+        }
+      }
     }
 
     function buildSmilerMesh() {
       const g = new THREE.Group();
 
-      const voidMat = new THREE.MeshBasicMaterial({ color: 0x121014 });
-      const ribMat = new THREE.MeshBasicMaterial({ color: 0x26212c });
-      const glowMat = new THREE.MeshBasicMaterial({ color: 0xfff7cc });
+      const shadowMat = new THREE.MeshBasicMaterial({ color: 0x09080b });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xfff4b8 });
+      const grinMat = new THREE.MeshBasicMaterial({ color: 0xffe885 });
 
-      const pelvis = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2, 0), voidMat);
-      pelvis.position.set(0, 1.05, 0);
-      pelvis.scale.set(0.95, 1.1, 0.95);
-      g.add(pelvis);
+      const bodyPivot = new THREE.Group();
+      bodyPivot.position.set(0, 1.45, 0);
+      g.add(bodyPivot);
 
-      const torso = new THREE.Group();
-      torso.position.set(0, 1.18, 0);
-      torso.rotation.x = 0.16;
-      g.add(torso);
-      smilerParts.torso = torso;
+      const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.52, 2.05, 8), shadowMat);
+      shroud.position.y = -0.35;
+      bodyPivot.add(shroud);
 
-      const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.12, 0.92, 6), voidMat);
-      spine.position.y = 0.45;
-      spine.scale.set(1.05, 1, 0.78);
-      torso.add(spine);
+      const faceDisk = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), shadowMat);
+      faceDisk.scale.set(1.05, 1.15, 0.55);
+      bodyPivot.add(faceDisk);
 
-      for (let i = 0; i < 3; i++) {
-        const shard = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.24, 4), ribMat);
-        shard.position.set(0, 0.2 + i * 0.22, -0.14);
-        shard.rotation.x = -1.2;
-        torso.add(shard);
-      }
-
-      const head = new THREE.Group();
-      head.position.set(0, 1.08, 0.05);
-      torso.add(head);
-      smilerParts.head = head;
-
-      const faceCore = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), voidMat);
-      faceCore.scale.set(1.05, 1.1, 0.85);
-      head.add(faceCore);
-
-      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), glowMat);
-      eyeL.position.set(-0.075, 0.05, 0.15);
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 6, 6), glowMat);
+      eyeL.position.set(-0.11, 0.08, 0.16);
       const eyeR = eyeL.clone();
-      eyeR.position.x = 0.075;
-      head.add(eyeL, eyeR);
+      eyeR.position.x = 0.11;
+      bodyPivot.add(eyeL, eyeR);
 
-      for (let t = -3; t <= 3; t++) {
-        const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.032, 0.015), glowMat);
-        const curveY = -0.05 + Math.abs(t) * 0.009;
-        tooth.position.set(t * 0.032, curveY, 0.155);
-        tooth.rotation.z = -t * 0.12;
-        head.add(tooth);
+      const teeth = [];
+      const toothCount = 9;
+      for (let i = 0; i < toothCount; i++) {
+        const norm = (i / (toothCount - 1)) * 2 - 1;
+        const tx = norm * 0.19;
+        const archY = -0.03 - (1 - norm * norm) * 0.075;
+        const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.065, 4), grinMat);
+        tooth.position.set(tx, archY, 0.165);
+        tooth.rotation.z = -norm * 0.38;
+        tooth.rotation.x = Math.PI * 0.72;
+        bodyPivot.add(tooth);
+        teeth.push(tooth);
       }
 
-      function makeSmilerArm(side) {
-        const arm = new THREE.Group();
-        const joint = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), ribMat);
-        arm.add(joint);
-        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.032, 0.72, 5), voidMat);
-        upper.position.set(side * 0.05, -0.35, 0.05);
-        arm.add(upper);
-        const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.018, 0.78, 5), ribMat);
-        lower.position.set(side * 0.08, -0.98, 0.18);
-        lower.rotation.x = 0.25;
-        arm.add(lower);
-        return arm;
-      }
-
-      smilerParts.leftArm = makeSmilerArm(-1);
-      smilerParts.leftArm.position.set(-0.24, 0.72, 0);
-      torso.add(smilerParts.leftArm);
-
-      smilerParts.rightArm = makeSmilerArm(1);
-      smilerParts.rightArm.position.set(0.24, 0.72, 0);
-      torso.add(smilerParts.rightArm);
-
-      function makeSmilerLeg(side) {
-        const leg = new THREE.Group();
-        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.048, 0.55, 5), voidMat);
-        upper.position.set(0, -0.26, 0.03);
-        leg.add(upper);
-        const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.025, 0.56, 5), ribMat);
-        lower.position.set(0, -0.76, 0.02);
-        leg.add(lower);
-        return leg;
-      }
-
-      smilerParts.leftLeg = makeSmilerLeg(-1);
-      smilerParts.leftLeg.position.set(-0.14, 1.02, 0);
-      g.add(smilerParts.leftLeg);
-
-      smilerParts.rightLeg = makeSmilerLeg(1);
-      smilerParts.rightLeg.position.set(0.14, 1.02, 0);
-      g.add(smilerParts.rightLeg);
-
+      g.userData.parts = { bodyPivot, teeth };
       return g;
     }
 
-    function animateSmiler(timeSec, isChasing, grabbing = false) {
-      if (!smilerGroup.visible) return;
-      const rate = isChasing ? 12.5 : 3.6;
-      const stride = isChasing ? 0.55 : 0.2;
-      const wave = Math.sin(timeSec * rate);
-
-      smilerParts.leftLeg.rotation.x = wave * stride;
-      smilerParts.rightLeg.rotation.x = -wave * stride;
-      if (grabbing) {
-        smilerParts.leftArm.rotation.x = -1.35;
-        smilerParts.rightArm.rotation.x = -1.35;
-      } else {
-        smilerParts.leftArm.rotation.x = -wave * stride * 0.9 - (isChasing ? 0.35 : 0);
-        smilerParts.rightArm.rotation.x = wave * stride * 0.9 - (isChasing ? 0.35 : 0);
+    function animateSmilerOnGroup(targetGroup, timeSec, isChasing, grabbing = false) {
+      if (!targetGroup || !targetGroup.visible || !targetGroup.userData.parts) return;
+      const p = targetGroup.userData.parts;
+      const rate = isChasing ? 13.0 : 3.2;
+      p.bodyPivot.rotation.z = Math.sin(timeSec * (rate * 0.4)) * (isChasing ? 0.16 : 0.05);
+      targetGroup.position.y = Math.abs(Math.sin(timeSec * rate)) * (isChasing ? 0.11 : 0.035);
+      const scalePulse = grabbing ? 1.45 : isChasing ? 1.2 + Math.sin(timeSec * 16) * 0.1 : 1.0;
+      for (const tooth of p.teeth) {
+        tooth.scale.set(scalePulse, scalePulse, scalePulse);
       }
-      smilerParts.torso.rotation.x = (isChasing ? 0.36 : 0.16) + Math.abs(wave) * 0.05;
-      smilerParts.head.rotation.z = Math.sin(timeSec * 3.1) * 0.18;
-      smilerGroup.position.y = Math.abs(wave) * (isChasing ? 0.1 : 0.03);
     }
 
-    function selectZoneEntity(type) {
-      activeEntityType = type || 'bacteria';
-      bacteriaGroup.visible = false;
-      clarkGroup.visible = false;
-      smilerGroup.visible = false;
+    function createEntityInstance(type, angleOffset = 0, distOffset = 0) {
+      let group = null;
+      if (type === 'starfish') group = buildGiantBlackStarfishMesh();
+      else if (type === 'bacteria') group = buildBacteriaMesh();
+      else if (type === 'smiler') group = buildSmilerMesh();
+      else group = buildCaptainClarkMesh();
 
-      if (activeEntityType === 'clark') {
-        activeEntityGroup = clarkGroup;
-      } else if (activeEntityType === 'smiler') {
-        activeEntityGroup = smilerGroup;
-      } else {
-        activeEntityType = 'bacteria';
-        activeEntityGroup = bacteriaGroup;
-      }
-      activeEntityGroup.visible = true;
+      group.visible = false;
+      scene.add(group);
+
+      const angle = yaw + Math.PI + angleOffset;
+      const dist = 20 + distOffset;
+      const pos = new THREE.Vector3(
+        playerPos.x - Math.sin(angle) * dist,
+        0,
+        playerPos.z - Math.cos(angle) * dist
+      );
+      group.position.set(pos.x, 0, pos.z);
+
+      return {
+        type,
+        group,
+        pos,
+        state: 'stalk'
+      };
     }
 
-    function animateActiveEntity(timeSec, isChasing, grabbing = false) {
-      if (activeEntityType === 'clark') animateCaptainClark(timeSec, isChasing, grabbing);
-      else if (activeEntityType === 'smiler') animateSmiler(timeSec, isChasing, grabbing);
-      else animateBacteria(timeSec, isChasing, grabbing);
+    function clearActiveEntities() {
+      for (const ent of activeEntities) {
+        scene.remove(ent.group);
+      }
+      activeEntities = [];
+    }
+
+    function spawnZoneEntities(z) {
+      clearActiveEntities();
+      const types = z.entityTypes && z.entityTypes.length > 0 ? z.entityTypes : ['clark'];
+      types.forEach((t, idx) => {
+        const offsetAngle = idx === 0 ? -0.45 : 0.55;
+        const offsetDist = idx * 4.5;
+        const ent = createEntityInstance(t, offsetAngle, offsetDist);
+        ent.group.visible = true;
+        activeEntities.push(ent);
+      });
+    }
+
+    function animateEntityInstance(ent, timeSec, isChasing, grabbing = false) {
+      if (ent.type === 'starfish') animateGiantBlackStarfishOnGroup(ent.group, timeSec, isChasing, grabbing);
+      else if (ent.type === 'bacteria') animateBacteriaOnGroup(ent.group, timeSec, isChasing, grabbing);
+      else if (ent.type === 'smiler') animateSmilerOnGroup(ent.group, timeSec, isChasing, grabbing);
+      else animateCaptainClarkOnGroup(ent.group, timeSec, isChasing, grabbing);
     }
 
     function disposeChunk(chunkObj) {
@@ -2559,15 +2677,16 @@
       updateFloodedWater();
     }
 
-    function spawnEntityFarFromPlayer() {
+    function spawnEntityFarFromPlayer(ent) {
       const minSpawnDist = 20;
       const angle = yaw + Math.PI + (Math.random() - 0.5) * 1.4;
       const dist = minSpawnDist + Math.random() * 8;
-      entityPos.set(
+      ent.pos.set(
         playerPos.x - Math.sin(angle) * dist,
         0,
         playerPos.z - Math.cos(angle) * dist
       );
+      ent.group.position.set(ent.pos.x, 0, ent.pos.z);
     }
 
     function loadZone(key) {
@@ -2578,6 +2697,7 @@
       jumpscareElapsed = 0;
       jumpscareBloodShown = false;
       jumpscareDeathShown = false;
+      lastWaterStepTime = 0;
       bloodOverlay.style.opacity = '0';
       deathScreen.style.opacity = '0';
 
@@ -2588,7 +2708,6 @@
       mode = 'in_zone';
       nullZoneMesh.visible = false;
       worldGroup.visible = true;
-      selectZoneEntity(z.entityType);
 
       clearAllChunks();
       zoneSeed = Math.floor(Math.random() * 100000);
@@ -2611,8 +2730,7 @@
       walkPhase = 0;
       pitfallCooldown = 0.8;
       updateStreamingChunks();
-      spawnEntityFarFromPlayer();
-      entityState = 'stalk';
+      spawnZoneEntities(z);
       zoneLabel.textContent = z.name;
       playZoneAudio(key);
       sendLocalPlayerState(false, performance.now(), true);
@@ -2626,11 +2744,9 @@
       deathScreen.style.opacity = '0';
       stopAllAudio();
       clearAllChunks();
+      clearActiveEntities();
       worldGroup.visible = false;
       hazmatGroup.visible = false;
-      if (bacteriaGroup) bacteriaGroup.visible = false;
-      if (clarkGroup) clarkGroup.visible = false;
-      if (smilerGroup) smilerGroup.visible = false;
 
       renderer.setClearColor(0x000000, 0);
       scene.background = null;
@@ -2712,542 +2828,4 @@
     }
 
     function updateOpticalFlow() {
-      if (!camWalkEnabled || videoEl.readyState < 2) {
-        smoothFlowX *= 0.8;
-        smoothFlowY *= 0.8;
-        return;
-      }
-      flowCtx.drawImage(videoEl, 0, 0, flowCanvas.width, flowCanvas.height);
-      const frame = flowCtx.getImageData(0, 0, flowCanvas.width, flowCanvas.height).data;
-      if (!prevFrame) {
-        prevFrame = new Uint8ClampedArray(frame);
-        return;
-      }
-
-      let diffX = 0;
-      let diffY = 0;
-      let count = 0;
-      const w = flowCanvas.width;
-      const h = flowCanvas.height;
-
-      for (let y = 1; y < h - 1; y += 2) {
-        for (let x = 1; x < w - 1; x += 2) {
-          const idx = (y * w + x) * 4;
-          const lumNow = (frame[idx] + frame[idx + 1] + frame[idx + 2]) / 3;
-          const lumPrev = (prevFrame[idx] + prevFrame[idx + 1] + prevFrame[idx + 2]) / 3;
-          const delta = lumNow - lumPrev;
-          if (Math.abs(delta) > 16) {
-            const gx = frame[idx + 4] - frame[idx - 4];
-            const gy = frame[idx + w * 4] - frame[idx - w * 4];
-            diffX += delta * Math.sign(gx || 1);
-            diffY += delta * Math.sign(gy || 1);
-            count++;
-          }
-        }
-      }
-
-      prevFrame.set(frame);
-      if (count > 25) {
-        const normX = Math.max(-1, Math.min(1, diffX / (count * 35)));
-        const normY = Math.max(-1, Math.min(1, diffY / (count * 35)));
-        smoothFlowX = smoothFlowX * 0.7 + normX * 0.3;
-        smoothFlowY = smoothFlowY * 0.7 + normY * 0.3;
-      } else {
-        smoothFlowX *= 0.75;
-        smoothFlowY *= 0.75;
-      }
-    }
-
-    function collidesWall(nx, nz) {
-      const pad = 0.30;
-      for (const [, chunkObj] of activeChunks) {
-        for (const w of chunkObj.walls) {
-          if (
-            nx > w.minX - pad &&
-            nx < w.maxX + pad &&
-            nz > w.minZ - pad &&
-            nz < w.maxZ + pad
-          ) {
-            return true;
-          }
-        }
-      }
-      return false;
-    }
-
-    function checkPitfallDrop() {
-      if (pitfallCooldown > 0) return false;
-      for (const [, chunkObj] of activeChunks) {
-        if (!chunkObj.holes) continue;
-        for (const hole of chunkObj.holes) {
-          const r = hole.halfSize * 0.75;
-          if (
-            Math.abs(playerPos.x - hole.x) < r &&
-            Math.abs(playerPos.z - hole.z) < r
-          ) {
-            staticFlash.style.opacity = '0.75';
-            setTimeout(() => {
-              staticFlash.style.opacity = '0';
-            }, 320);
-            loadZone(hole.target);
-            return true;
-          }
-        }
-      }
-      return false;
-    }
-
-    function checkReverseNullZone() {
-      if (currentZoneKey !== 'complex') return false;
-      for (const rm of reverseNullMeshes) {
-        const dist = Math.hypot(playerPos.x - rm.position.x, playerPos.z - rm.position.z);
-        if (dist < 0.85) {
-          startNullZoneHunt();
-          return true;
-        }
-      }
-      return false;
-    }
-
-    function movePlayer(forwardAmt, strafeAmt) {
-      if (jumpscareActive) return;
-      const sinY = Math.sin(yaw);
-      const cosY = Math.cos(yaw);
-      const dirX = -sinY;
-      const dirZ = -cosY;
-      const rightX = cosY;
-      const rightZ = -sinY;
-
-      const mx = dirX * forwardAmt + rightX * strafeAmt;
-      const mz = dirZ * forwardAmt + rightZ * strafeAmt;
-
-      if (mode === 'null_hunt') {
-        playerPos.x += mx;
-        playerPos.z += mz;
-        const distToNull = Math.hypot(
-          playerPos.x - nullZoneMesh.position.x,
-          playerPos.z - nullZoneMesh.position.z
-        );
-        if (distToNull < 0.72) {
-          enterTheComplex();
-        }
-        return;
-      }
-
-      if (mode === 'in_zone') {
-        const nextX = playerPos.x + mx;
-        const nextZ = playerPos.z + mz;
-        if (!collidesWall(nextX, playerPos.z)) playerPos.x = nextX;
-        if (!collidesWall(playerPos.x, nextZ)) playerPos.z = nextZ;
-        updateStreamingChunks();
-        if (checkPitfallDrop()) return;
-        checkReverseNullZone();
-      }
-    }
-
-    function triggerJumpscareSequence() {
-      if (jumpscareActive) return;
-      localIsDead = true;
-      jumpscareActive = true;
-      jumpscareElapsed = 0;
-      jumpscareBloodShown = false;
-      jumpscareDeathShown = false;
-      setHowlAudio(true);
-      playJumpscareAudio();
-      sendLocalPlayerState(false, performance.now(), true);
-
-      const forwardX = -Math.sin(yaw);
-      const forwardZ = -Math.cos(yaw);
-      entityPos.set(
-        playerPos.x + forwardX * 1.15,
-        0,
-        playerPos.z + forwardZ * 1.15
-      );
-      if (activeEntityGroup) {
-        activeEntityGroup.position.set(entityPos.x, 0, entityPos.z);
-        activeEntityGroup.lookAt(playerPos.x, 0, playerPos.z);
-      }
-    }
-
-    function updateJumpscareSequence(dt, now) {
-      jumpscareElapsed += dt;
-      syncRemoteHazmatPlayers(latestRemotePlayers, dt);
-
-      if (activeEntityGroup) {
-        const pull = Math.min(0.45, jumpscareElapsed * 0.45);
-        const forwardX = -Math.sin(yaw);
-        const forwardZ = -Math.cos(yaw);
-        activeEntityGroup.position.set(
-          playerPos.x + forwardX * (1.15 - pull),
-          0,
-          playerPos.z + forwardZ * (1.15 - pull)
-        );
-        activeEntityGroup.lookAt(playerPos.x, 0, playerPos.z);
-        animateActiveEntity(now / 1000, true, true);
-      }
-
-      const targetHeadY = activeEntityType === 'smiler' ? 1.55 : 1.35;
-      camera.position.set(
-        playerPos.x + (Math.random() - 0.5) * 0.04,
-        playerPos.y + (Math.random() - 0.5) * 0.04,
-        playerPos.z
-      );
-      if (activeEntityGroup) {
-        const headWorld = new THREE.Vector3(
-          activeEntityGroup.position.x,
-          targetHeadY,
-          activeEntityGroup.position.z
-        );
-        camera.lookAt(headWorld);
-      }
-
-      if (!jumpscareBloodShown && jumpscareElapsed >= 0.55) {
-        jumpscareBloodShown = true;
-        bloodOverlay.style.opacity = '1';
-      }
-
-      if (!jumpscareDeathShown && jumpscareElapsed >= 1.05) {
-        jumpscareDeathShown = true;
-        deathScreen.style.opacity = '1';
-      }
-
-      if (jumpscareElapsed >= jumpscareDuration) {
-        jumpscareActive = false;
-        localIsDead = false;
-        setHowlAudio(false);
-        stopJumpscareAudio();
-        deathScreen.style.opacity = '0.85';
-        loadZone('complex');
-        setTimeout(() => {
-          deathScreen.style.opacity = '0';
-          bloodOverlay.style.opacity = '0';
-        }, 180);
-      }
-    }
-
-    function drawFoundFootageFrame(now) {
-      if (!isRecording) return;
-      const w = recCanvas.width;
-      const h = recCanvas.height;
-
-      if (mode === 'null_hunt' && videoEl.readyState >= 2) {
-        recCtx.drawImage(videoEl, 0, 0, w, h);
-      } else {
-        recCtx.fillStyle = '#000';
-        recCtx.fillRect(0, 0, w, h);
-      }
-
-      recCtx.drawImage(canvasEl, 0, 0, w, h);
-
-      if (jumpscareDeathShown) {
-        recCtx.fillStyle = 'rgba(0, 0, 0, 0.92)';
-        recCtx.fillRect(0, 0, w, h);
-        recCtx.font = 'bold 26px "Courier New", monospace';
-        recCtx.fillStyle = '#ece6da';
-        recCtx.textAlign = 'center';
-        recCtx.fillText('YOU DID NOT ESCAPE', w / 2, h / 2);
-        recCtx.textAlign = 'left';
-      }
-
-      recCtx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-      for (let y = 0; y < h; y += 4) {
-        recCtx.fillRect(0, y, w, 1);
-      }
-
-      const elapsed = ((now - recStartTime) / 1000).toFixed(1);
-      recCtx.font = 'bold 16px "Courier New", monospace';
-      recCtx.fillStyle = '#ff5252';
-      recCtx.fillText(`● REC  ${elapsed}s`, 18, 28);
-      recCtx.fillStyle = '#fff2a6';
-      recCtx.fillText(`ASYNC // ${researcherName || 'RESEARCHER'} // ${zoneLabel.textContent}`, 18, h - 20);
-    }
-
-    function toggleFoundFootageRecording() {
-      if (!isRecording) {
-        if (typeof MediaRecorder === 'undefined') {
-          setStatus('Recording is not supported in this browser.');
-          return;
-        }
-        ensureAudioGraph();
-        recCanvas.width = Math.min(window.innerWidth, 1280);
-        recCanvas.height = Math.min(window.innerHeight, 720);
-        recordedChunks = [];
-
-        const videoStream = recCanvas.captureStream(30);
-        const tracks = [...videoStream.getVideoTracks()];
-        if (recDest && recDest.stream) {
-          tracks.push(...recDest.stream.getAudioTracks());
-        }
-        const stream = new MediaStream(tracks);
-
-        const mimeOptions = [
-          'video/mp4;codecs=avc1,mp4a.40.2',
-          'video/mp4',
-          'video/webm;codecs=vp9,opus',
-          'video/webm'
-        ];
-        const supportedMime = mimeOptions.find((m) => MediaRecorder.isTypeSupported(m)) || '';
-
-        try {
-          mediaRecorder = supportedMime
-            ? new MediaRecorder(stream, { mimeType: supportedMime })
-            : new MediaRecorder(stream);
-        } catch (err) {
-          mediaRecorder = new MediaRecorder(stream);
-        }
-
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-        };
-
-        mediaRecorder.onstop = () => {
-          const blobType = mediaRecorder.mimeType || 'video/webm';
-          const ext = blobType.includes('mp4') ? 'mp4' : 'webm';
-          const blob = new Blob(recordedChunks, { type: blobType });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `async-found-footage-${Date.now()}.${ext}`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 5000);
-        };
-
-        mediaRecorder.start(250);
-        isRecording = true;
-        recStartTime = performance.now();
-        recBtn.textContent = 'STOP & SAVE';
-        recBtn.classList.add('rec-active');
-        recIndicator.style.display = 'inline';
-      } else {
-        isRecording = false;
-        recBtn.textContent = 'REC FOOTAGE';
-        recBtn.classList.remove('rec-active');
-        recIndicator.style.display = 'none';
-        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-          mediaRecorder.stop();
-        }
-      }
-    }
-
-    function updateSimulation(dt, now) {
-      if (jumpscareActive) {
-        updateJumpscareSequence(dt, now);
-        return;
-      }
-
-      updateOpticalFlow();
-      if (pitfallCooldown > 0) {
-        pitfallCooldown = Math.max(0, pitfallCooldown - dt);
-      }
-
-      let fwd = 0;
-      let strafe = 0;
-      const moveSpeed = 3.3 * dt;
-      const turnSpeed = 1.85 * dt;
-
-      if (holdFlags.fwd) fwd += moveSpeed;
-      if (holdFlags.back) fwd -= moveSpeed;
-      if (holdFlags.left) yaw += turnSpeed;
-      if (holdFlags.right) yaw -= turnSpeed;
-
-      if (camWalkEnabled && (Math.abs(smoothFlowY) > 0.08 || Math.abs(smoothFlowX) > 0.08)) {
-        fwd += -smoothFlowY * 4.5 * dt;
-        strafe += smoothFlowX * 3.5 * dt;
-      }
-
-      movePlayer(fwd, strafe);
-
-      if (mode === 'null_hunt') {
-        camera.position.copy(playerPos);
-        camera.rotation.y = yaw;
-        camera.rotation.x = pitch;
-        camera.rotation.z = 0;
-        nullZoneMesh.lookAt(playerPos.x, playerPos.y, playerPos.z);
-        const d = Math.hypot(
-          playerPos.x - nullZoneMesh.position.x,
-          playerPos.z - nullZoneMesh.position.z
-        );
-        coordsLabel.textContent = `ANOMALY DIST: ${d.toFixed(1)}m`;
-        sendLocalPlayerState(Math.hypot(fwd, strafe) > 0.0001, now);
-        return;
-      }
-
-      if (mode === 'in_zone') {
-        if (waterMesh) {
-          waterMesh.position.x = playerPos.x;
-          waterMesh.position.z = playerPos.z;
-          waterMesh.position.y = 0.52 + Math.sin(now * 0.0022) * 0.025;
-        }
-
-        const moveMag = Math.min(1, Math.hypot(fwd, strafe) / Math.max(0.0001, moveSpeed));
-        const isChasing = entityState === 'chase';
-        if (moveMag > 0.05) {
-          walkPhase += dt * (isChasing ? 13.5 : 8.2) * moveMag;
-        } else {
-          walkPhase += dt * 1.6;
-        }
-
-        const shakeAmp = (moveMag > 0.05 ? 0.018 * moveMag : 0.0035) + (isChasing ? 0.012 : 0);
-        const bobY = Math.sin(walkPhase * 2) * (moveMag > 0.05 ? 0.032 * moveMag : 0.006);
-        const swayX = Math.cos(walkPhase) * shakeAmp;
-        const rollZ = Math.sin(walkPhase) * shakeAmp * 0.65;
-
-        camera.position.set(playerPos.x + swayX, playerPos.y + bobY, playerPos.z);
-        camera.rotation.y = yaw + swayX * 0.45;
-        camera.rotation.x = pitch + Math.sin(walkPhase * 2) * shakeAmp * 0.4;
-        camera.rotation.z = rollZ;
-
-        coordsLabel.textContent = `POS: ${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)}`;
-        syncLocalPlayerTelemetry(moveMag > 0.05, dt);
-
-        nearbyDoor = null;
-        for (const [, chunkObj] of activeChunks) {
-          for (const d of chunkObj.doors) {
-            const dist = Math.hypot(playerPos.x - d.x, playerPos.z - d.z);
-            if (dist < 1.9) {
-              nearbyDoor = d;
-              break;
-            }
-          }
-          if (nearbyDoor) break;
-        }
-
-        if (nearbyDoor) {
-          promptBanner.style.display = 'block';
-          promptBanner.textContent = `TAP "USE DOOR" FOR ${nearbyDoor.label}`;
-        } else if (ZONES[currentZoneKey].isPitfallsRoom) {
-          promptBanner.style.display = 'block';
-          promptBanner.textContent = 'CENTER HOLE -> RED CITY // SIDE HOLE -> LEVEL 94';
-        } else if (ZONES[currentZoneKey].isSingleHoleBasement) {
-          promptBanner.style.display = 'block';
-          promptBanner.textContent = 'STEP INTO SQUARE HOLE -> BASEMENT / FF1';
-        } else {
-          promptBanner.style.display = 'none';
-        }
-
-        const toPlayerX = playerPos.x - entityPos.x;
-        const toPlayerZ = playerPos.z - entityPos.z;
-        const distToPlayer = Math.hypot(toPlayerX, toPlayerZ);
-
-        if (distToPlayer > 36) {
-          spawnEntityFarFromPlayer();
-        }
-
-        const tag = activeEntityType === 'clark' ? 'CLARK' : activeEntityType === 'smiler' ? 'SMILER' : 'ENTITY';
-        if (distToPlayer < 9.5) {
-          entityState = 'chase';
-          threatLabel.textContent = `${tag}: CHASING`;
-          setHowlAudio(true);
-        } else {
-          entityState = 'stalk';
-          threatLabel.textContent = `${tag}: STALKING`;
-          setHowlAudio(false);
-        }
-
-        const speed = entityState === 'chase' ? 2.4 * dt : 0.9 * dt;
-        if (distToPlayer > 0.1) {
-          const stepX = (toPlayerX / distToPlayer) * speed;
-          const stepZ = (toPlayerZ / distToPlayer) * speed;
-          if (!collidesWall(entityPos.x + stepX, entityPos.z)) entityPos.x += stepX;
-          if (!collidesWall(entityPos.x, entityPos.z + stepZ)) entityPos.z += stepZ;
-        }
-
-        if (activeEntityGroup) {
-          activeEntityGroup.position.x = entityPos.x;
-          activeEntityGroup.position.z = entityPos.z;
-          activeEntityGroup.lookAt(playerPos.x, 0, playerPos.z);
-          animateActiveEntity(now / 1000, entityState === 'chase', false);
-        }
-
-        if (distToPlayer < 1.15) {
-          triggerJumpscareSequence();
-        }
-      }
-    }
-
-    function loop(now) {
-      const dt = Math.min(0.1, (now - lastTime) / 1000);
-      lastTime = now;
-      updateSimulation(dt, now);
-      renderer.render(scene, camera);
-      drawFoundFootageFrame(now);
-      requestAnimationFrame(loop);
-    }
-
-    touchLayer.addEventListener('pointerdown', (e) => {
-      lastTouchX = e.clientX;
-      lastTouchY = e.clientY;
-    });
-
-    touchLayer.addEventListener('pointermove', (e) => {
-      if (lastTouchX === null || lastTouchY === null || jumpscareActive) return;
-      const dx = e.clientX - lastTouchX;
-      const dy = e.clientY - lastTouchY;
-      lastTouchX = e.clientX;
-      lastTouchY = e.clientY;
-      yaw -= dx * 0.0055;
-      pitch = Math.max(-1.1, Math.min(1.1, pitch - dy * 0.0045));
-    });
-
-    touchLayer.addEventListener('pointerup', () => {
-      lastTouchX = null;
-      lastTouchY = null;
-    });
-
-    function bindHoldButton(id, flag) {
-      const el = document.getElementById(id);
-      const on = (e) => { e.preventDefault(); holdFlags[flag] = true; el.classList.add('active'); };
-      const off = () => { holdFlags[flag] = false; el.classList.remove('active'); };
-      el.addEventListener('pointerdown', on);
-      el.addEventListener('pointerup', off);
-      el.addEventListener('pointerleave', off);
-      el.addEventListener('pointercancel', off);
-    }
-
-    bindHoldButton('btn-fwd', 'fwd');
-    bindHoldButton('btn-back', 'back');
-    bindHoldButton('btn-left', 'left');
-    bindHoldButton('btn-right', 'right');
-
-    document.getElementById('btn-camwalk').addEventListener('click', (e) => {
-      camWalkEnabled = !camWalkEnabled;
-      e.currentTarget.classList.toggle('active', camWalkEnabled);
-      camMoveLabel.textContent = `CAM WALK: ${camWalkEnabled ? 'ON' : 'OFF'}`;
-    });
-
-    document.getElementById('btn-noclip').addEventListener('click', () => {
-      if (jumpscareActive) return;
-      if (mode === 'null_hunt') {
-        enterTheComplex();
-      } else if (mode === 'in_zone') {
-        playerPos.x -= Math.sin(yaw) * 1.4;
-        playerPos.z -= Math.cos(yaw) * 1.4;
-        updateStreamingChunks();
-        if (!checkPitfallDrop()) checkReverseNullZone();
-      }
-    });
-
-    document.getElementById('btn-interact').addEventListener('click', () => {
-      if (!jumpscareActive && mode === 'in_zone' && nearbyDoor) {
-        loadZone(nearbyDoor.target);
-      }
-    });
-
-    document.getElementById('exit-btn').addEventListener('click', () => {
-      if (!jumpscareActive) startNullZoneHunt();
-    });
-
-    audioBtn.addEventListener('click', () => {
-      audioMuted = !audioMuted;
-      audioBtn.textContent = `AUDIO: ${audioMuted ? 'OFF' : 'ON'}`;
-      ensureAudioGraph();
-      syncMasterGain();
-    });
-
-    recBtn.addEventListener('click', toggleFoundFootageRecording);
-    startBtn.addEventListener('click', startCameraAndSensors);
-  </script>
-</body>
-</html>
+      if (!camWalkEnabled || video
