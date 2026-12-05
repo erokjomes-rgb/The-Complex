@@ -1,0 +1,3780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>A-SYNC THE COMPLEX // v2.3</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050504;
+      font-family: "Courier New", Courier, monospace;
+      color: #fff2a6;
+    }
+
+    #video-feed {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      background: #050504;
+    }
+
+    #ar-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    #touch-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    #static-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      opacity: 0;
+      background-image: repeating-radial-gradient(circle at 30% 40%, rgba(255,255,255,0.22) 0, rgba(0,0,0,0.65) 2px, rgba(255,255,255,0.12) 4px);
+      mix-blend-mode: screen;
+      transition: opacity 0.08s linear;
+    }
+
+    #blood-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 7;
+      pointer-events: none;
+      opacity: 0;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(120, 0, 0, 0.16) 22%, rgba(92, 0, 0, 0.78) 72%, rgba(42, 0, 0, 0.96) 100%),
+        linear-gradient(180deg, rgba(135, 0, 0, 0.72) 0%, rgba(70, 0, 0, 0.15) 35%, rgba(60, 0, 0, 0.2) 70%, rgba(110, 0, 0, 0.85) 100%);
+      transition: opacity 0.12s ease-out;
+    }
+
+    #death-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+      opacity: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #120000;
+      color: #ff4d4d;
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.25s ease-in;
+    }
+
+    #death-title {
+      font-size: clamp(28px, 7vw, 52px);
+      font-weight: bold;
+      letter-spacing: 5px;
+      text-shadow: 0 0 18px rgba(255, 40, 40, 0.65);
+      margin-bottom: 10px;
+    }
+
+    #death-sub {
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: #ffb8b8;
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-panel {
+      background: rgba(12, 12, 8, 0.76);
+      border: 1px solid rgba(255, 240, 150, 0.38);
+      padding: 8px 12px;
+      backdrop-filter: blur(4px);
+      font-size: 11px;
+      line-height: 1.45;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .hud-title {
+      font-weight: bold;
+      font-size: 13px;
+      color: #fff5b8;
+    }
+
+    .hud-sub {
+      color: #d8ca78;
+      font-size: 11px;
+    }
+
+    #prompt-banner {
+      align-self: center;
+      background: rgba(20, 18, 8, 0.88);
+      border: 1px solid #ffe875;
+      color: #fff6b3;
+      padding: 8px 16px;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      display: none;
+    }
+
+    #distress-banner {
+      align-self: center;
+      background: rgba(110, 14, 14, 0.9);
+      border: 1px solid #ff8a8a;
+      color: #ffe2e2;
+      padding: 7px 14px;
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      display: none;
+    }
+
+    .hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .control-group {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .hud-btn {
+      background: rgba(18, 18, 12, 0.84);
+      border: 1px solid rgba(255, 240, 150, 0.55);
+      color: #fff3ad;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 10px 11px;
+      cursor: pointer;
+    }
+
+    .hud-btn:active,
+    .hud-btn.active {
+      background: rgba(255, 236, 128, 0.28);
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+
+    .hud-btn.rec-active {
+      background: rgba(180, 24, 24, 0.88);
+      border-color: #ff9999;
+      color: #ffffff;
+    }
+
+    .hud-btn.voice-active {
+      background: rgba(24, 118, 82, 0.88);
+      border-color: #9effd8;
+      color: #ffffff;
+    }
+
+    .admin-wrap {
+      position: relative;
+      display: inline-block;
+      pointer-events: auto;
+    }
+
+    #admin-dropdown {
+      display: none;
+      position: absolute;
+      bottom: 100%;
+      right: 0;
+      margin-bottom: 6px;
+      width: 280px;
+      max-height: 340px;
+      overflow-y: auto;
+      background: rgba(14, 14, 9, 0.96);
+      border: 1px solid #ffe875;
+      padding: 10px;
+      z-index: 12;
+      font-size: 11px;
+      letter-spacing: 0.8px;
+    }
+
+    #admin-dropdown.open {
+      display: block;
+    }
+
+    .admin-section-title {
+      color: #ffe875;
+      font-weight: bold;
+      margin: 6px 0 4px 0;
+      border-bottom: 1px solid rgba(255, 232, 117, 0.25);
+      padding-bottom: 2px;
+    }
+
+    .admin-item-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: rgba(28, 26, 14, 0.9);
+      border: 1px solid rgba(255, 240, 150, 0.35);
+      color: #fff5b8;
+      font-family: inherit;
+      font-size: 11px;
+      padding: 6px 8px;
+      margin-bottom: 4px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .admin-item-btn:hover {
+      border-color: #ffffff;
+      background: rgba(255, 232, 117, 0.2);
+    }
+
+    #pc-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      background: rgba(5, 5, 3, 0.84);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    #pc-modal.open {
+      display: flex;
+    }
+
+    .pc-panel {
+      width: 100%;
+      max-width: 520px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: rgba(16, 15, 9, 0.97);
+      border: 2px solid #ffe875;
+      padding: 16px;
+      font-size: 12px;
+      line-height: 1.5;
+      pointer-events: auto;
+    }
+
+    .pc-tabs {
+      display: flex;
+      gap: 6px;
+      margin: 10px 0;
+      flex-wrap: wrap;
+    }
+
+    .pc-body {
+      background: rgba(8, 8, 5, 0.9);
+      border: 1px solid rgba(255, 232, 117, 0.35);
+      padding: 10px;
+      color: #e8da8c;
+      margin-bottom: 12px;
+      white-space: pre-line;
+    }
+
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background: radial-gradient(circle at center, #1b190e 0%, #070705 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 20px;
+      text-align: center;
+      overflow-y: auto;
+    }
+
+    .login-box {
+      width: 100%;
+      max-width: 440px;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 235, 130, 0.5);
+      background: rgba(24, 22, 12, 0.82);
+      text-align: left;
+    }
+
+    .login-label {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      color: #ffe875;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .login-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .login-input {
+      flex: 1;
+      background: rgba(8, 8, 5, 0.9);
+      border: 1px solid rgba(255, 240, 150, 0.5);
+      color: #fff6b8;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 8px 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    .login-input:focus {
+      border-color: #ffffff;
+    }
+
+    .suit-preview-pill {
+      padding: 8px 10px;
+      border: 1px solid rgba(255, 240, 150, 0.45);
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+
+    .brand-frame {
+      border: 2px solid #ffe875;
+      padding: 14px 22px;
+      margin-bottom: 14px;
+      background: rgba(255, 235, 130, 0.06);
+      max-width: 440px;
+      width: 100%;
+    }
+
+    .brand-logo-img {
+      display: block;
+      max-width: 240px;
+      max-height: 76px;
+      width: auto;
+      height: auto;
+      margin: 0 auto 8px auto;
+      object-fit: contain;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: #d8ca78;
+      margin-bottom: 6px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: #fff5b8;
+    }
+
+    .start-desc {
+      max-width: 440px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #e3d68b;
+      margin-bottom: 16px;
+    }
+
+    .mp-roster {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #d8ca78;
+      line-height: 1.45;
+    }
+
+    #start-btn {
+      background: rgba(255, 238, 135, 0.16);
+      border: 2px solid #ffe875;
+      color: #fff7bf;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 14px 28px;
+      cursor: pointer;
+    }
+
+    #start-btn:hover {
+      background: rgba(255, 238, 135, 0.28);
+    }
+
+    #status-note {
+      margin-top: 12px;
+      max-width: 440px;
+      font-size: 11px;
+      color: #bfb064;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <video id="video-feed" playsinline autoplay muted></video>
+  <canvas id="ar-canvas"></canvas>
+  <div id="touch-layer"></div>
+  <div id="static-flash"></div>
+  <div id="blood-overlay"></div>
+
+  <div id="death-screen">
+    <div id="death-title">YOU DIED</div>
+    <div id="death-sub">RE-INSERTING INTO LEVEL 0...</div>
+  </div>
+
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-panel">
+        <div class="hud-title" id="hud-zone">NULL ZONE SCAN // V2.3 MAX-DETAIL</div>
+        <div class="hud-sub" id="hud-coords">POS: 0.0, 0.0 | YAW: 0&deg;</div>
+        <div class="hud-sub" id="hud-mp">MP: OFFLINE</div>
+        <div class="hud-sub" id="hud-safe">HUB DOOR: N/A</div>
+      </div>
+
+      <div class="hud-panel" id="hud-status">
+        <div id="hud-camwalk">CAM WALK: ON (OPTICAL)</div>
+        <div id="hud-pace">PACE: WALK</div>
+        <div id="hud-threat">ENTITY: DORMANT</div>
+      </div>
+    </div>
+
+    <div id="distress-banner"></div>
+    <div id="prompt-banner"></div>
+
+    <div class="hud-bottom">
+      <div class="control-group">
+        <button class="hud-btn" id="btn-walk" type="button">WALK</button>
+        <button class="hud-btn" id="btn-pace" type="button">PACE: WALK</button>
+        <button class="hud-btn" id="btn-camwalk" type="button">CAM WALK: ON</button>
+        <button class="hud-btn" id="btn-use" type="button">USE / DOOR</button>
+      </div>
+
+      <div class="control-group">
+        <button class="hud-btn" id="btn-voice" type="button">VOICE: OFF</button>
+        <button class="hud-btn active" id="btn-walkie" type="button">WALKIE: ON</button>
+        <button class="hud-btn" id="btn-rec" type="button">REC FOOTAGE</button>
+        <button class="hud-btn" id="btn-light" type="button">LIGHT: ON</button>
+        <button class="hud-btn" id="btn-recenter" type="button">RECENTER</button>
+        <div class="admin-wrap" id="admin-wrap" style="display:none;">
+          <button class="hud-btn" id="btn-admin" type="button">A-SYNC ADMIN</button>
+          <div id="admin-dropdown"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pc-modal">
+    <div class="pc-panel">
+      <div class="hud-title" id="pc-header">A-SYNC TERMINAL // HUB-01</div>
+      <div class="pc-tabs">
+        <button class="hud-btn active" id="tab-overview" type="button">ARCHIVE</button>
+        <button class="hud-btn" id="tab-entities" type="button">ENTITIES</button>
+        <button class="hud-btn" id="tab-distress" type="button">DISTRESS SIGNAL</button>
+        <button class="hud-btn" id="tab-close" type="button">CLOSE</button>
+      </div>
+      <div class="pc-body" id="pc-content"></div>
+      <div class="control-group">
+        <button class="hud-btn" id="btn-send-distress" type="button">BROADCAST DISTRESS RESCUE</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="start-screen">
+    <div class="brand-frame">
+      <img class="brand-logo-img" src="./logo.png" alt="A-SYNC Logo" onerror="this.style.display='none'" />
+      <div class="brand-sub">A-SYNC RESEARCH INSTITUTE // PROJECT KV31 v2.3</div>
+      <div class="brand-title">THE COMPLEX</div>
+    </div>
+
+    <div class="login-box">
+      <label class="login-label" for="researcher-name-input">RESEARCHER CALLSIGN</label>
+      <div class="login-row">
+        <input
+          id="researcher-name-input"
+          class="login-input"
+          type="text"
+          maxlength="18"
+          placeholder="AUTO CALLSIGN (E.G. KANE-04)"
+          autocomplete="off"
+        />
+        <div id="suit-preview" class="suit-preview-pill">SUIT #1</div>
+      </div>
+      <div class="hud-sub" id="identity-summary" style="margin-top:6px;">
+        ASSIGNED HAZMAT RIG: YELLOW (#FFD43B)
+      </div>
+    </div>
+
+    <div class="login-box">
+      <label class="login-label" for="room-code-input">MULTIPLAYER &amp; VOICE ROOM</label>
+      <div class="login-row" style="margin-bottom:8px;">
+        <input
+          id="room-code-input"
+          class="login-input"
+          type="text"
+          maxlength="12"
+          placeholder="ROOM CODE (E.G. KV31A1)"
+          autocomplete="off"
+        />
+        <button class="hud-btn" id="btn-gen-code" type="button">NEW CODE</button>
+      </div>
+      <div class="login-row">
+        <button class="hud-btn" id="btn-host-room" type="button" style="flex:1;">HOST ROOM</button>
+        <button class="hud-btn" id="btn-join-room" type="button" style="flex:1;">JOIN ROOM</button>
+      </div>
+      <div class="mp-roster" id="mp-roster">STATUS: STANDALONE (HOST OR JOIN TO SYNC PLAYERS &amp; VOICE)</div>
+    </div>
+
+    <p class="start-desc">
+      v2.3 Max-Detail Build: Maximum low-poly architectural trim, detailed hazmat suits,
+      upgraded quadrupedal Hound, enclosed A-SYNC Safe Hubs with mechanical bulkhead doors,
+      and full 14-zone exploration.
+    </p>
+
+    <button id="start-btn" type="button">INITIALIZE AR LINK</button>
+    <div id="status-note">
+      Requires camera &amp; motion sensors on mobile/tablet; mouse drag + WASD/arrow keys also work on desktop.
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Safely guards read-only properties on navigator.mediaDevices before
+     * PeerJS / WebRTC adapter scripts inspect or patch them in restricted frames.
+     */
+    (function guardMediaDevices() {
+      try {
+        const md = navigator.mediaDevices;
+        if (!md) return;
+        const props = ['getUserMedia', 'enumerateDevices', 'getSupportedConstraints'];
+        for (let i = 0; i < props.length; i++) {
+          const prop = props[i];
+          const desc = Object.getOwnPropertyDescriptor(md, prop);
+          if (desc && !desc.writable && !desc.configurable) {
+            try {
+              Object.defineProperty(md, prop, {
+                value: desc.value,
+                writable: true,
+                configurable: true
+              });
+            } catch (_e) {
+              // Ignore non-redefinable intrinsic property
+            }
+          }
+        }
+      } catch (_err) {
+        // Safe fallback if navigator.mediaDevices is locked
+      }
+    })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      if (!window.THREE) {
+        document.getElementById('status-note').textContent = 'Error: Three.js failed to load.';
+        return;
+      }
+
+      const THREE = window.THREE;
+      const PeerLib = window.Peer || null;
+
+      // =====================================================================
+      // DOM REFERENCES
+      // =====================================================================
+      const videoEl = document.getElementById('video-feed');
+      const arCanvas = document.getElementById('ar-canvas');
+      const touchLayer = document.getElementById('touch-layer');
+      const staticFlashEl = document.getElementById('static-flash');
+      const bloodOverlayEl = document.getElementById('blood-overlay');
+      const deathScreenEl = document.getElementById('death-screen');
+      const deathSubEl = document.getElementById('death-sub');
+
+      const startScreenEl = document.getElementById('start-screen');
+      const startBtn = document.getElementById('start-btn');
+      const statusNoteEl = document.getElementById('status-note');
+
+      const nameInputEl = document.getElementById('researcher-name-input');
+      const suitPreviewEl = document.getElementById('suit-preview');
+      const identitySummaryEl = document.getElementById('identity-summary');
+
+      const roomCodeInputEl = document.getElementById('room-code-input');
+      const btnGenCode = document.getElementById('btn-gen-code');
+      const btnHostRoom = document.getElementById('btn-host-room');
+      const btnJoinRoom = document.getElementById('btn-join-room');
+      const mpRosterEl = document.getElementById('mp-roster');
+
+      const hudEl = document.getElementById('hud');
+      const hudZoneEl = document.getElementById('hud-zone');
+      const hudCoordsEl = document.getElementById('hud-coords');
+      const hudMpEl = document.getElementById('hud-mp');
+      const hudSafeEl = document.getElementById('hud-safe');
+      const hudCamwalkEl = document.getElementById('hud-camwalk');
+      const hudPaceEl = document.getElementById('hud-pace');
+      const hudThreatEl = document.getElementById('hud-threat');
+
+      const promptBannerEl = document.getElementById('prompt-banner');
+      const distressBannerEl = document.getElementById('distress-banner');
+
+      const btnWalk = document.getElementById('btn-walk');
+      const btnPace = document.getElementById('btn-pace');
+      const btnCamwalk = document.getElementById('btn-camwalk');
+      const btnUse = document.getElementById('btn-use');
+      const btnVoice = document.getElementById('btn-voice');
+      const btnWalkie = document.getElementById('btn-walkie');
+      const btnRec = document.getElementById('btn-rec');
+      const btnLight = document.getElementById('btn-light');
+      const btnRecenter = document.getElementById('btn-recenter');
+
+      const adminWrapEl = document.getElementById('admin-wrap');
+      const btnAdmin = document.getElementById('btn-admin');
+      const adminDropdownEl = document.getElementById('admin-dropdown');
+
+      const pcModalEl = document.getElementById('pc-modal');
+      const pcHeaderEl = document.getElementById('pc-header');
+      const pcContentEl = document.getElementById('pc-content');
+      const tabOverview = document.getElementById('tab-overview');
+      const tabEntities = document.getElementById('tab-entities');
+      const tabDistress = document.getElementById('tab-distress');
+      const tabClose = document.getElementById('tab-close');
+      const btnSendDistress = document.getElementById('btn-send-distress');
+
+      // =====================================================================
+      // HAZMAT SUIT PALETTE & RESEARCHER IDENTITY
+      // =====================================================================
+      const SUIT_PALETTE = [
+        { name: 'YELLOW', hex: '#ffd43b', num: 0xffd43b },
+        { name: 'ORANGE', hex: '#ff922b', num: 0xff922b },
+        { name: 'CYAN',   hex: '#3bc9db', num: 0x3bc9db },
+        { name: 'LIME',   hex: '#8ce99a', num: 0x8ce99a },
+        { name: 'CORAL',  hex: '#ff6b6b', num: 0xff6b6b },
+        { name: 'VIOLET', hex: '#b197fc', num: 0xb197fc },
+        { name: 'MINT',   hex: '#38d9a9', num: 0x38d9a9 },
+        { name: 'GOLD',   hex: '#fcc419', num: 0xfcc419 }
+      ];
+
+      const AUTO_CALLSIGNS = [
+        'KANE-04', 'VANCE-11', 'SOLIS-07', 'MERCER-02',
+        'LYNN-09', 'DARROW-14', 'CROSS-06', 'VALE-12'
+      ];
+
+      function hashString(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      const fallbackCallsign = AUTO_CALLSIGNS[Math.floor(Math.random() * AUTO_CALLSIGNS.length)];
+      let researcherName = fallbackCallsign;
+      let researcherSuit = SUIT_PALETTE[0];
+
+      function computeSuitForName(name) {
+        const clean = (name || '').trim().toUpperCase();
+        if (!clean) return SUIT_PALETTE[0];
+        return SUIT_PALETTE[hashString(clean) % SUIT_PALETTE.length];
+      }
+
+      function applyResearcherIdentityUI() {
+        const raw = nameInputEl.value.trim().toUpperCase();
+        researcherName = raw || fallbackCallsign;
+        researcherSuit = computeSuitForName(researcherName);
+
+        suitPreviewEl.textContent = researcherSuit.name;
+        suitPreviewEl.style.color = researcherSuit.hex;
+        suitPreviewEl.style.borderColor = researcherSuit.hex;
+        identitySummaryEl.textContent = `CALLSIGN: ${researcherName} // HAZMAT: ${researcherSuit.name}`;
+      }
+
+      // =====================================================================
+      // ZONES & PROCEDURAL LEVEL CATALOG (14 ZONES)
+      // =====================================================================
+      const ZONES = {
+        NULL_ZONE:       { id: 'NULL_ZONE',       name: 'NULL ZONE SCAN // V2.3 MAX-DETAIL',     fogColor: 0x000000, fogDensity: 0.0,   ambient: 0.9,  surface: 'concrete', hasCeiling: false, outdoor: false },
+        LEVEL_0:         { id: 'LEVEL_0',         name: 'LEVEL 0 // THE COMPLEX (HUBS + DOORS)', fogColor: 0x2b240c, fogDensity: 0.042, ambient: 0.62, surface: 'carpet',   hasCeiling: true,  outdoor: false },
+        LEVEL_2:         { id: 'LEVEL_2',         name: 'LEVEL 2 // PIPE DREAMS',               fogColor: 0x13110e, fogDensity: 0.062, ambient: 0.34, surface: 'concrete', hasCeiling: true,  outdoor: false },
+        LEVEL_37:        { id: 'LEVEL_37',        name: 'LEVEL 37 // THE POOLROOMS',             fogColor: 0x16383c, fogDensity: 0.036, ambient: 0.78, surface: 'water',    hasCeiling: true,  outdoor: false },
+        LEVEL_5:         { id: 'LEVEL_5',         name: 'LEVEL 5 // TERROR HOTEL',               fogColor: 0x240b0e, fogDensity: 0.045, ambient: 0.52, surface: 'carpet',   hasCeiling: true,  outdoor: false },
+        RED_CITY:        { id: 'RED_CITY',        name: 'RED CITY // CRIMSON RUINS',             fogColor: 0x3b0d11, fogDensity: 0.028, ambient: 0.68, surface: 'concrete', hasCeiling: false, outdoor: true  },
+        LEVEL_94:        { id: 'LEVEL_94',        name: 'LEVEL 94 // MOTION',                    fogColor: 0x4b6884, fogDensity: 0.018, ambient: 0.88, surface: 'grass',    hasCeiling: false, outdoor: true  },
+        PITFALLS:        { id: 'PITFALLS',        name: 'THE PITFALLS // MOSAIC SHAFT',          fogColor: 0x191610, fogDensity: 0.045, ambient: 0.56, surface: 'concrete', hasCeiling: true,  outdoor: false },
+        SINGULAR_HOUSE:  { id: 'SINGULAR_HOUSE',  name: 'SINGULAR HOUSE // LIVING HALL',         fogColor: 0x241d14, fogDensity: 0.042, ambient: 0.62, surface: 'wood',     hasCeiling: true,  outdoor: false },
+        BASEMENT:        { id: 'BASEMENT',        name: 'SINGULAR HOUSE // BASEMENT',            fogColor: 0x11100e, fogDensity: 0.062, ambient: 0.35, surface: 'concrete', hasCeiling: true,  outdoor: false },
+        FF1_HALLWAY:     { id: 'FF1_HALLWAY',     name: 'FF1 // SUB-LEVEL HALLWAY',              fogColor: 0x231f10, fogDensity: 0.044, ambient: 0.58, surface: 'carpet',   hasCeiling: true,  outdoor: false },
+        REDROOMS:        { id: 'REDROOMS',        name: 'THE REDROOMS // CRIMSON MAZE',          fogColor: 0x290508, fogDensity: 0.068, ambient: 0.30, surface: 'carpet',   hasCeiling: true,  outdoor: false },
+        LEVEL_33_MALL:   { id: 'LEVEL_33_MALL',   name: 'LEVEL 33 // INFINITE MALL',             fogColor: 0x232018, fogDensity: 0.036, ambient: 0.72, surface: 'tile',     hasCeiling: true,  outdoor: false },
+        ENDLESS_LIBRARY: { id: 'ENDLESS_LIBRARY', name: 'THE ENDLESS LIBRARY',                   fogColor: 0x1d160e, fogDensity: 0.042, ambient: 0.58, surface: 'wood',     hasCeiling: true,  outdoor: false }
+      };
+
+      const ADMIN_ZONE_LIST = [
+        { id: 'LEVEL_0',         label: 'Level 0 // The Complex' },
+        { id: 'LEVEL_2',         label: 'Level 2 // Pipe Dreams' },
+        { id: 'LEVEL_37',        label: 'Level 37 // Poolrooms' },
+        { id: 'LEVEL_5',         label: 'Level 5 // Terror Hotel' },
+        { id: 'RED_CITY',        label: 'Red City' },
+        { id: 'LEVEL_94',        label: 'Level 94' },
+        { id: 'PITFALLS',        label: 'The Pitfalls' },
+        { id: 'SINGULAR_HOUSE',  label: 'Singular House' },
+        { id: 'BASEMENT',        label: 'Basement' },
+        { id: 'FF1_HALLWAY',     label: 'FF1 Hallway' },
+        { id: 'REDROOMS',        label: 'The Redrooms' },
+        { id: 'LEVEL_33_MALL',   label: 'Level 33 // Mall' },
+        { id: 'ENDLESS_LIBRARY', label: 'The Endless Library' }
+      ];
+
+      // =====================================================================
+      // THREE.JS SETUP & MAX-DETAIL PROCEDURAL PBR TEXTURES
+      // =====================================================================
+      const renderer = new THREE.WebGLRenderer({
+        canvas: arCanvas,
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 160);
+      camera.rotation.order = 'YXZ';
+      scene.add(camera);
+
+      const ambientLight = new THREE.AmbientLight(0xfff5cc, 0.65);
+      scene.add(ambientLight);
+
+      const hemiLight = new THREE.HemisphereLight(0xfff4c2, 0x2b2416, 0.35);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfff6d6, 0.75);
+      dirLight.position.set(12, 22, 10);
+      scene.add(dirLight);
+
+      const flashlight = new THREE.SpotLight(0xfff8dc, 3.6, 26, Math.PI / 4.3, 0.45, 1.15);
+      flashlight.position.set(0.14, -0.14, 0.1);
+      flashlight.target.position.set(0, -0.05, -10);
+      camera.add(flashlight);
+      camera.add(flashlight.target);
+
+      function seededNoise(x, y, seed) {
+        const n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453123;
+        return n - Math.floor(n);
+      }
+
+      function makeWallpaperTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+
+        ctx.fillStyle = '#d4be52';
+        ctx.fillRect(0, 0, 512, 512);
+
+        for (let y = 0; y < 512; y += 4) {
+          for (let x = 0; x < 512; x += 4) {
+            const g = seededNoise(x * 0.25, y * 0.25, 11);
+            if (g > 0.72) {
+              ctx.fillStyle = 'rgba(92, 74, 20, 0.09)';
+              ctx.fillRect(x, y, 4, 4);
+            } else if (g < 0.18) {
+              ctx.fillStyle = 'rgba(255, 244, 168, 0.08)';
+              ctx.fillRect(x, y, 4, 4);
+            }
+          }
+        }
+
+        for (let x = 32; x < 512; x += 64) {
+          ctx.strokeStyle = 'rgba(130, 106, 28, 0.46)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, 512);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(155, 128, 36, 0.28)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x - 10, 0);
+          ctx.lineTo(x - 10, 512);
+          ctx.moveTo(x + 10, 0);
+          ctx.lineTo(x + 10, 512);
+          ctx.stroke();
+
+          for (let y = 32; y < 512; y += 64) {
+            ctx.strokeStyle = 'rgba(116, 94, 24, 0.42)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x, y - 12);
+            ctx.lineTo(x + 9, y);
+            ctx.lineTo(x, y + 12);
+            ctx.lineTo(x - 9, y);
+            ctx.closePath();
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(116, 94, 24, 0.28)';
+            ctx.beginPath();
+            ctx.arc(x, y, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        const grad = ctx.createLinearGradient(0, 380, 0, 512);
+        grad.addColorStop(0, 'rgba(68, 56, 18, 0)');
+        grad.addColorStop(0.65, 'rgba(58, 46, 14, 0.28)');
+        grad.addColorStop(1, 'rgba(38, 28, 10, 0.62)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 380, 512, 132);
+
+        ctx.fillStyle = '#47361d';
+        ctx.fillRect(0, 480, 512, 32);
+        ctx.fillStyle = '#634b28';
+        ctx.fillRect(0, 480, 512, 5);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      function makeCarpetTexture(baseHex = '#9b8747', accentHex = '#6d5c2a', repeatX = 10, repeatY = 10) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 512, 512);
+
+        for (let y = 0; y < 512; y += 2) {
+          for (let x = 0; x < 512; x += 2) {
+            const n = seededNoise(x * 0.7, y * 0.7, 23);
+            if (n > 0.56) {
+              ctx.fillStyle = accentHex;
+              ctx.globalAlpha = 0.24;
+              ctx.fillRect(x, y, 2, 2);
+            } else if (n < 0.14) {
+              ctx.fillStyle = '#fff3b8';
+              ctx.globalAlpha = 0.08;
+              ctx.fillRect(x, y, 2, 2);
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      function makeCeilingTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#d4ceb0';
+        ctx.fillRect(0, 0, 512, 512);
+
+        for (let y = 0; y < 512; y += 4) {
+          for (let x = 0; x < 512; x += 4) {
+            const n = seededNoise(x * 0.3, y * 0.3, 37);
+            if (n > 0.65) {
+              ctx.fillStyle = 'rgba(92, 86, 66, 0.14)';
+              ctx.fillRect(x, y, 4, 4);
+            }
+          }
+        }
+
+        ctx.strokeStyle = '#7c765e';
+        ctx.lineWidth = 4;
+        for (let i = 0; i <= 512; i += 128) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0); ctx.lineTo(i, 512);
+          ctx.moveTo(0, i); ctx.lineTo(512, i);
+          ctx.stroke();
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(8, 8);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      function makeTileTexture(bgHex = '#dff5f7', lineHex = '#72b6bd', repeatX = 8, repeatY = 8) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(0, 0, 512, 512);
+
+        const grad = ctx.createLinearGradient(0, 0, 512, 512);
+        grad.addColorStop(0, 'rgba(255,255,255,0.16)');
+        grad.addColorStop(1, 'rgba(0,0,0,0.08)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        ctx.strokeStyle = lineHex;
+        ctx.lineWidth = 3;
+        for (let i = 0; i <= 512; i += 64) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0); ctx.lineTo(i, 512);
+          ctx.moveTo(0, i); ctx.lineTo(512, i);
+          ctx.stroke();
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      function makeSignTexture(title, subtitle, bgHex, borderHex, textHex) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 192;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(0, 0, 512, 192);
+        ctx.strokeStyle = borderHex;
+        ctx.lineWidth = 10;
+        ctx.strokeRect(8, 8, 496, 176);
+
+        ctx.fillStyle = borderHex;
+        [[22, 22], [490, 22], [22, 170], [490, 170]].forEach(([rx, ry]) => {
+          ctx.beginPath();
+          ctx.arc(rx, ry, 5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.fillStyle = textHex;
+        ctx.font = 'bold 42px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(title, 256, 86);
+        ctx.fillStyle = '#e7e5d8';
+        ctx.font = '24px "Courier New", monospace';
+        ctx.fillText(subtitle, 256, 138);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      const wallpaperTex = makeWallpaperTexture();
+      const carpetTex = makeCarpetTexture('#9b8747', '#6a5825', 12, 12);
+      const ceilingTex = makeCeilingTexture();
+      const poolTileTex = makeTileTexture('#dff5f7', '#72b6bd', 10, 10);
+      const mallTileTex = makeTileTexture('#d8d2c2', '#8f8772', 12, 12);
+      const hotelCarpetTex = makeCarpetTexture('#6e1522', '#c89e47', 10, 10);
+      const redroomCarpetTex = makeCarpetTexture('#5c0912', '#260206', 10, 10);
+
+      const wallMat = new THREE.MeshStandardMaterial({ map: wallpaperTex, roughness: 0.85, metalness: 0.04 });
+      const floorMat = new THREE.MeshStandardMaterial({ map: carpetTex, roughness: 0.94, metalness: 0.02 });
+      const ceilingMat = new THREE.MeshStandardMaterial({ map: ceilingTex, roughness: 0.88, metalness: 0.04 });
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0x3b4045, roughness: 0.36, metalness: 0.82 });
+      const darkIronMat = new THREE.MeshStandardMaterial({ color: 0x222528, roughness: 0.45, metalness: 0.85 });
+      const hazardMat = new THREE.MeshStandardMaterial({ color: 0xe6a82e, roughness: 0.45, metalness: 0.25 });
+      const pipeMat = new THREE.MeshStandardMaterial({ color: 0x6b442a, roughness: 0.46, metalness: 0.72 });
+      const steelPipeMat = new THREE.MeshStandardMaterial({ color: 0x7a838a, roughness: 0.32, metalness: 0.85 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x694526, roughness: 0.72, metalness: 0.08 });
+      const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x3d2614, roughness: 0.78, metalness: 0.08 });
+      const redWallMat = new THREE.MeshStandardMaterial({ color: 0x6b141c, roughness: 0.82, metalness: 0.05 });
+      const grassMat = new THREE.MeshStandardMaterial({ color: 0x4b8f3b, roughness: 0.92, metalness: 0.02 });
+      const safeFloorMat = new THREE.MeshStandardMaterial({ color: 0x2b3036, roughness: 0.55, metalness: 0.45 });
+      const safeWallMat = new THREE.MeshStandardMaterial({ color: 0x434a52, roughness: 0.48, metalness: 0.65 });
+      const bulkheadDoorMat = new THREE.MeshStandardMaterial({
+        color: 0xd98a1c,
+        emissive: 0x3a2000,
+        emissiveIntensity: 0.35,
+        roughness: 0.35,
+        metalness: 0.82
+      });
+
+      // =====================================================================
+      // WORLD STATE & COLLIDERS (INCLUDING SAFE HUBS & MECHANICAL DOORS)
+      // =====================================================================
+      const worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+
+      let currentZone = 'NULL_ZONE';
+      let wallColliders = [];
+      let doors = [];
+      let pitfalls = [];
+      let pcs = [];
+      let safeHubs = [];
+      let lightFixtures = [];
+      let animatedWater = [];
+      let entities = [];
+      const remotePlayerRigs = new Map();
+
+      let nullZoneGroup = null;
+      let nullZonePos = new THREE.Vector3(0, 1.35, -3.2);
+      let isNullFloor = false;
+
+      function clearWorld() {
+        while (worldGroup.children.length > 0) {
+          worldGroup.remove(worldGroup.children[0]);
+        }
+        wallColliders = [];
+        doors = [];
+        pitfalls = [];
+        pcs = [];
+        safeHubs = [];
+        lightFixtures = [];
+        animatedWater = [];
+        entities = [];
+        nullZoneGroup = null;
+        promptBannerEl.style.display = 'none';
+      }
+
+      function addWallCollider(w, h, d, x, y, z, mat = wallMat, opts = {}) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(x, y, z);
+        worldGroup.add(mesh);
+
+        if (opts.trim) {
+          const trimMat = opts.trimMat || darkWoodMat;
+          const baseTrim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.14, d + 0.04), trimMat);
+          baseTrim.position.set(x, y - h * 0.5 + 0.07, z);
+          worldGroup.add(baseTrim);
+
+          const crownTrim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.1, d + 0.04), trimMat);
+          crownTrim.position.set(x, y + h * 0.5 - 0.05, z);
+          worldGroup.add(crownTrim);
+        }
+
+        const pad = opts.pad !== undefined ? opts.pad : 0.36;
+        wallColliders.push({
+          minX: x - w * 0.5 - pad,
+          maxX: x + w * 0.5 + pad,
+          minZ: z - d * 0.5 - pad,
+          maxZ: z + d * 0.5 + pad,
+          blocksEntities: opts.blocksEntities !== undefined ? opts.blocksEntities : true,
+          active: true
+        });
+        return mesh;
+      }
+
+      function addCeilingGrid(width, depth, height, spacing = 4.2, emissiveHex = 0xfff3b8) {
+        const ceil = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), ceilingMat);
+        ceil.rotation.x = Math.PI / 2;
+        ceil.position.y = height;
+        worldGroup.add(ceil);
+
+        const housingMat = new THREE.MeshStandardMaterial({ color: 0x2c2f33, roughness: 0.45, metalness: 0.75 });
+        const diffuserMat = new THREE.MeshBasicMaterial({ color: emissiveHex });
+
+        for (let x = -width * 0.36; x <= width * 0.36; x += spacing * 2) {
+          for (let z = -depth * 0.36; z <= depth * 0.36; z += spacing * 2) {
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.08, 0.44), housingMat);
+            frame.position.set(x, height - 0.04, z);
+            worldGroup.add(frame);
+
+            const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.34), diffuserMat);
+            panel.rotation.x = Math.PI / 2;
+            panel.position.set(x, height - 0.085, z);
+            worldGroup.add(panel);
+
+            const ptLight = new THREE.PointLight(emissiveHex, 1.45, 9.5, 1.5);
+            ptLight.position.set(x, height - 0.35, z);
+            worldGroup.add(ptLight);
+
+            lightFixtures.push({
+              light: ptLight,
+              panel,
+              baseIntensity: 1.45,
+              baseColor: emissiveHex,
+              phase: seededNoise(x, z, 91) * Math.PI * 2
+            });
+          }
+        }
+      }
+
+      function addDetailedPipe(x1, y1, z1, x2, y2, z2, radius = 0.09, mat = pipeMat, addFlanges = true) {
+        const start = new THREE.Vector3(x1, y1, z1);
+        const end = new THREE.Vector3(x2, y2, z2);
+        const dir = new THREE.Vector3().subVectors(end, start);
+        const len = dir.length();
+        if (len < 0.02) return;
+
+        const geo = new THREE.CylinderGeometry(radius, radius, len, 10);
+        const mesh = new THREE.Mesh(geo, mat);
+        const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
+        mesh.position.copy(mid);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+        worldGroup.add(mesh);
+
+        if (addFlanges && len > 1.2) {
+          [0.25, 0.5, 0.75].forEach((t) => {
+            const p = new THREE.Vector3().lerpVectors(start, end, t);
+            const flange = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.38, radius * 1.38, 0.06, 10), steelMat);
+            flange.position.copy(p);
+            flange.quaternion.copy(mesh.quaternion);
+            worldGroup.add(flange);
+          });
+        }
+      }
+
+      function addThresholdDoor(x, z, rotY, targetZone, title, subtitle, bgHex, borderHex, textHex) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        g.rotation.y = rotY;
+
+        const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.5, 0.28), steelMat);
+        leftPost.position.set(-0.78, 1.25, 0);
+        g.add(leftPost);
+
+        const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.5, 0.28), steelMat);
+        rightPost.position.set(0.78, 1.25, 0);
+        g.add(rightPost);
+
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.18, 0.32), steelMat);
+        lintel.position.set(0, 2.55, 0);
+        g.add(lintel);
+
+        const doorMat = new THREE.MeshStandardMaterial({
+          color: borderHex,
+          emissive: borderHex,
+          emissiveIntensity: 0.28,
+          roughness: 0.42,
+          metalness: 0.55
+        });
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(1.38, 2.38, 0.12), doorMat);
+        panel.position.set(0, 1.19, 0);
+        g.add(panel);
+
+        const handlePlate = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.16), steelMat);
+        handlePlate.position.set(0.52, 1.05, 0);
+        g.add(handlePlate);
+
+        const signTex = makeSignTexture(title, subtitle, bgHex, borderHex, textHex);
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.68, 0.64), new THREE.MeshBasicMaterial({ map: signTex }));
+        sign.position.set(0, 3.02, 0.16);
+        g.add(sign);
+
+        worldGroup.add(g);
+        doors.push({
+          pos: new THREE.Vector3(x, 1.2, z),
+          targetZone,
+          label: `OPEN ${title}`
+        });
+      }
+
+      function addPitfall(x, z, radius, targetZone, label) {
+        const rim = new THREE.Mesh(
+          new THREE.TorusGeometry(radius, 0.09, 8, 24),
+          hazardMat
+        );
+        rim.rotation.x = Math.PI / 2;
+        rim.position.set(x, 0.03, z);
+        worldGroup.add(rim);
+
+        const hole = new THREE.Mesh(
+          new THREE.CircleGeometry(radius * 0.94, 24),
+          new THREE.MeshBasicMaterial({ color: 0x030302 })
+        );
+        hole.rotation.x = -Math.PI / 2;
+        hole.position.set(x, 0.02, z);
+        worldGroup.add(hole);
+
+        pitfalls.push({
+          pos: new THREE.Vector3(x, 0, z),
+          radius,
+          targetZone,
+          label
+        });
+      }
+
+      function buildEnclosedAsyncSafeHub(hubId, cx, cz, width, depth, doorSide = 'south') {
+        const H = 3.05;
+        const halfW = width * 0.5;
+        const halfD = depth * 0.5;
+        const wallThick = 0.28;
+        const doorWidth = 1.65;
+        const doorHeight = 2.45;
+
+        const deck = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), safeFloorMat);
+        deck.rotation.x = -Math.PI / 2;
+        deck.position.set(cx, 0.015, cz);
+        worldGroup.add(deck);
+
+        const hazardBorder = new THREE.Mesh(
+          new THREE.BoxGeometry(width + 0.08, 0.025, depth + 0.08),
+          hazardMat
+        );
+        hazardBorder.position.set(cx, 0.01, cz);
+        worldGroup.add(hazardBorder);
+
+        [
+          [-halfW + 0.14, -halfD + 0.14],
+          [halfW - 0.14, -halfD + 0.14],
+          [-halfW + 0.14, halfD - 0.14],
+          [halfW - 0.14, halfD - 0.14]
+        ].forEach(([ox, oz]) => {
+          const col = new THREE.Mesh(new THREE.BoxGeometry(0.28, H, 0.28), darkIronMat);
+          col.position.set(cx + ox, H * 0.5, cz + oz);
+          worldGroup.add(col);
+        });
+
+        function buildPerimeterSide(side) {
+          const hasDoor = side === doorSide;
+          const sideLen = (side === 'north' || side === 'south') ? width : depth;
+          const segSpan = (sideLen - doorWidth) * 0.5;
+
+          if (side === 'north') {
+            const z = cz - halfD;
+            if (!hasDoor) {
+              addWallCollider(width, H, wallThick, cx, H * 0.5, z, safeWallMat, { blocksEntities: true });
+            } else {
+              addWallCollider(segSpan, H, wallThick, cx - doorWidth * 0.5 - segSpan * 0.5, H * 0.5, z, safeWallMat, { blocksEntities: true });
+              addWallCollider(segSpan, H, wallThick, cx + doorWidth * 0.5 + segSpan * 0.5, H * 0.5, z, safeWallMat, { blocksEntities: true });
+              addWallCollider(doorWidth, H - doorHeight, wallThick, cx, doorHeight + (H - doorHeight) * 0.5, z, darkIronMat, { blocksEntities: true });
+            }
+          } else if (side === 'south') {
+            const z = cz + halfD;
+            if (!hasDoor) {
+              addWallCollider(width, H, wallThick, cx, H * 0.5, z, safeWallMat, { blocksEntities: true });
+            } else {
+              addWallCollider(segSpan, H, wallThick, cx - doorWidth * 0.5 - segSpan * 0.5, H * 0.5, z, safeWallMat, { blocksEntities: true });
+              addWallCollider(segSpan, H, wallThick, cx + doorWidth * 0.5 + segSpan * 0.5, H * 0.5, z, safeWallMat, { blocksEntities: true });
+              addWallCollider(doorWidth, H - doorHeight, wallThick, cx, doorHeight + (H - doorHeight) * 0.5, z, darkIronMat, { blocksEntities: true });
+            }
+          } else if (side === 'west') {
+            const x = cx - halfW;
+            if (!hasDoor) {
+              addWallCollider(wallThick, H, depth, x, H * 0.5, cz, safeWallMat, { blocksEntities: true });
+            } else {
+              addWallCollider(wallThick, H, segSpan, x, H * 0.5, cz - doorWidth * 0.5 - segSpan * 0.5, safeWallMat, { blocksEntities: true });
+              addWallCollider(wallThick, H, segSpan, x, H * 0.5, cz + doorWidth * 0.5 + segSpan * 0.5, safeWallMat, { blocksEntities: true });
+              addWallCollider(wallThick, H - doorHeight, doorWidth, x, doorHeight + (H - doorHeight) * 0.5, cz, darkIronMat, { blocksEntities: true });
+            }
+          } else if (side === 'east') {
+            const x = cx + halfW;
+            if (!hasDoor) {
+              addWallCollider(wallThick, H, depth, x, H * 0.5, cz, safeWallMat, { blocksEntities: true });
+            } else {
+              addWallCollider(wallThick, H, segSpan, x, H * 0.5, cz - doorWidth * 0.5 - segSpan * 0.5, safeWallMat, { blocksEntities: true });
+              addWallCollider(wallThick, H, segSpan, x, H * 0.5, cz + doorWidth * 0.5 + segSpan * 0.5, safeWallMat, { blocksEntities: true });
+              addWallCollider(wallThick, H - doorHeight, doorWidth, x, doorHeight + (H - doorHeight) * 0.5, cz, darkIronMat, { blocksEntities: true });
+            }
+          }
+        }
+
+        ['north', 'south', 'west', 'east'].forEach(buildPerimeterSide);
+
+        let doorX = cx;
+        let doorZ = cz;
+        let rotY = 0;
+        if (doorSide === 'south') { doorZ = cz + halfD; rotY = 0; }
+        else if (doorSide === 'north') { doorZ = cz - halfD; rotY = Math.PI; }
+        else if (doorSide === 'east') { doorX = cx + halfW; rotY = Math.PI * 0.5; }
+        else if (doorSide === 'west') { doorX = cx - halfW; rotY = -Math.PI * 0.5; }
+
+        const mechPivot = new THREE.Group();
+        mechPivot.position.set(doorX, 0, doorZ);
+        mechPivot.rotation.y = rotY;
+        worldGroup.add(mechPivot);
+
+        const doorLeaf = new THREE.Mesh(
+          new THREE.BoxGeometry(doorWidth - 0.08, doorHeight - 0.06, 0.18),
+          bulkheadDoorMat
+        );
+        doorLeaf.position.set(0, doorHeight * 0.5, 0);
+        mechPivot.add(doorLeaf);
+
+        [0.55, 1.25, 1.95].forEach((ry) => {
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(doorWidth - 0.14, 0.08, 0.22), darkIronMat);
+          rib.position.set(0, ry, 0);
+          mechPivot.add(rib);
+        });
+
+        const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff5252 });
+        const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.24), beaconMat);
+        beacon.position.set(0, doorHeight + 0.14, 0.08);
+        mechPivot.add(beacon);
+
+        const hubSignTex = makeSignTexture(
+          `${hubId} // SAFE HUB`,
+          'A-SYNC BULKHEAD LOCKDOWN',
+          '#171912',
+          '#ffd43b',
+          '#fff3ad'
+        );
+        const hubSign = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.75, 0.62),
+          new THREE.MeshBasicMaterial({ map: hubSignTex })
+        );
+        hubSign.position.set(0, doorHeight + 0.45, 0.2);
+        mechPivot.add(hubSign);
+
+        const isHoriz = doorSide === 'north' || doorSide === 'south';
+        const doorCollider = {
+          minX: isHoriz ? doorX - doorWidth * 0.5 - 0.18 : doorX - 0.42,
+          maxX: isHoriz ? doorX + doorWidth * 0.5 + 0.18 : doorX + 0.42,
+          minZ: isHoriz ? doorZ - 0.42 : doorZ - doorWidth * 0.5 - 0.18,
+          maxZ: isHoriz ? doorZ + 0.42 : doorZ + doorWidth * 0.5 + 0.18,
+          blocksEntities: true,
+          active: true
+        };
+        wallColliders.push(doorCollider);
+
+        const hubLight = new THREE.PointLight(0xffe885, 1.5, 7.5, 1.4);
+        hubLight.position.set(cx, 2.5, cz);
+        worldGroup.add(hubLight);
+
+        const desk = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.78, 0.56), steelMat);
+        desk.position.set(cx, 0.39, cz - halfD * 0.42);
+        worldGroup.add(desk);
+
+        const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.42, 0.34), darkIronMat);
+        monitor.position.set(cx, 0.99, cz - halfD * 0.42);
+        worldGroup.add(monitor);
+
+        const screen = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.46, 0.32),
+          new THREE.MeshBasicMaterial({ color: 0x51cf66 })
+        );
+        screen.position.set(cx, 0.99, cz - halfD * 0.42 + 0.18);
+        worldGroup.add(screen);
+
+        pcs.push({
+          id: hubId,
+          pos: new THREE.Vector3(cx, 1.0, cz - halfD * 0.42 + 0.35),
+          label: `USE ${hubId} PC`
+        });
+
+        const hubObj = {
+          id: hubId,
+          center: new THREE.Vector3(cx, 0, cz),
+          doorPos: new THREE.Vector3(doorX, 1.2, doorZ),
+          doorLeaf,
+          doorHeight,
+          beaconMat,
+          collider: doorCollider,
+          isOpen: false,
+          openProgress: 0
+        };
+        safeHubs.push(hubObj);
+        return hubObj;
+      }
+
+      // =====================================================================
+      // ZONE BUILDERS (ALL 14 ZONES)
+      // =====================================================================
+      function buildNullZoneScene() {
+        clearWorld();
+        currentZone = 'NULL_ZONE';
+        scene.fog = null;
+        ambientLight.intensity = ZONES.NULL_ZONE.ambient;
+        hudZoneEl.textContent = ZONES.NULL_ZONE.name;
+        hudSafeEl.textContent = 'HUB DOOR: N/A';
+
+        const angle = (Math.random() - 0.5) * Math.PI * 1.2;
+        const dist = 3.0;
+        isNullFloor = Math.random() > 0.55;
+        nullZonePos.set(
+          Math.sin(angle) * dist,
+          isNullFloor ? 0.04 : 1.35,
+          -Math.cos(angle) * dist
+        );
+
+        nullZoneGroup = new THREE.Group();
+        nullZoneGroup.position.copy(nullZonePos);
+        if (isNullFloor) {
+          nullZoneGroup.rotation.x = -Math.PI / 2;
+        } else {
+          nullZoneGroup.lookAt(0, 1.35, 0);
+        }
+
+        const core = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.45, isNullFloor ? 1.45 : 2.3),
+          new THREE.MeshBasicMaterial({
+            color: 0xffe45e,
+            transparent: true,
+            opacity: 0.72,
+            side: THREE.DoubleSide
+          })
+        );
+        core.name = 'nullCore';
+        nullZoneGroup.add(core);
+
+        const frameRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.95, 1.12, 24),
+          new THREE.MeshBasicMaterial({
+            color: 0xffb703,
+            transparent: true,
+            opacity: 0.65,
+            side: THREE.DoubleSide
+          })
+        );
+        frameRing.name = 'nullRing';
+        nullZoneGroup.add(frameRing);
+
+        worldGroup.add(nullZoneGroup);
+      }
+
+      function buildLevel0() {
+        clearWorld();
+        currentZone = 'LEVEL_0';
+        const z = ZONES.LEVEL_0;
+        scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
+        ambientLight.intensity = z.ambient;
+        hudZoneEl.textContent = z.name;
+
+        const S = 38;
+        const half = S * 0.5;
+        const H = 3.1;
+
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(S, S), floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        worldGroup.add(floor);
+
+        addCeilingGrid(S, S, H, 4.4, 0xfff3b8);
+
+        addWallCollider(S, H, 0.36, 0, H * 0.5, -half, wallMat, { trim: true });
+        addWallCollider(S, H, 0.36, 0, H * 0.5, half, wallMat, { trim: true });
+        addWallCollider(0.36, H, S, -half, H * 0.5, 0, wallMat, { trim: true });
+        addWallCollider(0.36, H, S, half, H * 0.5, 0, wallMat, { trim: true });
+
+        const partitions = [
+          [0.36, H, 10.5, -4.2, H * 0.5, -2.5],
+          [0.36, H, 10.5, 4.2, H * 0.5, -2.5],
+          [11.0, H, 0.36, -11.5, H * 0.5, -9.5],
+          [11.0, H, 0.36, 11.5, H * 0.5, -9.5],
+          [0.36, H, 8.5, -9.0, H * 0.5, -13.8],
+          [0.36, H, 8.5, 9.0, H * 0.5, -13.8],
+          [11.0, H, 0.36, -11.0, H * 0.5, 9.5],
+          [11.0, H, 0.36, 11.0, H * 0.5, 9.5],
+          [0.82, H, 0.82, 0, H * 0.5, -6.5],
+          [0.82, H, 0.82, 0, H * 0.5, 5.5]
+        ];
+        partitions.forEach(([w, h, d, x, y, zPos]) => addWallCollider(w, h, d, x, y, zPos, wallMat, { trim: true }));
+
+        addDetailedPipe(-1.8, H - 0.16, -17, -1.8, H - 0.16, 17, 0.065, steelPipeMat, true);
+        addDetailedPipe(1.8, H - 0.16, -17, 1.8, H - 0.16, 17, 0.065, steelPipeMat, true);
+
+        buildEnclosedAsyncSafeHub('HUB-ALPHA', -13.5, 2.2, 5.4, 5.2, 'east');
+        buildEnclosedAsyncSafeHub('HUB-BETA', 13.5, 2.2, 5.4, 5.2, 'west');
+
+        addThresholdDoor(-16.8, -15.5, Math.PI * 0.25, 'LEVEL_2', 'LEVEL 2', 'PIPE DREAMS', '#1b1812', '#d99b26', '#fff2a6');
+        addThresholdDoor(16.8, -15.5, -Math.PI * 0.25, 'LEVEL_37', 'POOLROOMS', 'LEVEL 37', '#0a2b30', '#3bc9db', '#e3fafc');
+        addThresholdDoor(-16.8, 15.5, Math.PI * 0.75, 'LEVEL_5', 'TERROR HOTEL', 'LEVEL 5', '#360b12', '#ff6b6b', '#ffe3e3');
+        addThresholdDoor(16.8, 15.5, -Math.PI * 0.75, 'LEVEL_94', 'LEVEL 94', 'MOTION', '#1c2e16', '#8ce99a', '#ebfbee');
+        addThresholdDoor(0, -17.6, 0, 'FF1_HALLWAY', 'FF1 HALL', 'SUB-LEVEL', '#29230d', '#ffd43b', '#fff9db');
+        addThresholdDoor(0, 17.6, Math.PI, 'LEVEL_33_MALL', 'LEVEL 33', 'INFINITE MALL', '#242119', '#fcc419', '#fff9db');
+
+        spawnBacteria(new THREE.Vector3(9.5, 0, 13.0));
+      }
+
+      function buildLevel2() {
+        clearWorld();
+        currentZone = 'LEVEL_2';
+        const z = ZONES.LEVEL_2;
+        scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
+        ambientLight.intensity = z.ambient;
+        hudZoneEl.textContent = z.name;
+        hudSafeEl.textContent = 'HUB DOOR: N/A';
+
+        const S = 34;
+        const half = S * 0.5;
+        const H = 2.9;
+        const concMat = new THREE.MeshStandardMaterial({ color: 0x3b3831, roughness: 0.9, metalness: 0.15 });
+
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(S, S), concMat);
+        floor.rotation.x = -Math.PI / 2;
+        worldGroup.add(floor);
+
+        addCeilingGrid(S, S, H, 4.8, 0xffb347);
+
+        addWallCollider(S, H, 0.4, 0, H * 0.5, -half, concMat);
+        addWallCollider(S, H, 0.4, 0, H * 0.5, half, concMat);
+        addWallCollider(0.4, H, S, -half, H * 0.5, 0, concMat);
+        addWallCollider(0.4, H, S, half, H * 0.5, 0, concMat);
+
+        const tunnelWalls = [
+          [0.4, H, 11, -4.5, H * 0.5, -2.5],
+          [0.4, H, 11, 4.5, H * 0.5, -2.5],
+          [11, H, 0.4, -10.5, H * 0.5, -8.5],
+          [11, H, 0.4, 10.5, H * 0.5, -8.5],
+          [11, H, 0.4, -10.5, H * 0.5, 8.5],
+          [11, H, 0.4, 10.5, H * 0.5, 8.5]
+        ];
+        tunnelWalls.forEach(([w, h, d, x, y, zPos]) => addWallCollider(w, h, d, x, y, zPos, concMat));
+
+        for (let i = -14; i <= 14; i += 3.5) {
+          addDetailedPipe(-half + 0.35, 0.75 + (Math.abs(i) % 2) * 0.85, i, -half + 0.35, 0.75 + (Math.abs(i) % 2) * 0.85, i + 2.8, 0.11, pipeMat, true);
+          addDetailedPipe(half - 0.35, 0.85 + ((Math.abs(i) + 1) % 2) * 0.75, i, half - 0.35, 0.85 + ((Math.abs(i) + 1) % 2) * 0.75, i + 2.8, 0.11, steelPipeMat, true);
+          addDetailedPipe(-15, H - 0.22 - ((Math.abs(i) % 3) * 0.14), i, 15, H - 0.22 - ((Math.abs(i) % 3) * 0.14), i, 0.085, pipeMat, true);
+        }
+
+        addThresholdDoor(0, -15.6, 0, 'LEVEL_0', 'LEVEL 0', 'THE COMPLEX', '#2b240c', '#ffd43b', '#fff2a6');
+        addThresholdDoor(0, 15.6, Math.PI, 'BASEMENT', 'BASEMENT', 'UTILITY', '#191714', '#adb5bd', '#f8f9fa');
+
+        spawnHound(new THREE.Vector3(9.5, 0, -11.5));
+        spawnSmiler(new THREE.Vector3(-9.5, 0, -11.5));
+      }
+
+      function buildLevel37() {
+        clearWorld();
+        currentZone = 'LEVEL_37';
+        const z = ZONES.LEVEL_37;
+        scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
+        ambientLight.intensity = z.ambient;
+        hudZoneEl.textContent = z.name;
+        hudSafeEl.textContent = 'HUB DOOR: N/A';
+
+        const S = 34;
+        const half = S * 0.5;
+        const H = 3.5;
+        const poolMat = new THREE.MeshStandardMaterial({ map: poolTileTex, roughness: 0.22, metalness: 0.12 });
+
+        const basin = new THREE.Mesh(new THREE.PlaneGeometry(S, S), poolMat);
+        basin.rotation.x = -Math.PI / 2;
+        basin.position.y = -0.18;
+        worldGroup.add(basin);
+
+        const waterMat = new THREE.MeshStandardMaterial({
+          color: 0x3bc9db,
+          emissive: 0x0b7285,
+          emissiveIntensity: 0.28,
+          transparent: true,
+          opacity: 0.62,
+          roughness: 0.08,
+          metalness: 0.25
+        });
+
+        [
+          [0, 0, 18, 18],
+          [-11, -11, 10, 10],
+          [11, 11, 10, 10]
+        ].forEach(([wx, wz, ww, wd]) => {
+          const wMesh = new THREE.Mesh(new THREE.PlaneGeometry(ww, wd, 10, 10), waterMat);
+          wMesh.rotation.x = -Math.PI / 2;
+          wMesh.position.set(wx, 0.08, wz);
+          worldGroup.add(wMesh);
+          animatedWater.push({ mesh: wMesh, baseY: 0.08, phase: wx * 0.3 + wz * 0.2 });
+        });
+
+        addCeilingGrid(S, S, H, 5.2, 0xe3fafc);
+
+        addWallCollider(S, H, 0.36, 0, H * 0.5, -half, poolMat);
+        addWallCollider(S, H, 0.36, 0, H * 0.5, half, poolMat);
+        addWallCollider(0.36, H, S, -half, H * 0.5, 0, poolMat);
+        addWallCollider(0.36, H, S, half, H * 0.5, 0, poolMat);
+
+        [
+          [9.5, H, 0.36, -7.5, H * 0.5, -5.5],
+          [9.5, H, 0.36, 7.5, H * 0.5, -5.5],
+          [9.5, H, 0.36, -7.5, H * 0.5, 5.5],
+          [9.5, H, 0.36, 7.5, H * 0.5, 5.5]
+        ].forEach(([w, h, d, x, y, zPos]) => addWallCollider(w, h, d, x, y, zPos, poolMat));
+
+        [-5.0, 5.0].forEach((px) => {
+          [-2.5, 2.5].forEach((pz) => {
+            addWallCollider(0.75, H, 0.75, px, H * 0.5, pz, poolMat);
+            const cap = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, 0.95), poolMat);
+            cap.position.set(px, H - 0.07, pz);
+            worldGroup.add(cap);
+          });
+        });
+
+        addThresholdDoor(0, -15.6, 0, 'LEVEL_0', 'LEVEL 0', 'THE COMPLEX', '#2b240c', '#ffd43b', '#fff2a6');
+        addThresholdDoor(15.6, 0, -Math.PI * 0.5, 'PITFALLS', 'PITFALLS', 'MOSAIC SHAFT', '#242016', '#e6a82e', '#fff3bf');
+
+        spawnStarfish(new THREE.Vector3(0, 0, 9.5));
+      }
+
+      function buildLevel5() {
+        clearWorld();
+        currentZone = 'LEVEL_5';
+        const z = ZONES.LEVEL_5;
+        scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
+        ambientLight.intensity = z.ambient;
+        hudZoneEl.textContent = z.name;
+        hudSafeEl.textContent = 'HUB DOOR: N/A';
+
+        const W = 28;
+        const D = 34;
+        const H = 3.1;
+        const hFloorMat = new THREE.MeshStandardMaterial({ map: hotelCarpetTex, roughness: 0.92 });
+        const hWallMat = new THREE.MeshStandardMaterial({ color: 0x38151b, roughness: 0.78 });
+
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), hFloorMat);
+        floor.rotation.x = -Math.PI / 2;
+        worldGroup.add(floor);
+
+        addCeilingGrid(W, D, H, 4.6, 0xffb38a);
+
+        addWallCollider(W, H, 0.36, 0, H * 0.5, -D * 0.5, hWallMat, { trim: true, trimMat: darkWoodMat });
+        addWallCollider(W, H, 0.36, 0, H * 0.5, D * 0.5, hWallMat, { trim: true, trimMat: darkWoodMat });
+        addWallCollider(0.36, H, D, -W * 0.5, H * 0.5, 0, hWallMat, { trim: true, trimMat: darkWoodMat });
+        addWallCollider(0.36, H, D, W * 0.5, H * 0.5, 0, hWallMat, { trim: true, trimMat: darkWoodMat });
+
+        [
+          [9.0, H, 0.36, -8.5, H * 0.5, -4.5],
+          [9.0, H, 0.36, 8.5, H * 0.5, -4.5],
+          [9.0, H, 0.36, -8.5, H * 0.5, 5.5],
+          [9.0, H, 0.36, 8.5, H * 0.5, 5.5]
+        ].forEach(([w, h, d, x, y, zPos]) => addWallCollider(w, h, d, x, y, zPos, hWallMat, { trim: true, trimMat: darkWoodMat }));
+
+        [[-9.5, -1.5], [9.5, -1.5], [-9.5, 8.5], [9.5, 8.5]].forEach(([tx, tz]) => {
+          const tbl = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.62, 0.9), darkWoodMat);
+          tbl.position.set(tx, 0.31, tz);
+          worldGroup.add(tbl);
+          const shade = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.32, 8), hazardMat);
+          shade.position.set(tx, 0.85, tz);
+          worldGroup.add(shade);
+        });
+
+        addThresholdDoor(0, -15.8, 0, 'LEVEL_0', 'LEVEL 0', 'THE COMPLEX', '#2b240c', '#ffd43b', '#fff2a6');
+        addThresholdDoor(0, 15.8, Math.PI, 'SINGULAR_HOUSE', 'SINGULAR HS', 'LIVING HALL', '#2b2014', '#d99b26', '#fff2a6');
+
+        spawnCaptainClark(new THREE.Vector3(7.5, 0, 10.0));
+      }
+
+      function buildRedCity() {
+        clearWorld();
+        currentZone = 'RED_CITY';
+        const z = ZONES.RED_CITY;
+        scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
+        ambientLight.intensity = z.ambient;
+        hudZoneEl.textContent = z.name;
+        hudSafeEl.textContent = 'HUB DOOR: N/A';
+
+        const S = 56;
+        const half = S * 0.5;
+        const groundMat = new THREE.MeshStandardMaterial({ color: 0x471216, roughness: 0.92 });
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(S, S), groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        worldGroup.add(ground);
+
+        addWallCollider(S, 8, 0.4, 0, 4, -half, redWallMat);
+        addWallCollider(S, 8, 0.4, 0, 4, half, redWallMat);
+        addWallCollider(0.4, 8, S, -half, 4, 0, redWallMat);
+        addWallCollider(0.4, 8, S, half, 4, 0, redWallMat);
+
+        [
+          [-12, -10, 6.5, 7.5, 6.5],
+          [12, -10, 7.0, 9.0, 6.0],
+          [-13, 11, 6.0, 6.0, 7.0],
+          [13, 11, 7.5, 8.5, 6.5]
+        ].forEach(([bx, bz, bw, bh, bd], idx) => {
+          addWallCollider(bw, bh, bd, bx, bh * 0.5, bz, redWallMat);
+          const cornice = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.35, 0.28, bd + 0.35), darkIronMat);
+          cornice.position.set(bx, bh, bz);
+          worldGroup.add(cornice);
+
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.2, 8), darkIronMat);
+          pole.position.set(bx + (idx % 2 === 0 ? 4.2 : -4.2), 2.1, bz);
+          worldGroup.add(pole);
+
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff5252 }));
+          bulb.position.set(bx + (idx % 2 === 0 ? 4.2 : -4.2), 4.25, bz);
+          worldGroup.add(bulb);
+        });
+
+        addWallCollider(4.4, 3.0, 0.35, 0, 1.5, -2.2, wallMat, { trim: true });
+        addWallCollider(4.4, 3.0, 0.35, 0, 1.5, 2.2, wallMat, { trim: true });
+
+        addThresholdDoor(0, 19.5, Math.PI, 'LEVEL_0', 'LEVEL 0', 'THE COMPLEX', '#2b240c', '#ffd43b', '#fff2a6');
+        addThresholdDoor(0, -19.5, 0, 'REDROOMS', 'REDROOMS', 'CRIMSON MAZE', '#36070c', '#ff6b6b', '#ffe3e3');
+
+        spawnBacteria(new THREE.Vector3(-10, 0, -15));
+        spawnCaptainClark(new THREE.Vector3(10, 0, -15));
+      }
+
+      function buildLevel94() {
+        clearWorld();
+        currentZone = 'LEVEL_94';
+        const z = ZONES.LEVEL_94;
+        scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
+        ambientLight.intensity = z.ambient;
+        hudZoneEl.textContent = z.name;
+        hudSafeEl.textContent = 'HUB DOOR: N/A';
+
+        const S = 74;
+        const half = S * 0.5;
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(S, S), grassMat);
+        ground.rotation.x = -Math.PI / 2;
+        worldGroup.add(ground);
+
+        const boundMat = new THREE.MeshBasicMaterial({ visible: false });
+        addWallCollider(S, 6, 0.4, 0, 3, -half, boundMat);
+        addWallCollider(S, 6, 0.4, 0, 3, half, boundMat);
+        addWallCollider(0.4, 6, S, -half, 3, 0, boundMat);
+        addWallCollider(0.4, 6, S, half, 3, 0, boundMat);
+
+        const houseColors = [0xd97757, 0xe3b448, 0x7aa2b8, 0xc86d51];
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x5c3324, roughness: 0.82 });
+        const winMat = new THREE.MeshBasicMaterial({ color: 0xfff3bf });
+
+        [
+          [-11, -7, 0.25],
+          [11, -8, -0.35],
+          [-13, 9, 0.45],
+          [13, 8, -0.2]
+        ].forEach(([hx, hz, rot], idx) => {
+          const g = new THREE.Group();
+          g.position.set(hx, 0, hz);
+          g.rotation.y = rot;
+
+          const bodyMat = new THREE.MeshStandardMaterial({ color: houseColors[idx % houseColors.length], roughness: 0.75 });
+          const body = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.2, 4.4), bodyMat);
+          body.position.y = 1.6;
+          g.add(body);
+
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(3.45, 2.1, 4), roofMat);
+          roof.position.y = 4.25;
+          roof.rotation.y = Math.PI * 0.25;
+          g.add(roof);
+
+          const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.35, 0.55), darkIronMat);
+          chimney.position.set(1.1, 4.5, -0.8);
+          g.add(chimney);
+
+          [-0.95, 0.95].forEach((wx) => {
+            const win = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.85), winMat);
+            win.position.set(wx, 1.75, 2.22);
+            g.add(win);
+          });
+
+          worldGroup.add(g);
+          wallColliders.push({
+            minX: hx - 2.4,
+            maxX: hx + 2.4,
+            minZ: hz - 2.4,
+            maxZ: hz + 2.4,
+            blocksEntities: true,
+            active: true
+          });
+        });
+
+        const castleMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.85 });
+        const castle = new THREE.Group();
+        castle.position.set(0, 0, -28);
+        const keep = new THREE.Mesh(new THREE.BoxGeometry(10, 8.5, 6.5), castleMat);
+        keep.position.y = 4.25;
+        castle.add(keep);
+        [-5, 5].forEach((tx) => {
+          const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, 11.5, 10), castleMat);
+          tower.position.set(tx, 5.75, 1.5);
+          castle.add(tower);
+          const spire = new THREE.Mesh(new THREE.ConeGeometry(2.1, 3.2, 10), roofMat);
+          spire.position.set(tx, 13.1, 1.5);
+          castle.add(spire);
+        });
+        worldGroup.add(castle);
+
+        addThresholdDoor(0, 15.5, Math.PI, 'LEVEL_0', 'LEVEL 0', 'THE COMPLEX', '#2b240c', '#ffd43b', '#fff2a6');
+        spawnCaptainClark(new THREE.Vector3(-8, 0, -14));
+      }
+
+      function buildPitfalls() {
+        clearWorld();
+        currentZone = 'PITFALLS';
+        const z = ZONES.PITFALLS;
+        scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
+        ambientLight.intensity = z.ambient;
+        hudZoneEl.textContent = z.name;
+        hudSafeEl.textContent = 'HUB DOOR: N/A';
+
+        const S = 26;
+        const half = S * 0.5;
+        const H = 3.4;
+        const pitFloorMat = new THREE.MeshStandardMaterial({ map: mallTileTex, roughness: 0.78 });
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(S, S), pitFloorMat);
+        floor.rotation.x = -Math.PI / 2;
+        worldGroup.add(floor);
+
+        addCeilingGrid(S, S, H, 4.4, 0xffe8a3);
+
+        addWallCollider(S, H, 0.36, 0, H * 0.5, -half, wallMat, { trim: true });
+        addWallCollider(S, H, 0.36, 0, H * 0.5, half, wallMat, { trim: true });
+        addWallCollider(0.36, H, S, -half, H * 0.5, 0, wallMat, { trim: true });
+        addWallCollider(0.36, H, S, half, H * 0.5, 0, wallMat, { trim: true });
+
+        addPitfall(-5.5, -4.5, 1.45, 'LEVEL_37', 'FALL TO POOLROOMS');
+        addPitfall(5.5, -4.5, 1.45, 'BASEMENT', 'FALL TO BASEMENT');
+        addPitfall(-5.5, 5.5, 1.45, 'REDROOMS', 'FALL TO REDROOMS');
+        addPitfall(5.5, 5.5, 1.45, 'LEVEL_2', 'FALL TO PIPE DREAMS');
+
+        addThresholdDoor(0, -11.6, 0, 'LEVEL_0', 'LEVEL 0', 'THE COMPLEX', '#2b240c', '#ffd43b', '#fff2a6');
+      }
+
+      function buildSingularHouse() {
+        clearWorld();
+        currentZone = 'SINGULAR_HOUSE';
+        const z = ZONES.SINGULAR_HOUSE;
+        scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
+        ambientLight.intensity = z.ambient;
+        hudZoneEl.textContent = z.name;
+        hudSafeEl.textContent = 'HUB DOOR: N/A';
+
+        const W = 22;
+        const D = 24;
+        const H = 3.0;
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), woodMat);
+        floor.rotation.x = -Math.PI / 2;
+        worldGroup.add(floor);
+
+        addCeilingGrid(W, D, H, 4.2, 0xffe8a3);
+
+        addWallCollider(W, H, 0.35, 0, H * 0.5, -D * 0.5, wallMat, { trim: true });
+        addWallCollider(W, H, 0.35, 0, H * 0.5, D * 0.5, wallMat, { trim: true });
+        addWallCollider(0.35, H, D, -W * 0.5, H * 0.5, 0, wallMat, { trim: true });
+        addWallCollider(0.35, H, D, W * 0.5, H * 0.5, 0, wallMat, { trim: true });
+
+        const sofa = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.85, 0.95), redWallMat);
+        sofa.position.set(-4.5, 0.425, -2.5);
+        worldGroup.add(sofa);
+        wallColliders.push({ minX: -6.1, maxX: -2.9, minZ: -3.2, maxZ: -1.8, blocksEntities: true, active: true });
+
+        const table = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.46, 0.85), darkWoodMat);
+        table.position.set(-4.5, 0.23, -1.1);
+        worldGroup.add(table);
+
+        addThresholdDoor(0, -10.8, 0, 'LEVEL_5', 'TERROR HOTEL', 'LEVEL 5', '#360b12', '#ff6b6b', '#ffe3e3');
+        addThresholdDoor(0, 10.8, Math.PI, 'BASEMENT', 'BASEMENT', 'STAIRWELL', '#191714', '#adb5bd', '#f8f9fa');
+      }
+
+      function buildBasement() {
+        clearWorld();
+        currentZone = 'BASEMENT';
+        const z = ZONES.BASEMENT;
+        scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
+        ambientLight.intensity = z.ambient;
+        hudZoneEl.textContent = z.name;
+        hudSafeEl.textContent = 'HUB DOOR: N/A';
+
+        const S = 28;
+        const half = S * 0.5;
+        const H = 2.75;
+        const concMat = new THREE.MeshStandardMaterial({ color: 0x33322e, roughness: 0.92, metalness: 0.15 });
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(S, S), concMat);
+        floor.rotation.x = -Math.PI / 2;
+        worldGroup.add(floor);
+
+        addCeilingGrid(S, S, H, 4.4, 0xffd28a);
+
+        addWallCollider(S, H, 0.36, 0, H * 0.5, -half, concMat);
+        addWallCollider(S, H, 0.36, 0, H * 0.5, half, concMat);
+        addWallCollider(0.36, H, S, -half, H * 0.5, 0, concMat);
+        addWallCollider(0.36, H, S, half, H * 0.5, 0, concMat);
+
+        addWallCollider(9.5, H, 0.36, -7.5, H * 0.5, -4.0, concMat);
+        addWallCollider(9.5, H, 0.36, 7.5, H * 0.5, -4.0, concMat);
+
+        [[-10.5, -9.5], [10.5, -9.5], [10.5, 9.5]].forEach(([bx, bz]) => {
+          const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 2.25, 12), darkIronMat);
+          tank.position.set(bx, 1.125, bz);
+          worldGroup.add(tank);
+          wallColliders.push({ minX: bx - 1.3, maxX: bx + 1.3, minZ: bz - 1.3, maxZ: bz + 1.3, blocksEntities: true, active: true });
+        });
+
+        addDetailedPipe(-12, H - 0.25, -7, 12, H - 0.25, -7, 0.11, pipeMat, true);
+        addDetailedPipe(-12, H - 0.25, 4, 12, H - 0.25, 4, 0.11, steelPipeMat, true);
+
+        addThresholdDoor(0, -12.6, 0, 'SINGULAR_HOUSE', 'LIVING HALL', 'HOUSE', '#2b2014', '#d99b26', '#fff2a6');
+        addThresholdDoor(0, 12.6, Math.PI, 'LEVEL_0', 'LEVEL 0', 'THE COMPLEX', '#2b240c', '#ffd43b', '#fff2a6');
+
+        spawnSmiler(new THREE.Vector3(7.5, 0, 8.5));
+      }
+
+      function buildFF1Hallway() {
+        clearWorld();
+        currentZone = 'FF1_HALLWAY';
+        const z = ZONES.FF1_HALLWAY;
+        scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
+        ambientLight.intensity = z.ambient;
+        hudZoneEl.textContent = z.name;
+        hudSafeEl.textContent = 'HUB DOOR: N/A';
+
+        const W = 10;
+        const D = 32;
+        const H = 3.0;
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        worldGroup.add(floor);
+
+        addCeilingGrid(W, D, H, 4.0, 0xfff3b8);
+
+        addWallCollider(W, H, 0.36, 0, H * 0.5, -D * 0.5, wallMat, { trim: true });
+        addWallCollider(W, H, 0.36, 0, H * 0.5, D * 0.5, wallMat, { trim: true });
+        addWallCollider(0.36, H, D, -W * 0.5, H * 0.5, 0, wallMat, { trim: true });
+        addWallCollider(0.36, H, D, W * 0.5, H * 0.5, 0, wallMat, { trim: true });
+
+        for (let zPos = -11; zPos <= 11; zPos += 5.5) {
+          [-W * 0.5 + 0.2, W * 0.5 - 0.2].forEach((wx) => {
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.25, 1.65), darkWoodMat);
+            frame.position.set(wx, 1.55, zPos);
+            worldGroup.add(frame);
+            const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.05), new THREE.MeshBasicMaterial({ color: 0xffe885 }));
+            pane.position.set(wx + (wx < 0 ? 0.07 : -0.07), 1.55, zPos);
+            pane.rotation.y = wx < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+            worldGroup.add(pane);
+          });
+        }
+
+        addThresholdDoor(0, -14.6, 0, 'LEVEL_0', 'LEVEL 0', 'THE COMPLEX', '#2b240c', '#ffd43b', '#fff2a6');
+        spawnBacteria(new THREE.Vector3(0, 0, -9.5));
+      }
+
+      function buildRedrooms() {
+        clearWorld();
+        currentZone = 'REDROOMS';
+        const z = ZONES.REDROOMS;
+        scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
+        ambientLight.intensity = z.ambient;
+        hudZoneEl.textContent = z.name;
+        hudSafeEl.textContent = 'HUB DOOR: N/A';
+
+        const S = 30;
+        const half = S * 0.5;
+        const H = 2.95;
+        const rrFloorMat = new THREE.MeshStandardMaterial({ map: redroomCarpetTex, roughness: 0.94 });
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(S, S), rrFloorMat);
+        floor.rotation.x = -Math.PI / 2;
+        worldGroup.add(floor);
+
+        addCeilingGrid(S, S, H, 4.2, 0xff6b6b);
+
+        addWallCollider(S, H, 0.36, 0, H * 0.5, -half, redWallMat, { trim: true, trimMat: darkIronMat });
+        addWallCollider(S, H, 0.36, 0, H * 0.5, half, redWallMat, { trim: true, trimMat: darkIronMat });
+        addWallCollider(0.36, H, S, -half, H * 0.5, 0, redWallMat, { trim: true, trimMat: darkIronMat });
+        addWallCollider(0.36, H, S, half, H * 0.5, 0, redWallMat, { trim: true, trimMat: darkIronMat });
+
+        [
+          [8.0, H, 0.36, -5.5, H * 0.5, -5.0],
+          [8.0, H, 0.36, 5.5, H * 0.5, 5.0],
+          [0.36, H, 8.0, -5.5, H * 0.5, 4.0],
+          [0.36, H, 8.0, 5.5, H * 0.5, -4.0]
+        ].forEach(([w, h, d, x, y, zPos]) => addWallCollider(w, h, d, x, y, zPos, redWallMat));
+
+        addThresholdDoor(0, -13.6, 0, 'RED_CITY', 'RED CITY', 'CRIMSON RUINS', '#3b0d11', '#ff6b6b', '#ffe3e3');
+        spawnSmiler(new THREE.Vector3(8.5, 0, 9.5));
+      }
+
+      function buildLevel33Mall() {
+        clearWorld();
+        currentZone = 'LEVEL_33_MALL';
+        const z = ZONES.LEVEL_33_MALL;
+        scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
+        ambientLight.intensity = z.ambient;
+        hudZoneEl.textContent = z.name;
+        hudSafeEl.textContent = 'HUB DOOR: N/A';
+
+        const W = 32;
+        const D = 36;
+        const H = 3.4;
+        const mallFloorMat = new THREE.MeshStandardMaterial({ map: mallTileTex, roughness: 0.72 });
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), mallFloorMat);
+        floor.rotation.x = -Math.PI / 2;
+        worldGroup.add(floor);
+
+        addCeilingGrid(W, D, H, 4.8, 0xfff8dc);
+
+        addWallCollider(W, H, 0.36, 0, H * 0.5, -D * 0.5, wallMat, { trim: true });
+        addWallCollider(W, H, 0.36, 0, H * 0.5, D * 0.5, wallMat, { trim: true });
+        addWallCollider(0.36, H, D, -W * 0.5, H * 0.5, 0, wallMat, { trim: true });
+        addWallCollider(0.36, H, D, W * 0.5, H * 0.5, 0, wallMat, { trim: true });
+
+        [[-7.5, -4.0], [7.5, -4.0], [-7.5, 6.0], [7.5, 6.0]].forEach(([kx, kz]) => {
+          const counter = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.95, 1.2), woodMat);
+          counter.position.set(kx, 0.475, kz);
+          worldGroup.add(counter);
+          wallColliders.push({ minX: kx - 1.8, maxX: kx + 1.8, minZ: kz - 0.85, maxZ: kz + 0.85, blocksEntities: true, active: true });
+        });
+
+        addThresholdDoor(0, -16.6, 0, 'LEVEL_0', 'LEVEL 0', 'THE COMPLEX', '#2b240c', '#ffd43b', '#fff2a6');
+        addThresholdDoor(0, 16.6, Math.PI, 'ENDLESS_LIBRARY', 'LIBRARY', 'ENDLESS', '#241a0e', '#e6a82e', '#fff3bf');
+
+        spawnBacteria(new THREE.Vector3(-9.5, 0, 11.5));
+      }
+
+      function buildEndlessLibrary() {
+        clearWorld();
+        currentZone = 'ENDLESS_LIBRARY';
+        const z = ZONES.ENDLESS_LIBRARY;
+        scene.fog = new THREE.FogExp2(z.fogColor, z.fogDensity);
+        ambientLight.intensity = z.ambient;
+        hudZoneEl.textContent = z.name;
+        hudSafeEl.textContent = 'HUB DOOR: N/A';
+
+        const S = 30;
+        const half = S * 0.5;
+        const H = 3.2;
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(S, S), woodMat);
+        floor.rotation.x = -Math.PI / 2;
+        worldGroup.add(floor);
+
+        addCeilingGrid(S, S, H, 4.4, 0xffe8a3);
+
+        addWallCollider(S, H, 0.36, 0, H * 0.5, -half, darkWoodMat, { trim: true });
+        addWallCollider(S, H, 0.36, 0, H * 0.5, half, darkWoodMat, { trim: true });
+        addWallCollider(0.36, H, S, -half, H * 0.5, 0, darkWoodMat, { trim: true });
+        addWallCollider(0.36, H, S, half, H * 0.5, 0, darkWoodMat, { trim: true });
+
+        const spineColors = [0x8b2635, 0x2b5876, 0x3b6e4c, 0x8c6239];
+        [-7.5, 0, 7.5].forEach((sx, sIdx) => {
+          [-6.5, 6.5].forEach((sz) => {
+            addWallCollider(4.6, 2.35, 0.55, sx, 1.175, sz, darkWoodMat, { pad: 0.42 });
+            for (let b = -1.9; b <= 1.9; b += 0.38) {
+              const book = new THREE.Mesh(
+                new THREE.BoxGeometry(0.26, 0.36, 0.62),
+                new THREE.MeshStandardMaterial({ color: spineColors[(sIdx + Math.abs(Math.round(b * 10))) % spineColors.length], roughness: 0.7 })
+              );
+              book.position.set(sx + b, 1.45, sz);
+              worldGroup.add(book);
+            }
+          });
+        });
+
+        addThresholdDoor(0, -13.6, 0, 'LEVEL_33_MALL', 'LEVEL 33', 'MALL', '#242119', '#fcc419', '#fff9db');
+        spawnSmiler(new THREE.Vector3(-9.5, 0, 10.5));
+      }
+
+      const ZONE_BUILDERS = {
+        NULL_ZONE: buildNullZoneScene,
+        LEVEL_0: buildLevel0,
+        LEVEL_2: buildLevel2,
+        LEVEL_37: buildLevel37,
+        LEVEL_5: buildLevel5,
+        RED_CITY: buildRedCity,
+        LEVEL_94: buildLevel94,
+        PITFALLS: buildPitfalls,
+        SINGULAR_HOUSE: buildSingularHouse,
+        BASEMENT: buildBasement,
+        FF1_HALLWAY: buildFF1Hallway,
+        REDROOMS: buildRedrooms,
+        LEVEL_33_MALL: buildLevel33Mall,
+        ENDLESS_LIBRARY: buildEndlessLibrary
+      };
+
+      // =====================================================================
+      // MAX-DETAIL ENTITY RIGS & ANIMATIONS (INCLUDING UPGRADED QUAD HOUND)
+      // =====================================================================
+      function createHazmatPlayerRig(suitColorNum, callsign) {
+        const g = new THREE.Group();
+        const suitMat = new THREE.MeshStandardMaterial({ color: suitColorNum, roughness: 0.52, metalness: 0.14 });
+        const foldMat = new THREE.MeshStandardMaterial({ color: suitColorNum, roughness: 0.72, metalness: 0.08 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.45, metalness: 0.65 });
+        const hazardTrimMat = new THREE.MeshStandardMaterial({ color: 0xe6a82e, roughness: 0.42, metalness: 0.35 });
+        const visorMat = new THREE.MeshStandardMaterial({
+          color: 0x132230,
+          emissive: 0x2a5c8a,
+          emissiveIntensity: 0.42,
+          roughness: 0.12,
+          metalness: 0.88
+        });
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.28), suitMat);
+        torso.position.y = 1.05;
+        g.add(torso);
+
+        const chestPlate = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.06), trimMat);
+        chestPlate.position.set(0, 1.18, 0.15);
+        g.add(chestPlate);
+
+        const chestStripe = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.04, 0.07), hazardTrimMat);
+        chestStripe.position.set(0, 1.28, 0.15);
+        g.add(chestStripe);
+
+        const belt = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.1, 0.31), trimMat);
+        belt.position.y = 0.78;
+        g.add(belt);
+
+        const beltBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.05), hazardTrimMat);
+        beltBuckle.position.set(0, 0.78, 0.16);
+        g.add(beltBuckle);
+
+        [-0.26, 0.26].forEach((px) => {
+          const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.18), trimMat);
+          pouch.position.set(px, 0.76, 0.02);
+          g.add(pouch);
+        });
+
+        [-0.27, 0.27].forEach((sx) => {
+          const pauldron = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.32), foldMat);
+          pauldron.position.set(sx, 1.32, 0);
+          pauldron.rotation.z = sx < 0 ? 0.24 : -0.24;
+          g.add(pauldron);
+        });
+
+        const manifold = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.08), trimMat);
+        manifold.position.set(0, 1.26, -0.21);
+        g.add(manifold);
+
+        [-0.12, 0.12].forEach((tx) => {
+          const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.44, 10), trimMat);
+          tank.position.set(tx, 1.08, -0.2);
+          g.add(tank);
+
+          const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.05, 10), hazardTrimMat);
+          strap.position.set(tx, 1.18, -0.2);
+          g.add(strap);
+
+          const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.032, 0.08, 8), hazardTrimMat);
+          valve.position.set(tx, 1.33, -0.2);
+          g.add(valve);
+        });
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), suitMat);
+        head.position.y = 1.56;
+        g.add(head);
+
+        const hoodCrown = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.32), foldMat);
+        hoodCrown.position.y = 1.75;
+        g.add(hoodCrown);
+
+        const visorBezel = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.21, 0.06), trimMat);
+        visorBezel.position.set(0, 1.58, 0.17);
+        g.add(visorBezel);
+
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.17, 0.07), visorMat);
+        visor.position.set(0, 1.58, 0.175);
+        g.add(visor);
+
+        const snoutMask = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.1), trimMat);
+        snoutMask.position.set(0, 1.44, 0.19);
+        g.add(snoutMask);
+
+        [-0.19, 0.19].forEach((fx) => {
+          const filterCan = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.09, 10), trimMat);
+          filterCan.rotation.z = Math.PI * 0.5;
+          filterCan.position.set(fx, 1.46, 0.12);
+          g.add(filterCan);
+        });
+
+        const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.18), suitMat);
+        leftLeg.position.set(-0.12, 0.36, 0);
+        g.add(leftLeg);
+
+        const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.18), suitMat);
+        rightLeg.position.set(0.12, 0.36, 0);
+        g.add(rightLeg);
+
+        [-0.12, 0.12].forEach((lx) => {
+          const kneePad = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.1, 0.07), trimMat);
+          kneePad.position.set(lx, 0.44, 0.095);
+          g.add(kneePad);
+
+          const boot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.24), trimMat);
+          boot.position.set(lx, 0.07, 0.02);
+          g.add(boot);
+        });
+
+        const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.56, 0.14), suitMat);
+        leftArm.position.set(-0.31, 1.05, 0);
+        g.add(leftArm);
+
+        const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.56, 0.14), suitMat);
+        rightArm.position.set(0.31, 1.05, 0);
+        g.add(rightArm);
+
+        [-0.31, 0.31].forEach((ax) => {
+          const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.078, 0.07, 8), hazardTrimMat);
+          cuff.position.set(ax, 0.82, 0);
+          g.add(cuff);
+
+          const glove = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.14), trimMat);
+          glove.position.set(ax, 0.73, 0);
+          g.add(glove);
+        });
+
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(10, 10, 8, 0.78)';
+        ctx.fillRect(8, 8, 240, 48);
+        ctx.strokeStyle = '#' + suitColorNum.toString(16).padStart(6, '0');
+        ctx.lineWidth = 4;
+        ctx.strokeRect(8, 8, 240, 48);
+        ctx.fillStyle = '#fff5b8';
+        ctx.font = 'bold 24px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(callsign || 'RESEARCHER', 128, 40);
+
+        const labelTex = new THREE.CanvasTexture(c);
+        labelTex.colorSpace = THREE.SRGBColorSpace;
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex, transparent: true }));
+        sprite.position.set(0, 2.05, 0);
+        sprite.scale.set(1.25, 0.32, 1);
+        g.add(sprite);
+
+        return {
+          group: g,
+          leftLeg,
+          rightLeg,
+          leftArm,
+          rightArm,
+          parts: [
+            torso, chestPlate, chestStripe, belt, beltBuckle, manifold,
+            head, hoodCrown, visorBezel, visor, snoutMask,
+            leftLeg, rightLeg, leftArm, rightArm
+          ],
+          torn: false
+        };
+      }
+
+      function tearApartRemoteRig(rig) {
+        if (!rig || rig.torn) return;
+        rig.torn = true;
+        for (let i = 0; i < rig.parts.length; i++) {
+          const p = rig.parts[i];
+          const angle = Math.random() * Math.PI * 2;
+          const dist = 0.45 + Math.random() * 0.9;
+          p.position.x += Math.cos(angle) * dist;
+          p.position.z += Math.sin(angle) * dist;
+          p.position.y = Math.max(0.08, p.position.y * 0.35 + Math.random() * 0.35);
+          p.rotation.set(
+            (Math.random() - 0.5) * 2.6,
+            (Math.random() - 0.5) * 2.6,
+            (Math.random() - 0.5) * 2.6
+          );
+        }
+      }
+
+      function spawnBacteria(pos) {
+        const g = new THREE.Group();
+        const boneMat = new THREE.MeshStandardMaterial({ color: 0x0b0a09, roughness: 0.48, metalness: 0.34 });
+        const tendonMat = new THREE.MeshStandardMaterial({ color: 0x181512, roughness: 0.68, metalness: 0.16 });
+        const jointMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.35, metalness: 0.45 });
+
+        const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.22), boneMat);
+        pelvis.position.set(0, 1.05, 0);
+        g.add(pelvis);
+
+        const spineSegments = [];
+        for (let s = 0; s < 8; s++) {
+          const seg = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.052 - s * 0.002, 0.064 - s * 0.002, 0.17, 10),
+            boneMat
+          );
+          seg.position.set(0, 1.15 + s * 0.15, Math.sin(s * 0.35) * 0.025);
+          seg.rotation.z = Math.sin(s * 0.7) * 0.05;
+          g.add(seg);
+          spineSegments.push(seg);
+
+          const proc = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.16, 6), tendonMat);
+          proc.position.set(0, 1.15 + s * 0.15, -0.09);
+          proc.rotation.x = -0.68;
+          g.add(proc);
+        }
+
+        const ribs = [];
+        for (let r = 0; r < 6; r++) {
+          const yPos = 1.24 + r * 0.15;
+          const radius = 0.13 + Math.sin((r / 5) * Math.PI) * 0.12;
+          const ribHoop = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.02, 8, 16), boneMat);
+          ribHoop.position.set(0, yPos, 0.02);
+          ribHoop.rotation.x = Math.PI * 0.5 + 0.16;
+          g.add(ribHoop);
+          ribs.push(ribHoop);
+
+          [-1, 1].forEach((side) => {
+            const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.01, radius * 1.45, 6), tendonMat);
+            strut.position.set(side * radius * 0.72, yPos + 0.05, 0.02);
+            strut.rotation.z = side * -0.65;
+            g.add(strut);
+          });
+        }
+
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 2.34, 0.03);
+        g.add(headGroup);
+
+        const craniumRing = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.026, 8, 16), boneMat);
+        craniumRing.rotation.y = 0.25;
+        headGroup.add(craniumRing);
+
+        const crownHalo = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.018, 8, 18), tendonMat);
+        crownHalo.position.set(0, 0.08, 0);
+        crownHalo.rotation.x = Math.PI * 0.42;
+        headGroup.add(crownHalo);
+
+        for (let t = 0; t < 7; t++) {
+          const ang = (t / 7) * Math.PI * 2;
+          const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.006, 0.42 + (t % 3) * 0.11, 6), boneMat);
+          twig.position.set(Math.cos(ang) * 0.12, 0.24 + (t % 2) * 0.07, Math.sin(ang) * 0.12);
+          twig.rotation.set(Math.sin(ang) * 0.42, ang, -Math.cos(ang) * 0.42);
+          headGroup.add(twig);
+        }
+
+        function makeArticulatedLeg(lx, lz, lenScale = 1.0) {
+          const hip = new THREE.Group();
+          hip.position.set(lx, 1.02, lz);
+
+          const hipJoint = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), jointMat);
+          hip.add(hipJoint);
+
+          const femur = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.02, 0.54 * lenScale, 8), boneMat);
+          femur.position.y = -0.27 * lenScale;
+          hip.add(femur);
+
+          const knee = new THREE.Group();
+          knee.position.set(0, -0.54 * lenScale, 0);
+
+          const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 8), jointMat);
+          knee.add(kneeJoint);
+
+          const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.011, 0.54 * lenScale, 8), tendonMat);
+          shin.position.y = -0.27 * lenScale;
+          knee.add(shin);
+
+          const clawA = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.16, 6), boneMat);
+          clawA.position.set(0, -0.55 * lenScale, 0.05);
+          clawA.rotation.x = 2.4;
+          knee.add(clawA);
+
+          const clawB = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.16, 6), boneMat);
+          clawB.position.set(0.035, -0.55 * lenScale, -0.04);
+          clawB.rotation.set(-2.35, 0, -0.35);
+          knee.add(clawB);
+
+          hip.add(knee);
+          g.add(hip);
+          return { hip, knee };
+        }
+
+        const legs = [
+          makeArticulatedLeg(-0.17, 0.05, 1.0),
+          makeArticulatedLeg(0.17, -0.05, 1.0),
+          makeArticulatedLeg(0.0, 0.15, 0.98)
+        ];
+
+        function makeArticulatedArm(ax, side) {
+          const shoulder = new THREE.Group();
+          shoulder.position.set(ax, 1.98, 0.06);
+
+          const shJoint = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), jointMat);
+          shoulder.add(shJoint);
+
+          const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.017, 0.66, 8), boneMat);
+          upperArm.position.y = -0.33;
+          shoulder.add(upperArm);
+
+          const elbow = new THREE.Group();
+          elbow.position.set(0, -0.66, 0);
+
+          const elJoint = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), jointMat);
+          elbow.add(elJoint);
+
+          const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.009, 0.72, 8), tendonMat);
+          forearm.position.y = -0.36;
+          elbow.add(forearm);
+
+          for (let f = -1; f <= 1; f++) {
+            const tendril = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.24, 6), boneMat);
+            tendril.position.set(f * 0.022, -0.76, 0.02);
+            tendril.rotation.set(Math.PI + 0.25, 0, side * f * 0.22);
+            elbow.add(tendril);
+          }
+
+          shoulder.add(elbow);
+          g.add(shoulder);
+          return { shoulder, elbow };
+        }
+
+        const leftArm = makeArticulatedArm(-0.24, -1);
+        const rightArm = makeArticulatedArm(0.24, 1);
+
+        g.position.copy(pos);
+        worldGroup.add(g);
+
+        entities.push({
+          type: 'BACTERIA',
+          mesh: g,
+          spineSegments,
+          ribs,
+          headGroup,
+          legs,
+          leftArm,
+          rightArm,
+          speed: 2.35,
+          chaseSpeed: 3.15,
+          state: 'PATROL',
+          target: new THREE.Vector3((Math.random() - 0.5) * 20, 0, (Math.random() - 0.5) * 20)
+        });
+      }
+
+      function spawnHound(pos) {
+        const g = new THREE.Group();
+        const furMat = new THREE.MeshStandardMaterial({ color: 0x161311, roughness: 0.72, metalness: 0.18 });
+        const maneMat = new THREE.MeshStandardMaterial({ color: 0x261d18, roughness: 0.8, metalness: 0.12 });
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
+        const fangMat = new THREE.MeshStandardMaterial({ color: 0xf4efe0, roughness: 0.35, metalness: 0.1 });
+
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.48, 0.62), furMat);
+        chest.position.set(0, 0.66, 0.24);
+        g.add(chest);
+
+        const rear = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.56), furMat);
+        rear.position.set(0, 0.64, -0.26);
+        g.add(rear);
+
+        const spineManes = [];
+        [-0.36, -0.14, 0.08, 0.3].forEach((mz, idx) => {
+          const ridge = new THREE.Mesh(
+            new THREE.ConeGeometry(0.11 - idx * 0.01, 0.24, 5),
+            maneMat
+          );
+          ridge.position.set(0, 0.96, mz);
+          ridge.rotation.x = -0.35;
+          g.add(ridge);
+          spineManes.push(ridge);
+        });
+
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 0.86, 0.56);
+        g.add(headGroup);
+
+        const skull = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.38), furMat);
+        headGroup.add(skull);
+
+        const snout = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.34), furMat);
+        snout.position.set(0, -0.04, 0.28);
+        headGroup.add(snout);
+
+        [-0.14, -0.04, 0.06, 0.15].forEach((cz) => {
+          const crestSpike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 5), maneMat);
+          crestSpike.position.set(0, 0.24, cz);
+          crestSpike.rotation.x = -0.45;
+          headGroup.add(crestSpike);
+        });
+
+        [-0.12, 0.12].forEach((ex) => {
+          const eye = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.05), eyeMat);
+          eye.position.set(ex, 0.06, 0.19);
+          headGroup.add(eye);
+        });
+
+        [-0.08, 0.08].forEach((fx) => {
+          const fang = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.11, 5), fangMat);
+          fang.position.set(fx, -0.16, 0.38);
+          fang.rotation.x = Math.PI;
+          headGroup.add(fang);
+        });
+
+        function makeTwoSegLeg(lx, lz) {
+          const hip = new THREE.Group();
+          hip.position.set(lx, 0.5, lz);
+          const upper = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.3, 0.14), furMat);
+          upper.position.y = -0.12;
+          hip.add(upper);
+
+          const knee = new THREE.Group();
+          knee.position.set(0, -0.24, 0);
+          const lower = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.11), furMat);
+          lower.position.y = -0.14;
+          knee.add(lower);
+
+          hip.add(knee);
+          g.add(hip);
+          return { hip, knee };
+        }
+
+        const quadLegs = [
+          makeTwoSegLeg(-0.22, 0.38),
+          makeTwoSegLeg(0.22, 0.38),
+          makeTwoSegLeg(-0.2, -0.36),
+          makeTwoSegLeg(0.2, -0.36)
+        ];
+
+        g.position.copy(pos);
+        worldGroup.add(g);
+
+        entities.push({
+          type: 'HOUND',
+          mesh: g,
+          headGroup,
+          spineManes,
+          quadLegs,
+          speed: 2.65,
+          chaseSpeed: 3.55,
+          state: 'PATROL',
+          target: new THREE.Vector3((Math.random() - 0.5) * 18, 0, (Math.random() - 0.5) * 18)
+        });
+      }
+
+      function spawnSmiler(pos) {
+        const g = new THREE.Group();
+        const bodyMat = new THREE.MeshBasicMaterial({ color: 0x050505, transparent: true, opacity: 0.92 });
+        const auraMat = new THREE.MeshBasicMaterial({ color: 0xffd43b, transparent: true, opacity: 0.28, side: THREE.DoubleSide });
+
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 12), bodyMat);
+        body.position.y = 1.55;
+        g.add(body);
+
+        const aura = new THREE.Mesh(new THREE.RingGeometry(0.58, 0.76, 20), auraMat);
+        aura.position.set(0, 1.55, 0.15);
+        g.add(aura);
+
+        const teethMat = new THREE.MeshBasicMaterial({ color: 0xfff9db });
+        for (let i = -5; i <= 5; i++) {
+          const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.08, 0.03), teethMat);
+          tooth.position.set(i * 0.065, 1.48 - Math.abs(i) * 0.008, 0.52);
+          g.add(tooth);
+        }
+
+        [-0.18, 0.18].forEach((ex) => {
+          const eye = new THREE.Mesh(new THREE.CircleGeometry(0.06, 8), teethMat);
+          eye.position.set(ex, 1.72, 0.5);
+          g.add(eye);
+        });
+
+        g.position.copy(pos);
+        worldGroup.add(g);
+
+        entities.push({
+          type: 'SMILER',
+          mesh: g,
+          speed: 1.9,
+          chaseSpeed: 2.85,
+          state: 'PATROL',
+          target: new THREE.Vector3((Math.random() - 0.5) * 18, 0, (Math.random() - 0.5) * 18)
+        });
+      }
+
+      function spawnCaptainClark(pos) {
+        const g = new THREE.Group();
+        const coatMat = new THREE.MeshStandardMaterial({ color: 0x3b1219, roughness: 0.72 });
+        const hatMat = new THREE.MeshStandardMaterial({ color: 0x1a1614, roughness: 0.65 });
+        const hookMat = new THREE.MeshStandardMaterial({ color: 0xcfd6de, roughness: 0.25, metalness: 0.9 });
+
+        const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.44, 1.35, 10), coatMat);
+        coat.position.y = 0.92;
+        g.add(coat);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.32), new THREE.MeshStandardMaterial({ color: 0xd9a782, roughness: 0.7 }));
+        head.position.y = 1.78;
+        g.add(head);
+
+        const hat = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.34, 8), hatMat);
+        hat.position.y = 2.08;
+        g.add(hat);
+
+        const hook = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 6, 12, Math.PI * 1.35), hookMat);
+        hook.position.set(0.38, 1.05, 0.25);
+        g.add(hook);
+
+        g.position.copy(pos);
+        worldGroup.add(g);
+
+        entities.push({
+          type: 'CAPTAIN_CLARK',
+          mesh: g,
+          speed: 2.05,
+          chaseSpeed: 2.95,
+          state: 'PATROL',
+          target: new THREE.Vector3((Math.random() - 0.5) * 20, 0, (Math.random() - 0.5) * 20)
+        });
+      }
+
+      function spawnStarfish(pos) {
+        const g = new THREE.Group();
+        const starMat = new THREE.MeshStandardMaterial({ color: 0xe05a47, roughness: 0.65 });
+        const center = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.22, 10), starMat);
+        center.position.y = 0.45;
+        g.add(center);
+
+        const arms = [];
+        for (let i = 0; i < 5; i++) {
+          const angle = (i / 5) * Math.PI * 2;
+          const arm = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.95, 7), starMat);
+          arm.position.set(Math.cos(angle) * 0.52, 0.45, Math.sin(angle) * 0.52);
+          arm.rotation.z = -Math.PI * 0.5;
+          arm.rotation.y = -angle;
+          g.add(arm);
+          arms.push(arm);
+        }
+
+        g.position.copy(pos);
+        worldGroup.add(g);
+
+        entities.push({
+          type: 'STARFISH',
+          mesh: g,
+          arms,
+          speed: 2.15,
+          chaseSpeed: 3.1,
+          state: 'PATROL',
+          target: new THREE.Vector3((Math.random() - 0.5) * 18, 0, (Math.random() - 0.5) * 18)
+        });
+      }
+
+      // =====================================================================
+      // AUDIO ENGINE (PROCEDURAL + REPOSITORY AUDIO ASSETS)
+      // =====================================================================
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let audioCtx = null;
+      let humGain = null;
+      let isMuted = false;
+
+      const houndAudio = new Audio('./audio/hound.mp3');
+      houndAudio.loop = true;
+      houndAudio.volume = 0.65;
+
+      const jumpscareAudio = new Audio('./jumpscare.m4a');
+      jumpscareAudio.volume = 0.9;
+
+      function ensureAudio() {
+        if (!AudioCtx) return;
+        if (!audioCtx) {
+          audioCtx = new AudioCtx();
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.value = 60;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 210;
+          humGain = audioCtx.createGain();
+          humGain.gain.value = 0.035;
+          osc.connect(filter);
+          filter.connect(humGain);
+          humGain.connect(audioCtx.destination);
+          osc.start();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        try {
+          if (houndAudio.paused && houndAudio.currentTime === 0) {
+            houndAudio.play().then(() => { houndAudio.pause(); }).catch(() => {});
+          }
+        } catch (_e) {}
+        try {
+          if (jumpscareAudio.paused && jumpscareAudio.currentTime === 0) {
+            jumpscareAudio.play().then(() => { jumpscareAudio.pause(); jumpscareAudio.currentTime = 0; }).catch(() => {});
+          }
+        } catch (_e) {}
+      }
+
+      function playFootstepSound(surface) {
+        if (isMuted || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        if (surface === 'water') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(95, now + 0.11);
+          gain.gain.setValueAtTime(0.08, now);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(110, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.08);
+          gain.gain.setValueAtTime(0.06, now);
+        }
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      }
+
+      function playMechanicalDoorSound(opening) {
+        if (isMuted || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(opening ? 95 : 145, now);
+        osc.frequency.linearRampToValueAtTime(opening ? 155 : 75, now + 0.35);
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 420;
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      }
+
+      function playJumpscareAudio() {
+        if (isMuted) return;
+        jumpscareAudio.currentTime = 0;
+        jumpscareAudio.play().catch(() => {});
+      }
+
+      function updateHoundChaseAudio(anyHoundChasing) {
+        if (isMuted || !anyHoundChasing) {
+          if (!houndAudio.paused) houndAudio.pause();
+          return;
+        }
+        if (houndAudio.paused) {
+          houndAudio.play().catch(() => {});
+        }
+      }
+
+      // =====================================================================
+      // PLAYER MOVEMENT, AR CAMERA ROTATION/PITCH & COLLISION RESOLUTION
+      // =====================================================================
+      const playerPos = new THREE.Vector3(0, 1.6, 0);
+      let playerYaw = 0;
+      let playerPitch = 0;
+      let baseYawOffset = null;
+      let basePitchOffset = null;
+      let hasArOrientation = false;
+      let isRunning = false;
+      let camWalkEnabled = true;
+      let lightOn = true;
+      let isDead = false;
+      let stepTimer = 0;
+
+      const keys = new Set();
+
+      const flowCanvas = document.createElement('canvas');
+      flowCanvas.width = 64;
+      flowCanvas.height = 48;
+      const flowCtx = flowCanvas.getContext('2d', { willReadFrequently: true });
+      let prevGray = null;
+      let flowForwardBoost = 0;
+
+      function updateOpticalFlow(dt) {
+        if (!camWalkEnabled || !videoEl.srcObject || videoEl.readyState < 2 || currentZone === 'NULL_ZONE' || isDead) {
+          flowForwardBoost = Math.max(0, flowForwardBoost - dt * 3);
+          return;
+        }
+        try {
+          flowCtx.drawImage(videoEl, 0, 0, 64, 48);
+          const data = flowCtx.getImageData(0, 0, 64, 48).data;
+          const gray = new Float32Array(64 * 48);
+          for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
+            gray[i] = data[p] * 0.3 + data[p + 1] * 0.59 + data[p + 2] * 0.11;
+          }
+          if (prevGray) {
+            let diffSum = 0;
+            for (let i = 0; i < gray.length; i++) {
+              diffSum += Math.abs(gray[i] - prevGray[i]);
+            }
+            const avgDiff = diffSum / gray.length;
+            if (avgDiff > 3.2 && avgDiff < 48) {
+              flowForwardBoost = Math.min(1.0, flowForwardBoost + dt * 2.4);
+            } else {
+              flowForwardBoost = Math.max(0, flowForwardBoost - dt * 2.2);
+            }
+          }
+          prevGray = gray;
+        } catch (_err) {
+          // Ignore canvas readback errors on restricted streams
+        }
+      }
+
+      function collidesAt(x, z, blockEntitiesOnly = false) {
+        for (let i = 0; i < wallColliders.length; i++) {
+          const c = wallColliders[i];
+          if (c.active === false) continue;
+          if (blockEntitiesOnly && !c.blocksEntities) continue;
+          if (x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function moveWithCollision(x, z, dx, dz, blockEntitiesOnly = false) {
+        const nx = x + dx;
+        const finalX = collidesAt(nx, z, blockEntitiesOnly) ? x : nx;
+        const nz = z + dz;
+        const finalZ = collidesAt(finalX, nz, blockEntitiesOnly) ? z : nz;
+        return { x: finalX, z: finalZ };
+      }
+
+      let pointerDownPos = null;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+      let isDragging = false;
+
+      window.addEventListener('pointerdown', (e) => {
+        if (isDead || pcModalEl.classList.contains('open') || startScreenEl.style.display !== 'none') return;
+        if (e.target && e.target.closest && e.target.closest('button, input, .hud-panel, .pc-panel, #admin-dropdown')) return;
+        ensureAudio();
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        isDragging = true;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging || isDead) return;
+        const dx = e.clientX - lastPointerX;
+        const dy = e.clientY - lastPointerY;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        playerYaw -= dx * 0.0055;
+        playerPitch = THREE.MathUtils.clamp(playerPitch - dy * 0.0045, -1.35, 1.35);
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        if (pointerDownPos && Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) < 10) {
+          handleContextUse();
+        }
+        pointerDownPos = null;
+      });
+
+      window.addEventListener('keydown', (e) => keys.add(e.code));
+      window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+      function handleContextUse() {
+        if (isDead) return;
+
+        if (currentZone === 'NULL_ZONE' && nullZoneGroup) {
+          const dist = playerPos.distanceTo(nullZonePos);
+          if (dist < 4.5) {
+            switchZone('LEVEL_0', new THREE.Vector3(0, 1.6, 5.5));
+            return;
+          }
+        }
+
+        for (let i = 0; i < safeHubs.length; i++) {
+          const hub = safeHubs[i];
+          if (playerPos.distanceTo(hub.doorPos) < 2.6) {
+            hub.isOpen = !hub.isOpen;
+            hub.collider.active = !hub.isOpen;
+            hub.beaconMat.color.setHex(hub.isOpen ? 0x51cf66 : 0xff5252);
+            playMechanicalDoorSound(hub.isOpen);
+            broadcastHubDoorState(hub.id, hub.isOpen);
+            return;
+          }
+        }
+
+        for (let i = 0; i < pcs.length; i++) {
+          if (playerPos.distanceTo(pcs[i].pos) < 2.4) {
+            openPcModal(pcs[i].id);
+            return;
+          }
+        }
+
+        for (let i = 0; i < doors.length; i++) {
+          if (playerPos.distanceTo(doors[i].pos) < 2.4) {
+            switchZone(doors[i].targetZone, new THREE.Vector3(0, 1.6, 6.0));
+            return;
+          }
+        }
+      }
+
+      function switchZone(zoneId, spawnPos) {
+        if (!ZONE_BUILDERS[zoneId]) return;
+        staticFlashEl.style.opacity = '0.85';
+        setTimeout(() => { staticFlashEl.style.opacity = '0'; }, 160);
+
+        ZONE_BUILDERS[zoneId]();
+        playerPos.copy(spawnPos || new THREE.Vector3(0, 1.6, 5.0));
+        baseYawOffset = null;
+        basePitchOffset = null;
+        playerYaw = 0;
+        playerPitch = 0;
+        broadcastPlayerState();
+      }
+
+      // =====================================================================
+      // PC MODAL & DISTRESS SIGNAL
+      // =====================================================================
+      let activePcId = 'HUB-ALPHA';
+
+      function openPcModal(pcId) {
+        activePcId = pcId;
+        pcHeaderEl.textContent = `A-SYNC TERMINAL // ${pcId}`;
+        renderPcTab('overview');
+        pcModalEl.classList.add('open');
+      }
+
+      function renderPcTab(tab) {
+        [tabOverview, tabEntities, tabDistress].forEach((b) => b.classList.remove('active'));
+        if (tab === 'overview') {
+          tabOverview.classList.add('active');
+          pcContentEl.textContent =
+            'PROJECT KV31 // v2.3 FIELD LOG\n' +
+            '• Enclosed A-SYNC Safe Hubs feature bulkhead doors that block hostile entities when shut.\n' +
+            '• Press USE / DOOR near a bulkhead door to toggle lockdown.\n' +
+            '• Broadcast a Distress Signal to alert connected researchers in your room.';
+        } else if (tab === 'entities') {
+          tabEntities.classList.add('active');
+          pcContentEl.textContent =
+            'HOSTILE ENTITY DOSSIER:\n' +
+            '• BACTERIA: Stalks Level 0, Red City, FF1 Hallway & Level 33 Mall.\n' +
+            '• QUAD HOUND: Prowls Level 2 tunnels; four two-segment legs, crest, red eyes & fangs.\n' +
+            '• THE SMILER: Lurks in low-light sectors (Level 2, Basement, Redrooms, Library).\n' +
+            '• CAPTAIN CLARK: Patrolling entity in Terror Hotel, Red City & Level 94.\n' +
+            '• GIANT STARFISH: Flooded Poolrooms predator.';
+        } else {
+          tabDistress.classList.add('active');
+          pcContentEl.textContent =
+            `CURRENT COORDINATES:\nZONE: ${currentZone}\nPOS: ${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)}\n\n` +
+            'Press BROADCAST DISTRESS RESCUE to transmit your position over the room link.';
+        }
+      }
+
+      tabOverview.addEventListener('click', () => renderPcTab('overview'));
+      tabEntities.addEventListener('click', () => renderPcTab('entities'));
+      tabDistress.addEventListener('click', () => renderPcTab('distress'));
+      tabClose.addEventListener('click', () => pcModalEl.classList.remove('open'));
+
+      function triggerDistressBanner(text) {
+        distressBannerEl.textContent = text;
+        distressBannerEl.style.display = 'block';
+        clearTimeout(triggerDistressBanner._timer);
+        triggerDistressBanner._timer = setTimeout(() => {
+          distressBannerEl.style.display = 'none';
+        }, 6500);
+      }
+
+      btnSendDistress.addEventListener('click', () => {
+        const msg = `DISTRESS: ${researcherName} IN ${currentZone} (${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)})`;
+        triggerDistressBanner(msg);
+        broadcastMessage({ type: 'DISTRESS', text: msg, from: researcherName });
+      });
+
+      // =====================================================================
+      // MULTIPLAYER (PEERJS), VOICE CHAT, WALKIE & ADMIN MENU
+      // =====================================================================
+      let peer = null;
+      let isHost = false;
+      let roomCode = '';
+      let localPeerId = '';
+      const dataConns = new Map();
+      const remoteMeta = new Map();
+      let localVoiceStream = null;
+      let voiceEnabled = false;
+      let walkieEnabled = true;
+
+      function generateRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = 'KV31';
+        for (let i = 0; i < 4; i++) {
+          out += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return out;
+      }
+
+      function updateAdminVisibility() {
+        adminWrapEl.style.display = isHost ? 'inline-block' : 'none';
+        if (isHost) renderAdminMenu();
+      }
+
+      function renderAdminMenu() {
+        let html = '<div class="admin-section-title">TELEPORT TO ZONE</div>';
+        ADMIN_ZONE_LIST.forEach((z) => {
+          html += `<button class="admin-item-btn" type="button" data-admin-zone="${z.id}">${z.label}</button>`;
+        });
+
+        html += '<div class="admin-section-title">WARP TO RESEARCHER</div>';
+        const peersArr = Array.from(remoteMeta.entries());
+        if (peersArr.length === 0) {
+          html += '<div class="hud-sub">NO CONNECTED RESEARCHERS</div>';
+        } else {
+          peersArr.forEach(([pid, meta]) => {
+            html += `<button class="admin-item-btn" type="button" data-admin-warp="${pid}">${meta.name || pid} (${meta.zone || 'LEVEL_0'})</button>`;
+          });
+        }
+        adminDropdownEl.innerHTML = html;
+      }
+
+      adminDropdownEl.addEventListener('click', (e) => {
+        const target = e.target.closest('button');
+        if (!target) return;
+        const zId = target.getAttribute('data-admin-zone');
+        const warpId = target.getAttribute('data-admin-warp');
+        if (zId) {
+          switchZone(zId, new THREE.Vector3(0, 1.6, 5.0));
+          adminDropdownEl.classList.remove('open');
+        } else if (warpId && remoteMeta.has(warpId)) {
+          const m = remoteMeta.get(warpId);
+          const destZone = m.zone && ZONE_BUILDERS[m.zone] ? m.zone : 'LEVEL_0';
+          const wx = typeof m.x === 'number' ? m.x : 0;
+          const wz = typeof m.z === 'number' ? m.z : 0;
+          switchZone(destZone, new THREE.Vector3(wx, 1.6, wz + 1.1));
+          adminDropdownEl.classList.remove('open');
+        }
+      });
+
+      btnAdmin.addEventListener('click', (e) => {
+        e.stopPropagation();
+        renderAdminMenu();
+        adminDropdownEl.classList.toggle('open');
+      });
+
+      window.addEventListener('click', () => {
+        adminDropdownEl.classList.remove('open');
+      });
+
+      function renderLobbyRoster() {
+        if (!peer || !roomCode) {
+          mpRosterEl.textContent = 'STATUS: STANDALONE (HOST OR JOIN TO SYNC PLAYERS & VOICE)';
+          hudMpEl.textContent = 'MP: STANDALONE';
+          return;
+        }
+        const count = remoteMeta.size + 1;
+        const roleLabel = isHost ? 'HOST / MANAGER' : 'RESEARCHER';
+        mpRosterEl.textContent = `ROOM ${roomCode} (${roleLabel}) // ${count} CONNECTED: ${researcherName}` +
+          (remoteMeta.size ? ', ' + Array.from(remoteMeta.values()).map((m) => m.name).join(', ') : '');
+        hudMpEl.textContent = `MP: ${roomCode} (${count}P)`;
+      }
+
+      function broadcastMessage(payload) {
+        const msg = Object.assign({ senderId: localPeerId }, payload);
+        dataConns.forEach((conn) => {
+          if (conn && conn.open) {
+            try {
+              conn.send(msg);
+            } catch (_err) {
+              // Ignore transient send errors
+            }
+          }
+        });
+      }
+
+      function broadcastIdentityUpdate() {
+        broadcastMessage({
+          type: 'IDENTITY',
+          name: researcherName,
+          suitNum: researcherSuit.num,
+          zone: currentZone
+        });
+        renderLobbyRoster();
+      }
+
+      function broadcastPlayerState() {
+        broadcastMessage({
+          type: 'STATE',
+          name: researcherName,
+          suitNum: researcherSuit.num,
+          zone: currentZone,
+          x: playerPos.x,
+          z: playerPos.z,
+          yaw: playerYaw
+        });
+      }
+
+      function broadcastHubDoorState(hubId, doorIsOpen) {
+        broadcastMessage({
+          type: 'HUB_DOOR',
+          zone: currentZone,
+          hubId,
+          isOpen: doorIsOpen
+        });
+      }
+
+      function broadcastPlayerDeath() {
+        broadcastMessage({
+          type: 'PLAYER_DEATH',
+          zone: currentZone,
+          x: playerPos.x,
+          z: playerPos.z
+        });
+      }
+
+      function syncRemoteRig(peerId, data) {
+        if (!peerId || peerId === localPeerId) return;
+        remoteMeta.set(peerId, Object.assign({}, remoteMeta.get(peerId), data));
+        renderLobbyRoster();
+        if (isHost) renderAdminMenu();
+
+        const sameZone = (data.zone || 'LEVEL_0') === currentZone && currentZone !== 'NULL_ZONE';
+        let rig = remotePlayerRigs.get(peerId);
+
+        if (!sameZone) {
+          if (rig && rig.group.parent) rig.group.parent.remove(rig.group);
+          return;
+        }
+
+        if (!rig) {
+          rig = createHazmatPlayerRig(data.suitNum || 0xffd43b, data.name || peerId);
+          remotePlayerRigs.set(peerId, rig);
+        }
+        if (!rig.group.parent) {
+          scene.add(rig.group);
+        }
+
+        if (typeof data.x === 'number' && typeof data.z === 'number' && !rig.torn) {
+          const prevX = rig.group.position.x;
+          const prevZ = rig.group.position.z;
+          rig.group.position.set(data.x, 0, data.z);
+          if (typeof data.yaw === 'number') {
+            rig.group.rotation.y = data.yaw;
+          }
+          const moved = Math.hypot(data.x - prevX, data.z - prevZ);
+          if (moved > 0.004) {
+            const t = performance.now() * 0.012;
+            rig.leftLeg.rotation.x = Math.sin(t) * 0.55;
+            rig.rightLeg.rotation.x = -Math.sin(t) * 0.55;
+            rig.leftArm.rotation.x = -Math.sin(t) * 0.4;
+            rig.rightArm.rotation.x = Math.sin(t) * 0.4;
+          }
+        }
+      }
+
+      function attachDataConnection(conn) {
+        const remoteId = conn.peer;
+        dataConns.set(remoteId, conn);
+
+        conn.on('open', () => {
+          broadcastPlayerState();
+          if (voiceEnabled && localVoiceStream && peer) {
+            try {
+              peer.call(remoteId, localVoiceStream);
+            } catch (_err) {
+              // Ignore call race
+            }
+          }
+        });
+
+        conn.on('data', (msg) => {
+          if (!msg || typeof msg !== 'object') return;
+          const sid = msg.senderId || remoteId;
+          if (msg.type === 'STATE' || msg.type === 'IDENTITY') {
+            syncRemoteRig(sid, msg);
+          } else if (msg.type === 'HUB_DOOR' && msg.zone === currentZone) {
+            const hub = safeHubs.find((h) => h.id === msg.hubId);
+            if (hub) {
+              hub.isOpen = !!msg.isOpen;
+              hub.collider.active = !hub.isOpen;
+              hub.beaconMat.color.setHex(hub.isOpen ? 0x51cf66 : 0xff5252);
+            }
+          } else if (msg.type === 'PLAYER_DEATH') {
+            const rig = remotePlayerRigs.get(sid);
+            if (rig && msg.zone === currentZone) {
+              if (typeof msg.x === 'number' && typeof msg.z === 'number') {
+                rig.group.position.set(msg.x, 0, msg.z);
+              }
+              tearApartRemoteRig(rig);
+            }
+          } else if (msg.type === 'DISTRESS' && walkieEnabled) {
+            triggerDistressBanner(msg.text || `DISTRESS FROM ${sid}`);
+          }
+        });
+
+        conn.on('close', () => {
+          dataConns.delete(remoteId);
+          remoteMeta.delete(remoteId);
+          const rig = remotePlayerRigs.get(remoteId);
+          if (rig && rig.group.parent) rig.group.parent.remove(rig.group);
+          remotePlayerRigs.delete(remoteId);
+          renderLobbyRoster();
+        });
+      }
+
+      function setupPeerSession(hostMode) {
+        if (!PeerLib) {
+          mpRosterEl.textContent = 'PEERJS UNAVAILABLE IN THIS ENVIRONMENT.';
+          return;
+        }
+        const code = (roomCodeInputEl.value || '').trim().toUpperCase() || generateRoomCode();
+        roomCodeInputEl.value = code;
+        roomCode = code;
+        isHost = hostMode;
+
+        if (peer) {
+          try { peer.destroy(); } catch (_err) {}
+          peer = null;
+        }
+        dataConns.clear();
+        remoteMeta.clear();
+
+        const targetPeerId = hostMode ? `ASYNC-KV31-${code}` : undefined;
+        peer = targetPeerId ? new PeerLib(targetPeerId) : new PeerLib();
+
+        peer.on('open', (id) => {
+          localPeerId = id;
+          updateAdminVisibility();
+          renderLobbyRoster();
+          if (!hostMode) {
+            const hostConn = peer.connect(`ASYNC-KV31-${code}`, { reliable: true });
+            attachDataConnection(hostConn);
+          }
+        });
+
+        peer.on('connection', (conn) => {
+          attachDataConnection(conn);
+        });
+
+        peer.on('call', (call) => {
+          call.answer(voiceEnabled && localVoiceStream ? localVoiceStream : undefined);
+          call.on('stream', (remoteStream) => {
+            if (!walkieEnabled) return;
+            const audio = new Audio();
+            audio.srcObject = remoteStream;
+            audio.autoplay = true;
+            audio.play().catch(() => {});
+          });
+        });
+
+        peer.on('error', (err) => {
+          mpRosterEl.textContent = `MP NOTICE: ${err && err.type ? err.type.toUpperCase() : 'CONNECTION ISSUE'}`;
+        });
+      }
+
+      btnGenCode.addEventListener('click', () => {
+        roomCodeInputEl.value = generateRoomCode();
+      });
+
+      btnHostRoom.addEventListener('click', () => setupPeerSession(true));
+      btnJoinRoom.addEventListener('click', () => setupPeerSession(false));
+
+      btnVoice.addEventListener('click', async () => {
+        if (!voiceEnabled) {
+          try {
+            if (!localVoiceStream && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+              localVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            }
+            voiceEnabled = true;
+            btnVoice.textContent = 'VOICE: ON';
+            btnVoice.classList.add('voice-active');
+            if (peer && localVoiceStream) {
+              dataConns.forEach((_conn, remoteId) => {
+                try { peer.call(remoteId, localVoiceStream); } catch (_err) {}
+              });
+            }
+          } catch (_err) {
+            btnVoice.textContent = 'VOICE: DENIED';
+          }
+        } else {
+          voiceEnabled = false;
+          btnVoice.textContent = 'VOICE: OFF';
+          btnVoice.classList.remove('voice-active');
+        }
+      });
+
+      btnWalkie.addEventListener('click', () => {
+        walkieEnabled = !walkieEnabled;
+        btnWalkie.textContent = walkieEnabled ? 'WALKIE: ON' : 'WALKIE: MUTED';
+        btnWalkie.classList.toggle('active', walkieEnabled);
+      });
+
+      // =====================================================================
+      // FOOTAGE RECORDING (CANVAS + CAMERA + MICROPHONE)
+      // =====================================================================
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let isRecording = false;
+      let recStream = null;
+
+      function startFootageRecording() {
+        if (isRecording) return;
+        try {
+          const recCanvas = document.createElement('canvas');
+          recCanvas.width = arCanvas.width || 1280;
+          recCanvas.height = arCanvas.height || 720;
+          const rctx = recCanvas.getContext('2d');
+
+          const tracks = [];
+          const canvasStream = recCanvas.captureStream(24);
+          canvasStream.getVideoTracks().forEach((t) => tracks.push(t));
+
+          if (localVoiceStream) {
+            localVoiceStream.getAudioTracks().forEach((t) => tracks.push(t));
+          }
+
+          recStream = new MediaStream(tracks);
+          recordedChunks = [];
+
+          const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+            ? 'video/webm;codecs=vp9,opus'
+            : (MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '');
+
+          mediaRecorder = mimeType ? new MediaRecorder(recStream, { mimeType }) : new MediaRecorder(recStream);
+          mediaRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+          };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(recordedChunks, { type: mimeType || 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `KV31_v2_3_${researcherName}_${Date.now()}.webm`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+          };
+
+          const drawRecFrame = () => {
+            if (!isRecording) return;
+            rctx.fillStyle = '#050504';
+            rctx.fillRect(0, 0, recCanvas.width, recCanvas.height);
+            if (videoEl.srcObject && videoEl.readyState >= 2) {
+              try { rctx.drawImage(videoEl, 0, 0, recCanvas.width, recCanvas.height); } catch (_e) {}
+            }
+            try { rctx.drawImage(arCanvas, 0, 0, recCanvas.width, recCanvas.height); } catch (_e) {}
+
+            rctx.fillStyle = 'rgba(10, 10, 8, 0.72)';
+            rctx.fillRect(16, 16, 360, 54);
+            rctx.fillStyle = '#ff4d4d';
+            rctx.beginPath();
+            rctx.arc(36, 43, 8, 0, Math.PI * 2);
+            rctx.fill();
+            rctx.fillStyle = '#fff5b8';
+            rctx.font = 'bold 18px "Courier New", monospace';
+            rctx.fillText(`● REC // ${researcherName} // ${currentZone}`, 54, 49);
+
+            requestAnimationFrame(drawRecFrame);
+          };
+
+          isRecording = true;
+          btnRec.textContent = 'STOP REC';
+          btnRec.classList.add('rec-active');
+          mediaRecorder.start(250);
+          drawRecFrame();
+        } catch (_err) {
+          btnRec.textContent = 'REC N/A';
+        }
+      }
+
+      function stopFootageRecording() {
+        if (!isRecording) return;
+        isRecording = false;
+        btnRec.textContent = 'REC FOOTAGE';
+        btnRec.classList.remove('rec-active');
+        try {
+          if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+            mediaRecorder.stop();
+          }
+        } catch (_err) {}
+        if (recStream) {
+          recStream.getTracks().forEach((t) => {
+            if (t.kind === 'video') t.stop();
+          });
+          recStream = null;
+        }
+      }
+
+      btnRec.addEventListener('click', () => {
+        if (isRecording) stopFootageRecording();
+        else startFootageRecording();
+      });
+
+      // =====================================================================
+      // HUD BUTTONS & AR DEVICE ORIENTATION (YAW + HEAD PITCH)
+      // =====================================================================
+      let walkActive = false;
+
+      btnWalk.addEventListener('click', () => {
+        ensureAudio();
+        walkActive = !walkActive;
+        btnWalk.classList.toggle('active', walkActive);
+      });
+
+      btnPace.addEventListener('click', () => {
+        isRunning = !isRunning;
+        btnPace.textContent = isRunning ? 'PACE: RUN' : 'PACE: WALK';
+        hudPaceEl.textContent = isRunning ? 'PACE: RUN' : 'PACE: WALK';
+      });
+
+      btnCamwalk.addEventListener('click', () => {
+        camWalkEnabled = !camWalkEnabled;
+        btnCamwalk.textContent = camWalkEnabled ? 'CAM WALK: ON' : 'CAM WALK: OFF';
+        hudCamwalkEl.textContent = camWalkEnabled ? 'CAM WALK: ON (OPTICAL)' : 'CAM WALK: OFF';
+      });
+
+      btnUse.addEventListener('click', handleContextUse);
+
+      btnLight.addEventListener('click', () => {
+        lightOn = !lightOn;
+        flashlight.intensity = lightOn ? 3.6 : 0;
+        btnLight.textContent = lightOn ? 'LIGHT: ON' : 'LIGHT: OFF';
+      });
+
+      btnRecenter.addEventListener('click', () => {
+        baseYawOffset = null;
+        basePitchOffset = null;
+        playerYaw = 0;
+        playerPitch = 0;
+        if (currentZone === 'NULL_ZONE') {
+          buildNullZoneScene();
+        }
+      });
+
+      let targetArYaw = 0;
+      let targetArPitch = 0;
+
+      window.addEventListener('deviceorientation', (e) => {
+        if (typeof e.alpha !== 'number' || typeof e.beta !== 'number') return;
+        hasArOrientation = true;
+
+        const alphaRad = THREE.MathUtils.degToRad(e.alpha);
+        const betaRad = THREE.MathUtils.degToRad(e.beta);
+
+        const rawPitch = betaRad - Math.PI * 0.5;
+        if (baseYawOffset === null) baseYawOffset = alphaRad;
+        if (basePitchOffset === null) basePitchOffset = rawPitch;
+
+        targetArYaw = -(alphaRad - baseYawOffset);
+        targetArPitch = THREE.MathUtils.clamp(-(rawPitch - basePitchOffset), -1.35, 1.35);
+      }, true);
+
+      // =====================================================================
+      // INITIALIZATION & MAIN SIMULATION LOOP
+      // =====================================================================
+      async function initCameraFeed() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          statusNoteEl.textContent = 'Camera API unavailable; using 3D Complex viewport.';
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false
+          });
+          videoEl.srcObject = stream;
+          await videoEl.play().catch(() => {});
+        } catch (_err) {
+          statusNoteEl.textContent = 'Camera permission skipped; 3D view active.';
+        }
+      }
+
+      async function requestMotionPermissionIfNeeded() {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          try {
+            await DeviceOrientationEvent.requestPermission();
+          } catch (_err) {
+            // Ignore motion permission rejection
+          }
+        }
+      }
+
+      startBtn.addEventListener('click', async () => {
+        applyResearcherIdentityUI();
+        ensureAudio();
+        await requestMotionPermissionIfNeeded();
+        await initCameraFeed();
+
+        startScreenEl.style.display = 'none';
+        hudEl.style.display = 'flex';
+        buildNullZoneScene();
+        broadcastIdentityUpdate();
+      });
+
+      function triggerPlayerDeath(entityType) {
+        if (isDead) return;
+        isDead = true;
+        updateHoundChaseAudio(false);
+        playJumpscareAudio();
+        broadcastPlayerDeath();
+
+        bloodOverlayEl.style.opacity = '1';
+        staticFlashEl.style.opacity = '0.9';
+        deathSubEl.textContent = `CAUGHT BY ${entityType} — RE-INSERTING INTO LEVEL 0...`;
+        deathScreenEl.style.opacity = '1';
+
+        setTimeout(() => {
+          bloodOverlayEl.style.opacity = '0';
+          staticFlashEl.style.opacity = '0';
+          deathScreenEl.style.opacity = '0';
+          isDead = false;
+          switchZone('LEVEL_0', new THREE.Vector3(0, 1.6, 5.5));
+        }, 1800);
+      }
+
+      function animateEntity(ent, dt, elapsed) {
+        const m = ent.mesh;
+        const distToPlayer = Math.hypot(playerPos.x - m.position.x, playerPos.z - m.position.z);
+        const detectDist = ent.type === 'SMILER' ? (lightOn ? 6.5 : 10.5) : 11.0;
+
+        if (distToPlayer < detectDist) {
+          ent.state = 'CHASE';
+          ent.target.copy(playerPos);
+        } else if (distToPlayer > detectDist + 5.0) {
+          ent.state = 'PATROL';
+        }
+
+        const moveSpd = ent.state === 'CHASE' ? ent.chaseSpeed : ent.speed;
+        if (ent.state === 'PATROL' && Math.hypot(ent.target.x - m.position.x, ent.target.z - m.position.z) < 1.2) {
+          ent.target.set((Math.random() - 0.5) * 22, 0, (Math.random() - 0.5) * 22);
+        }
+
+        const dx = ent.target.x - m.position.x;
+        const dz = ent.target.z - m.position.z;
+        const len = Math.hypot(dx, dz) || 1;
+        const stepX = (dx / len) * moveSpd * dt;
+        const stepZ = (dz / len) * moveSpd * dt;
+
+        const next = moveWithCollision(m.position.x, m.position.z, stepX, stepZ, true);
+        if (Math.abs(next.x - m.position.x) < 0.0005 && Math.abs(next.z - m.position.z) < 0.0005 && ent.state === 'PATROL') {
+          ent.target.set((Math.random() - 0.5) * 22, 0, (Math.random() - 0.5) * 22);
+        } else {
+          m.position.x = next.x;
+          m.position.z = next.z;
+        }
+
+        m.rotation.y = Math.atan2(dx, dz);
+
+        if (ent.type === 'BACTERIA') {
+          const swing = Math.sin(elapsed * (ent.state === 'CHASE' ? 16 : 7)) * 0.58;
+          ent.legs.forEach((leg, idx) => {
+            const phase = swing + (idx === 1 ? Math.PI : idx * 0.65);
+            leg.hip.rotation.x = phase;
+            leg.knee.rotation.x = Math.max(0, -Math.cos(phase)) * 0.65;
+          });
+          ent.leftArm.shoulder.rotation.x = 0.55 + Math.sin(elapsed * 11) * 0.28;
+          ent.leftArm.elbow.rotation.x = -0.35 + Math.cos(elapsed * 11) * 0.2;
+          ent.rightArm.shoulder.rotation.x = 0.55 - Math.sin(elapsed * 11) * 0.28;
+          ent.rightArm.elbow.rotation.x = -0.35 - Math.cos(elapsed * 11) * 0.2;
+          if (ent.headGroup) {
+            ent.headGroup.rotation.z = Math.sin(elapsed * 6.5) * 0.16;
+            ent.headGroup.rotation.x = ent.state === 'CHASE' ? 0.18 : 0.0;
+          }
+          if (ent.spineSegments) {
+            ent.spineSegments.forEach((seg, sIdx) => {
+              seg.rotation.z = Math.sin(elapsed * 8 + sIdx * 0.55) * 0.08;
+            });
+          }
+        } else if (ent.type === 'HOUND') {
+          const freq = ent.state === 'CHASE' ? 18 : 9;
+          const phase = elapsed * freq;
+          ent.quadLegs.forEach((leg, idx) => {
+            const p = phase + (idx % 2 === 0 ? 0 : Math.PI) + (idx < 2 ? 0.5 : 0);
+            leg.hip.rotation.x = Math.sin(p) * 0.65;
+            leg.knee.rotation.x = Math.max(0, -Math.cos(p)) * 0.65;
+          });
+          if (ent.headGroup) {
+            ent.headGroup.rotation.x = ent.state === 'CHASE' ? 0.22 + Math.sin(phase * 2) * 0.12 : Math.sin(elapsed * 3) * 0.06;
+          }
+          if (ent.spineManes) {
+            ent.spineManes.forEach((s, idx) => {
+              s.scale.y = ent.state === 'CHASE' ? 1.25 + Math.sin(phase + idx) * 0.15 : 1.0;
+            });
+          }
+        } else if (ent.type === 'STARFISH' && ent.arms) {
+          ent.arms.forEach((arm, idx) => {
+            arm.rotation.z = -Math.PI * 0.5 + Math.sin(elapsed * 8 + idx) * 0.25;
+          });
+        }
+
+        if (distToPlayer < 0.95 && !isDead) {
+          triggerPlayerDeath(ent.type);
+        }
+
+        return ent.type === 'HOUND' && ent.state === 'CHASE';
+      }
+
+      const clock = new THREE.Clock();
+      let lastBroadcastTime = 0;
+
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        updateOpticalFlow(dt);
+
+        if (hasArOrientation && !isDragging && !isDead) {
+          playerYaw = THREE.MathUtils.lerp(playerYaw, targetArYaw, Math.min(1, dt * 14));
+          playerPitch = THREE.MathUtils.lerp(playerPitch, targetArPitch, Math.min(1, dt * 14));
+        }
+
+        if (!isDead) {
+          let fwd = 0;
+          let right = 0;
+          const forwardPressed = keys.has('KeyW') || keys.has('ArrowUp') || walkActive;
+          if (forwardPressed) fwd += 1;
+          if (keys.has('KeyS') || keys.has('ArrowDown')) fwd -= 1;
+          if (keys.has('KeyD') || keys.has('ArrowRight')) right += 1;
+          if (keys.has('KeyA') || keys.has('ArrowLeft')) right -= 1;
+
+          if (fwd > 0 && flowForwardBoost > 0.05) {
+            fwd = Math.min(1.25, fwd + flowForwardBoost * 0.45);
+          } else if (fwd === 0 && flowForwardBoost > 0.08 && currentZone !== 'NULL_ZONE') {
+            fwd = flowForwardBoost * 0.85;
+          }
+
+          if (keys.has('ShiftLeft') || keys.has('ShiftRight')) {
+            isRunning = true;
+            btnPace.textContent = 'PACE: RUN';
+            hudPaceEl.textContent = 'PACE: RUN';
+          }
+
+          const baseSpeed = isRunning ? 4.4 : 2.55;
+          const sinY = Math.sin(playerYaw);
+          const cosY = Math.cos(playerYaw);
+          const moveX = (-sinY * fwd + cosY * right) * baseSpeed * dt;
+          const moveZ = (-cosY * fwd - sinY * right) * baseSpeed * dt;
+
+          if (Math.hypot(moveX, moveZ) > 0.0001) {
+            const moved = moveWithCollision(playerPos.x, playerPos.z, moveX, moveZ, false);
+            playerPos.x = moved.x;
+            playerPos.z = moved.z;
+
+            stepTimer += dt * (isRunning ? 1.5 : 1.0);
+            if (stepTimer >= 0.48) {
+              stepTimer = 0;
+              playFootstepSound(ZONES[currentZone] ? ZONES[currentZone].surface : 'carpet');
+            }
+          }
+        }
+
+        const isMovingForward = walkActive || keys.has('KeyW') || keys.has('ArrowUp');
+        const headBob = ((isMovingForward ? 1 : 0) + flowForwardBoost > 0.1) ? Math.sin(elapsed * 9) * 0.025 : 0;
+        camera.position.set(playerPos.x, playerPos.y + headBob, playerPos.z);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = playerYaw;
+        camera.rotation.x = THREE.MathUtils.clamp(playerPitch + headBob * 0.45, -1.45, 1.45);
+
+        let nearestHubStatus = 'HUB DOOR: N/A';
+        for (let i = 0; i < safeHubs.length; i++) {
+          const hub = safeHubs[i];
+          const targetOpen = hub.isOpen ? 1 : 0;
+          hub.openProgress += (targetOpen - hub.openProgress) * Math.min(1, dt * 8);
+          hub.doorLeaf.position.y = hub.doorHeight * 0.5 + hub.openProgress * (hub.doorHeight * 0.88);
+          if (playerPos.distanceTo(hub.center) < 5.5) {
+            nearestHubStatus = `${hub.id} DOOR: ${hub.isOpen ? 'OPEN' : 'LOCKED'}`;
+          }
+        }
+        if (safeHubs.length > 0) hudSafeEl.textContent = nearestHubStatus;
+
+        for (let i = 0; i < lightFixtures.length; i++) {
+          const lf = lightFixtures[i];
+          const wave = Math.sin(elapsed * 19 + lf.phase) * Math.sin(elapsed * 37 + lf.phase * 1.7);
+          const dim = wave > 0.72 ? 0.25 : 1.0;
+          lf.light.intensity = lf.baseIntensity * dim;
+        }
+
+        for (let i = 0; i < animatedWater.length; i++) {
+          const aw = animatedWater[i];
+          aw.mesh.position.y = aw.baseY + Math.sin(elapsed * 2.4 + aw.phase) * 0.015;
+        }
+
+        let promptText = '';
+        if (currentZone === 'NULL_ZONE' && nullZoneGroup) {
+          const core = nullZoneGroup.getObjectByName('nullCore');
+          const ring = nullZoneGroup.getObjectByName('nullRing');
+          if (core) core.material.opacity = 0.55 + Math.sin(elapsed * 5) * 0.18;
+          if (ring) ring.rotation.z = elapsed * 0.6;
+          if (playerPos.distanceTo(nullZonePos) < 4.5) {
+            promptText = 'NULL ZONE DETECTED — TAP OR PRESS USE / DOOR TO ENTER LEVEL 0';
+          }
+        } else if (!isDead) {
+          for (let i = 0; i < safeHubs.length; i++) {
+            if (playerPos.distanceTo(safeHubs[i].doorPos) < 2.6) {
+              promptText = `PRESS USE / DOOR TO ${safeHubs[i].isOpen ? 'LOCK' : 'OPEN'} ${safeHubs[i].id} BULKHEAD`;
+              break;
+            }
+          }
+          if (!promptText) {
+            for (let i = 0; i < pcs.length; i++) {
+              if (playerPos.distanceTo(pcs[i].pos) < 2.4) {
+                promptText = `PRESS USE / DOOR FOR ${pcs[i].label}`;
+                break;
+              }
+            }
+          }
+          if (!promptText) {
+            for (let i = 0; i < doors.length; i++) {
+              if (playerPos.distanceTo(doors[i].pos) < 2.4) {
+                promptText = `PRESS USE / DOOR TO ${doors[i].label}`;
+                break;
+              }
+            }
+          }
+          if (!promptText) {
+            for (let i = 0; i < pitfalls.length; i++) {
+              const pf = pitfalls[i];
+              if (Math.hypot(playerPos.x - pf.pos.x, playerPos.z - pf.pos.z) < pf.radius * 0.85) {
+                switchZone(pf.targetZone, new THREE.Vector3(0, 1.6, 5.5));
+                break;
+              }
+            }
+          }
+        }
+
+        if (promptText) {
+          promptBannerEl.textContent = promptText;
+          promptBannerEl.style.display = 'block';
+        } else {
+          promptBannerEl.style.display = 'none';
+        }
+
+        let anyHoundChasing = false;
+        let anyThreatChasing = false;
+        for (let i = 0; i < entities.length; i++) {
+          const chasing = animateEntity(entities[i], dt, elapsed);
+          if (chasing) anyHoundChasing = true;
+          if (entities[i].state === 'CHASE') anyThreatChasing = true;
+        }
+        updateHoundChaseAudio(anyHoundChasing);
+        hudThreatEl.textContent = anyThreatChasing ? 'ENTITY: PURSUIT!' : 'ENTITY: DORMANT';
+
+        const deg = Math.round(((THREE.MathUtils.radToDeg(playerYaw) % 360) + 360) % 360);
+        hudCoordsEl.textContent = `POS: ${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)} | YAW: ${deg}°`;
+
+        if (elapsed - lastBroadcastTime > 0.08) {
+          lastBroadcastTime = elapsed;
+          broadcastPlayerState();
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      // Boot defaults
+      nameInputEl.value = fallbackCallsign;
+      roomCodeInputEl.value = generateRoomCode();
+      applyResearcherIdentityUI();
+      renderLobbyRoster();
+      updateAdminVisibility();
+      animate();
+    })();
+  </script>
+</body>
+</html>
