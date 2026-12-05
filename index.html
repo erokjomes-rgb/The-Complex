@@ -3541,7 +3541,8 @@
         if (!isDead) {
           let fwd = 0;
           let right = 0;
-          if (keys.has('KeyW') || keys.has('ArrowUp') || walkFwdHeld) fwd += 1;
+          const forwardPressed = keys.has('KeyW') || keys.has('ArrowUp') || walkFwdHeld || btnWalkFwd.classList.contains('active');
+          if (forwardPressed) fwd += 1;
           if (keys.has('KeyS') || keys.has('ArrowDown')) fwd -= 1;
           if (keys.has('KeyD') || keys.has('ArrowRight')) right += 1;
           if (keys.has('KeyA') || keys.has('ArrowLeft')) right -= 1;
@@ -3577,7 +3578,8 @@
           }
         }
 
-        const headBob = (Math.hypot(walkFwdHeld ? 1 : 0, flowForwardBoost) > 0.1) ? Math.sin(elapsed * 9) * 0.025 : 0;
+        const isMovingForward = walkFwdHeld || btnWalkFwd.classList.contains('active') || keys.has('KeyW') || keys.has('ArrowUp');
+        const headBob = ((isMovingForward ? 1 : 0) + flowForwardBoost > 0.1) ? Math.sin(elapsed * 9) * 0.025 : 0;
         camera.position.set(playerPos.x, playerPos.y + headBob, playerPos.z);
         camera.rotation.order = 'YXZ';
         camera.rotation.y = playerYaw;
