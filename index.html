@@ -3309,8 +3309,11 @@
         btnWalkFwd.classList.toggle('active', walkFwdHeld);
       }
 
-      btnWalkFwd.addEventListener('pointerdown', (e) => {
+      // Use capture-phase listeners on btnWalkFwd and stopPropagation so #touch-layer (z-index: 2)
+      // never treats pressing WALK FWD as a screen look-drag or tap-to-use.
+      function onWalkFwdPress(e) {
         e.preventDefault();
+        e.stopPropagation();
         ensureAudio();
         try {
           if (typeof btnWalkFwd.setPointerCapture === 'function' && e.pointerId !== undefined) {
@@ -3318,27 +3321,30 @@
           }
         } catch (_err) {}
         setWalkFwdHeld(true);
-      });
-      btnWalkFwd.addEventListener('pointerup', (e) => {
-        e.preventDefault();
+      }
+
+      function onWalkFwdRelease(e) {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
         setWalkFwdHeld(false);
-      });
-      btnWalkFwd.addEventListener('pointerleave', () => setWalkFwdHeld(false));
-      btnWalkFwd.addEventListener('pointercancel', () => setWalkFwdHeld(false));
-      btnWalkFwd.addEventListener('lostpointercapture', () => setWalkFwdHeld(false));
-      btnWalkFwd.addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        ensureAudio();
-        setWalkFwdHeld(true);
-      }, { passive: false });
-      btnWalkFwd.addEventListener('touchend', (e) => {
-        e.preventDefault();
-        setWalkFwdHeld(false);
-      }, { passive: false });
-      btnWalkFwd.addEventListener('touchcancel', () => setWalkFwdHeld(false));
+      }
+
+      btnWalkFwd.addEventListener('pointerdown', onWalkFwdPress, { capture: true });
+      btnWalkFwd.addEventListener('pointerup', onWalkFwdRelease, { capture: true });
+      btnWalkFwd.addEventListener('pointerleave', () => setWalkFwdHeld(false), { capture: true });
+      btnWalkFwd.addEventListener('pointercancel', () => setWalkFwdHeld(false), { capture: true });
+      btnWalkFwd.addEventListener('lostpointercapture', () => setWalkFwdHeld(false), { capture: true });
+      btnWalkFwd.addEventListener('touchstart', onWalkFwdPress, { passive: false, capture: true });
+      btnWalkFwd.addEventListener('touchend', onWalkFwdRelease, { passive: false, capture: true });
+      btnWalkFwd.addEventListener('touchcancel', () => setWalkFwdHeld(false), { capture: true });
       window.addEventListener('pointerup', () => {
         if (walkFwdHeld) setWalkFwdHeld(false);
       });
+      window.addEventListener('touchend', () => {
+        if (walkFwdHeld) setWalkFwdHeld(false);
+      }, { passive: true });
       window.addEventListener('blur', () => {
         if (walkFwdHeld) setWalkFwdHeld(false);
       });
