@@ -2663,12 +2663,14 @@
       }
 
       // =====================================================================
-      // PLAYER MOVEMENT, OPTICAL-FLOW CAM WALK & COLLISION RESOLUTION
+      // PLAYER MOVEMENT, AR CAMERA ROTATION/PITCH & COLLISION RESOLUTION
       // =====================================================================
       const playerPos = new THREE.Vector3(0, 1.6, 0);
       let playerYaw = 0;
       let playerPitch = 0;
       let baseYawOffset = null;
+      let basePitchOffset = null;
+      let hasArOrientation = false;
       let isRunning = false;
       let camWalkEnabled = true;
       let lightOn = true;
@@ -2756,7 +2758,7 @@
         lastPointerX = e.clientX;
         lastPointerY = e.clientY;
         playerYaw -= dx * 0.0055;
-        playerPitch = THREE.MathUtils.clamp(playerPitch - dy * 0.0045, -1.2, 1.2);
+        playerPitch = THREE.MathUtils.clamp(playerPitch - dy * 0.0045, -1.35, 1.35);
       });
 
       window.addEventListener('pointerup', (e) => {
@@ -2816,6 +2818,8 @@
 
         ZONE_BUILDERS[zoneId]();
         playerPos.copy(spawnPos || new THREE.Vector3(0, 1.6, 5.0));
+        baseYawOffset = null;
+        basePitchOffset = null;
         playerYaw = 0;
         playerPitch = 0;
         broadcastPlayerState();
@@ -3298,7 +3302,7 @@
       });
 
       // =====================================================================
-      // HUD BUTTONS & DEVICE ORIENTATION
+      // HUD BUTTONS & AR DEVICE ORIENTATION (YAW + HEAD PITCH)
       // =====================================================================
       btnWalkFwd.addEventListener('pointerdown', () => { walkFwdHeld = true; btnWalkFwd.classList.add('active'); });
       btnWalkFwd.addEventListener('pointerup', () => { walkFwdHeld = false; btnWalkFwd.classList.remove('active'); });
@@ -3327,6 +3331,7 @@
 
       btnRecenter.addEventListener('click', () => {
         baseYawOffset = null;
+        basePitchOffset = null;
         playerYaw = 0;
         playerPitch = 0;
         if (currentZone === 'NULL_ZONE') {
@@ -3334,12 +3339,23 @@
         }
       });
 
+      let targetArYaw = 0;
+      let targetArPitch = 0;
+
       window.addEventListener('deviceorientation', (e) => {
         if (typeof e.alpha !== 'number' || typeof e.beta !== 'number') return;
+        hasArOrientation = true;
+
         const alphaRad = THREE.MathUtils.degToRad(e.alpha);
+        const betaRad = THREE.MathUtils.degToRad(e.beta);
+
+        // In portrait/AR camera hold, beta ~ PI/2 (90 deg) is level horizon; tilting up reduces beta, tilting down increases beta
+        const rawPitch = betaRad - Math.PI * 0.5;
         if (baseYawOffset === null) baseYawOffset = alphaRad;
-        playerYaw = -(alphaRad - baseYawOffset);
-        playerPitch = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(e.beta - 75) * 0.65, -1.1, 1.1);
+        if (basePitchOffset === null) basePitchOffset = rawPitch;
+
+        targetArYaw = -(alphaRad - baseYawOffset);
+        targetArPitch = THREE.MathUtils.clamp(-(rawPitch - basePitchOffset), -1.35, 1.35);
       }, true);
 
       // =====================================================================
@@ -3483,6 +3499,11 @@
 
         updateOpticalFlow(dt);
 
+        if (hasArOrientation && !isDragging && !isDead) {
+          playerYaw = THREE.MathUtils.lerp(playerYaw, targetArYaw, Math.min(1, dt * 14));
+          playerPitch = THREE.MathUtils.lerp(playerPitch, targetArPitch, Math.min(1, dt * 14));
+        }
+
         if (!isDead) {
           let fwd = 0;
           let right = 0;
@@ -3522,13 +3543,11 @@
           }
         }
 
-        camera.position.set(
-          playerPos.x,
-          playerPos.y + Math.sin(elapsed * 9) * (Math.hypot(walkFwdHeld ? 1 : 0, flowForwardBoost) > 0.1 ? 0.025 : 0.006),
-          playerPos.z
-        );
+        const headBob = (Math.hypot(walkFwdHeld ? 1 : 0, flowForwardBoost) > 0.1) ? Math.sin(elapsed * 9) * 0.025 : 0;
+        camera.position.set(playerPos.x, playerPos.y + headBob, playerPos.z);
+        camera.rotation.order = 'YXZ';
         camera.rotation.y = playerYaw;
-        camera.rotation.x = playerPitch;
+        camera.rotation.x = THREE.MathUtils.clamp(playerPitch + headBob * 0.45, -1.45, 1.45);
 
         // Animate mechanical safe hub bulkhead doors
         let nearestHubStatus = 'HUB DOOR: N/A';
