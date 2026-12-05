@@ -33,7 +33,7 @@
       background: #050504;
     }
 
-    #ar-canvas {
+    #-canvas {
       position: fixed;
       inset: 0;
       width: 100%;
@@ -46,7 +46,7 @@
       position: fixed;
       inset: 0;
       z-index: 2;
-      background: transparent;
+      background: transpent;
       pointer-events: none;
     }
 
@@ -2776,8 +2776,10 @@
       }
 
       // =====================================================================
+// =====================================================================
       // PLAYER MOVEMENT, AR CAMERA ROTATION/PITCH & COLLISION RESOLUTION
       // =====================================================================
+      const PLAYER_RADIUS = 0.32;
       const playerPos = new THREE.Vector3(0, 1.6, 0);
       let playerYaw = 0;
       let playerPitch = 0;
@@ -2796,7 +2798,12 @@
           const c = wallColliders[i];
           if (c.active === false) continue;
           if (blockEntitiesOnly && !c.blocksEntities) continue;
-          if (x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ) {
+          if (
+            x + PLAYER_RADIUS >= c.minX &&
+            x - PLAYER_RADIUS <= c.maxX &&
+            z + PLAYER_RADIUS >= c.minZ &&
+            z - PLAYER_RADIUS <= c.maxZ
+          ) {
             return true;
           }
         }
@@ -2804,11 +2811,24 @@
       }
 
       function moveWithCollision(x, z, dx, dz, blockEntitiesOnly = false) {
-        const nx = x + dx;
-        const finalX = collidesAt(nx, z, blockEntitiesOnly) ? x : nx;
-        const nz = z + dz;
-        const finalZ = collidesAt(finalX, nz, blockEntitiesOnly) ? z : nz;
-        return { x: finalX, z: finalZ };
+        const subSteps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.15));
+        const sx = dx / subSteps;
+        const sz = dz / subSteps;
+        let curX = x;
+        let curZ = z;
+
+        for (let s = 0; s < subSteps; s++) {
+          const nx = curX + sx;
+          if (!collidesAt(nx, curZ, blockEntitiesOnly)) {
+            curX = nx;
+          }
+          const nz = curZ + sz;
+          if (!collidesAt(curX, nz, blockEntitiesOnly)) {
+            curZ = nz;
+          }
+        }
+
+        return { x: curX, z: curZ };
       }
 
       let pointerDownPos = null;
@@ -3587,7 +3607,7 @@
         const dt = Math.min(clock.getDelta(), 0.05);
         const elapsed = clock.getElapsedTime();
 
-        if (hasArOrientation && !isDragging && !isDead) {
+        if (hasArOrientation && !isDragging && !walkPressed && !isDead) {
           playerYaw = THREE.MathUtils.lerp(playerYaw, targetArYaw, Math.min(1, dt * 14));
           playerPitch = THREE.MathUtils.lerp(playerPitch, targetArPitch, Math.min(1, dt * 14));
         }
@@ -3602,17 +3622,13 @@
           }
 
           const speed = isRunning ? 4.4 : 2.55;
-          let stepX = 0;
-          let stepZ = 0;
-
-          if (walkPressed) {
-  stepX += -Math.sin(playerYaw) * speed * dt;
-  stepZ += -Math.cos(playerYaw) * speed * dt;
-  isMovingForward = true;
-}
-
           let fwd = 0;
           let right = 0;
+
+          if (walkPressed) {
+            fwd += 1;
+            isMovingForward = true;
+          }
           if (keys.has('KeyW') || keys.has('ArrowUp')) {
             fwd += 1;
             isMovingForward = true;
@@ -3622,21 +3638,25 @@
           if (keys.has('KeyA') || keys.has('ArrowLeft')) right -= 1;
 
           if (fwd !== 0 || right !== 0) {
+            const len = Math.hypot(fwd, right);
+            const nf = fwd / len;
+            const nr = right / len;
             const sinY = Math.sin(playerYaw);
             const cosY = Math.cos(playerYaw);
-            stepX += (-sinY * fwd + cosY * right) * speed * dt;
-            stepZ += (-cosY * fwd - sinY * right) * speed * dt;
-          }
+            const stepX = (-sinY * nf + cosY * nr) * speed * dt;
+            const stepZ = (-cosY * nf - sinY * nr) * speed * dt;
 
-          if (Math.hypot(stepX, stepZ) > 0.0001) {
             const moved = moveWithCollision(playerPos.x, playerPos.z, stepX, stepZ, false);
+            const actuallyMoved = Math.hypot(moved.x - playerPos.x, moved.z - playerPos.z) > 0.0001;
             playerPos.x = moved.x;
             playerPos.z = moved.z;
 
-            stepTimer += dt * (isRunning ? 1.5 : 1.0);
-            if (stepTimer >= 0.48) {
-              stepTimer = 0;
-              playFootstepSound(ZONES[currentZone] ? ZONES[currentZone].surface : 'carpet');
+            if (actuallyMoved) {
+              stepTimer += dt * (isRunning ? 1.5 : 1.0);
+              if (stepTimer >= 0.48) {
+                stepTimer = 0;
+                playFootstepSound(ZONES[currentZone] ? ZONES[currentZone].surface : 'carpet');
+              }
             }
           }
         }
