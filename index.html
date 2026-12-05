@@ -478,7 +478,6 @@
       </div>
 
       <div class="hud-panel" id="hud-status">
-        <div id="hud-camwalk">CAM WALK: ON (OPTICAL)</div>
         <div id="hud-pace">PACE: WALK</div>
         <div id="hud-threat">ENTITY: DORMANT</div>
       </div>
@@ -489,9 +488,8 @@
 
     <div class="hud-bottom">
       <div class="control-group">
-        <button class="hud-btn" id="btn-walk-fwd" type="button">WALK FWD</button>
+        <button class="hud-btn" id="btn-walk" type="button">WALK</button>
         <button class="hud-btn" id="btn-pace" type="button">PACE: WALK</button>
-        <button class="hud-btn" id="btn-camwalk" type="button">CAM WALK: ON</button>
         <button class="hud-btn" id="btn-use" type="button">USE / DOOR</button>
       </div>
 
@@ -578,7 +576,7 @@
 
     <button id="start-btn" type="button">INITIALIZE AR LINK</button>
     <div id="status-note">
-      Requires camera &amp; motion sensors on mobile/tablet; mouse drag + WASD/arrow keys also work on desktop.
+      Requires camera &amp; motion sensors on mobile/tablet; mouse drag also works on desktop.
     </div>
   </div>
 
@@ -656,16 +654,14 @@
       const hudCoordsEl = document.getElementById('hud-coords');
       const hudMpEl = document.getElementById('hud-mp');
       const hudSafeEl = document.getElementById('hud-safe');
-      const hudCamwalkEl = document.getElementById('hud-camwalk');
       const hudPaceEl = document.getElementById('hud-pace');
       const hudThreatEl = document.getElementById('hud-threat');
 
       const promptBannerEl = document.getElementById('prompt-banner');
       const distressBannerEl = document.getElementById('distress-banner');
 
-      const btnWalkFwd = document.getElementById('btn-walk-fwd');
+      const btnWalk = document.getElementById('btn-walk');
       const btnPace = document.getElementById('btn-pace');
-      const btnCamwalk = document.getElementById('btn-camwalk');
       const btnUse = document.getElementById('btn-use');
       const btnVoice = document.getElementById('btn-voice');
       const btnWalkie = document.getElementById('btn-walkie');
@@ -2274,6 +2270,22 @@
         };
       }
 
+      function animateHazmatRigWalkCycle(rig, isWalking, elapsed) {
+        if (!rig || rig.torn) return;
+        if (isWalking) {
+          const t = elapsed * 10;
+          rig.leftLeg.rotation.x = Math.sin(t) * 0.55;
+          rig.rightLeg.rotation.x = -Math.sin(t) * 0.55;
+          rig.leftArm.rotation.x = -Math.sin(t) * 0.4;
+          rig.rightArm.rotation.x = Math.sin(t) * 0.4;
+        } else {
+          rig.leftLeg.rotation.x = 0;
+          rig.rightLeg.rotation.x = 0;
+          rig.leftArm.rotation.x = 0;
+          rig.rightArm.rotation.x = 0;
+        }
+      }
+
       function tearApartRemoteRig(rig) {
         if (!rig || rig.torn) return;
         rig.torn = true;
@@ -2298,7 +2310,6 @@
         const tendonMat = new THREE.MeshStandardMaterial({ color: 0x181512, roughness: 0.68, metalness: 0.16 });
         const jointMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.35, metalness: 0.45 });
 
-        // Multi-segment articulated spinal column + pelvic cradle
         const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.22), boneMat);
         pelvis.position.set(0, 1.05, 0);
         g.add(pelvis);
@@ -2320,7 +2331,6 @@
           g.add(proc);
         }
 
-        // Flared ribcage / thoracic hoops + dorsal struts
         const ribs = [];
         for (let r = 0; r < 6; r++) {
           const yPos = 1.24 + r * 0.15;
@@ -2339,7 +2349,6 @@
           });
         }
 
-        // Crowns/crests of wired twigs & cranial cage
         const headGroup = new THREE.Group();
         headGroup.position.set(0, 2.34, 0.03);
         g.add(headGroup);
@@ -2361,7 +2370,6 @@
           headGroup.add(twig);
         }
 
-        // Articulated multi-joint legs (hip -> femur -> knee -> shin -> claw foot)
         function makeArticulatedLeg(lx, lz, lenScale = 1.0) {
           const hip = new THREE.Group();
           hip.position.set(lx, 1.02, lz);
@@ -2404,7 +2412,6 @@
           makeArticulatedLeg(0.0, 0.15, 0.98)
         ];
 
-        // Long jointed arms with forearm/hand tendrils
         function makeArticulatedArm(ax, side) {
           const shoulder = new THREE.Group();
           shoulder.position.set(ax, 1.98, 0.06);
@@ -2680,7 +2687,36 @@
       const jumpscareAudio = new Audio('./jumpscare.m4a');
       jumpscareAudio.volume = 0.9;
 
+      const htmlAudioElements = [houndAudio, jumpscareAudio];
+      let htmlAudioUnlocked = false;
+
+      function unlockHtmlAudioElements() {
+        if (htmlAudioUnlocked) return;
+        htmlAudioUnlocked = true;
+        for (let i = 0; i < htmlAudioElements.length; i++) {
+          const el = htmlAudioElements[i];
+          if (!el) continue;
+          try {
+            const p = el.play();
+            if (p && typeof p.then === 'function') {
+              p.then(() => {
+                try {
+                  el.pause();
+                  el.currentTime = 0;
+                } catch (_e) {}
+              }).catch(() => {});
+            } else {
+              el.pause();
+              el.currentTime = 0;
+            }
+          } catch (_err) {
+            // Ignore Safari media unlock error before ready
+          }
+        }
+      }
+
       function ensureAudio() {
+        unlockHtmlAudioElements();
         if (!AudioCtx) return;
         if (!audioCtx) {
           audioCtx = new AudioCtx();
@@ -2762,7 +2798,7 @@
       }
 
       // =====================================================================
-      // PLAYER MOVEMENT, AR CAMERA ROTATION/PITCH & COLLISION RESOLUTION
+      // PLAYER CAMERA ORIENTATION & SINGLE WALK BUTTON MOVEMENT
       // =====================================================================
       const playerPos = new THREE.Vector3(0, 1.6, 0);
       let playerYaw = 0;
@@ -2771,50 +2807,10 @@
       let basePitchOffset = null;
       let hasArOrientation = false;
       let isRunning = false;
-      let camWalkEnabled = true;
       let lightOn = true;
-      let walkFwdHeld = false;
+      let walkPressed = false;
       let isDead = false;
       let stepTimer = 0;
-
-      const keys = new Set();
-
-      const flowCanvas = document.createElement('canvas');
-      flowCanvas.width = 64;
-      flowCanvas.height = 48;
-      const flowCtx = flowCanvas.getContext('2d', { willReadFrequently: true });
-      let prevGray = null;
-      let flowForwardBoost = 0;
-
-      function updateOpticalFlow(dt) {
-        if (!camWalkEnabled || !videoEl.srcObject || videoEl.readyState < 2 || currentZone === 'NULL_ZONE' || isDead) {
-          flowForwardBoost = Math.max(0, flowForwardBoost - dt * 3);
-          return;
-        }
-        try {
-          flowCtx.drawImage(videoEl, 0, 0, 64, 48);
-          const data = flowCtx.getImageData(0, 0, 64, 48).data;
-          const gray = new Float32Array(64 * 48);
-          for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
-            gray[i] = data[p] * 0.3 + data[p + 1] * 0.59 + data[p + 2] * 0.11;
-          }
-          if (prevGray) {
-            let diffSum = 0;
-            for (let i = 0; i < gray.length; i++) {
-              diffSum += Math.abs(gray[i] - prevGray[i]);
-            }
-            const avgDiff = diffSum / gray.length;
-            if (avgDiff > 3.2 && avgDiff < 48) {
-              flowForwardBoost = Math.min(1.0, flowForwardBoost + dt * 2.4);
-            } else {
-              flowForwardBoost = Math.max(0, flowForwardBoost - dt * 2.2);
-            }
-          }
-          prevGray = gray;
-        } catch (_err) {
-          // Ignore canvas readback errors on restricted streams
-        }
-      }
 
       function collidesAt(x, z, blockEntitiesOnly = false) {
         for (let i = 0; i < wallColliders.length; i++) {
@@ -2841,8 +2837,6 @@
       let lastPointerY = 0;
       let isDragging = false;
 
-      // Listen on window and ignore clicks/drags originating on HUD buttons or modals
-      // so #touch-layer never blocks HUD controls while still supporting drag-to-look and tap-to-use.
       window.addEventListener('pointerdown', (e) => {
         if (isDead || pcModalEl.classList.contains('open') || startScreenEl.style.display !== 'none') return;
         if (e.target && e.target.closest && e.target.closest('button, input, .hud-panel, .pc-panel, #admin-dropdown')) return;
@@ -2871,9 +2865,6 @@
         }
         pointerDownPos = null;
       });
-
-      window.addEventListener('keydown', (e) => keys.add(e.code));
-      window.addEventListener('keyup', (e) => keys.delete(e.code));
 
       function handleContextUse() {
         if (isDead) return;
@@ -2944,23 +2935,35 @@
         if (tab === 'overview') {
           tabOverview.classList.add('active');
           pcContentEl.textContent =
-            'PROJECT KV31 // v2.3 FIELD LOG\n' +
-            '• Enclosed A-SYNC Safe Hubs feature bulkhead doors that block hostile entities when shut.\n' +
-            '• Press USE / DOOR near a bulkhead door to toggle lockdown.\n' +
+            'PROJECT KV31 // v2.3 FIELD LOG
+' +
+            '• Enclosed A-SYNC Safe Hubs feature bulkhead doors that block hostile entities when shut.
+' +
+            '• Press USE / DOOR near a bulkhead door to toggle lockdown.
+' +
             '• Broadcast a Distress Signal to alert connected researchers in your room.';
         } else if (tab === 'entities') {
           tabEntities.classList.add('active');
           pcContentEl.textContent =
-            'HOSTILE ENTITY DOSSIER:\n' +
-            '• BACTERIA: Stalks Level 0, Red City, FF1 Hallway & Level 33 Mall.\n' +
-            '• QUAD HOUND: Prowls Level 2 tunnels; four two-segment legs, crest, red eyes & fangs.\n' +
-            '• THE SMILER: Lurks in low-light sectors (Level 2, Basement, Redrooms, Library).\n' +
-            '• CAPTAIN CLARK: Patrolling entity in Terror Hotel, Red City & Level 94.\n' +
+            'HOSTILE ENTITY DOSSIER:
+' +
+            '• BACTERIA: Stalks Level 0, Red City, FF1 Hallway & Level 33 Mall.
+' +
+            '• QUAD HOUND: Prowls Level 2 tunnels; four two-segment legs, crest, red eyes & fangs.
+' +
+            '• THE SMILER: Lurks in low-light sectors (Level 2, Basement, Redrooms, Library).
+' +
+            '• CAPTAIN CLARK: Patrolling entity in Terror Hotel, Red City & Level 94.
+' +
             '• GIANT STARFISH: Flooded Poolrooms predator.';
         } else {
           tabDistress.classList.add('active');
           pcContentEl.textContent =
-            `CURRENT COORDINATES:\nZONE: ${currentZone}\nPOS: ${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)}\n\n` +
+            `CURRENT COORDINATES:
+ZONE: ${currentZone}
+POS: ${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)}
+
+` +
             'Press BROADCAST DISTRESS RESCUE to transmit your position over the room link.';
         }
       }
@@ -3154,13 +3157,7 @@
             rig.group.rotation.y = data.yaw;
           }
           const moved = Math.hypot(data.x - prevX, data.z - prevZ);
-          if (moved > 0.004) {
-            const t = performance.now() * 0.012;
-            rig.leftLeg.rotation.x = Math.sin(t) * 0.55;
-            rig.rightLeg.rotation.x = -Math.sin(t) * 0.55;
-            rig.leftArm.rotation.x = -Math.sin(t) * 0.4;
-            rig.rightArm.rotation.x = Math.sin(t) * 0.4;
-          }
+          animateHazmatRigWalkCycle(rig, moved > 0.004, performance.now() * 0.001);
         }
       }
 
@@ -3253,6 +3250,7 @@
           call.on('stream', (remoteStream) => {
             if (!walkieEnabled) return;
             const audio = new Audio();
+            htmlAudioElements.push(audio);
             audio.srcObject = remoteStream;
             audio.autoplay = true;
             audio.play().catch(() => {});
@@ -3406,61 +3404,53 @@
       // =====================================================================
       // HUD BUTTONS & AR DEVICE ORIENTATION (YAW + HEAD PITCH)
       // =====================================================================
-      function setWalkFwdHeld(held) {
-        walkFwdHeld = !!held;
-        btnWalkFwd.classList.toggle('active', walkFwdHeld);
+      function setWalkPressed(pressed) {
+        walkPressed = !!pressed;
+        btnWalk.classList.toggle('active', walkPressed);
       }
 
-      // Use capture-phase listeners on btnWalkFwd and stopPropagation so #touch-layer (z-index: 2)
-      // never treats pressing WALK FWD as a screen look-drag or tap-to-use.
-      function onWalkFwdPress(e) {
+      function onWalkPress(e) {
         e.preventDefault();
         e.stopPropagation();
         ensureAudio();
         try {
-          if (typeof btnWalkFwd.setPointerCapture === 'function' && e.pointerId !== undefined) {
-            btnWalkFwd.setPointerCapture(e.pointerId);
+          if (typeof btnWalk.setPointerCapture === 'function' && e.pointerId !== undefined) {
+            btnWalk.setPointerCapture(e.pointerId);
           }
         } catch (_err) {}
-        setWalkFwdHeld(true);
+        setWalkPressed(true);
       }
 
-      function onWalkFwdRelease(e) {
+      function onWalkRelease(e) {
         if (e) {
           e.preventDefault();
           e.stopPropagation();
         }
-        setWalkFwdHeld(false);
+        setWalkPressed(false);
       }
 
-      btnWalkFwd.addEventListener('pointerdown', onWalkFwdPress, { capture: true });
-      btnWalkFwd.addEventListener('pointerup', onWalkFwdRelease, { capture: true });
-      btnWalkFwd.addEventListener('pointerleave', () => setWalkFwdHeld(false), { capture: true });
-      btnWalkFwd.addEventListener('pointercancel', () => setWalkFwdHeld(false), { capture: true });
-      btnWalkFwd.addEventListener('lostpointercapture', () => setWalkFwdHeld(false), { capture: true });
-      btnWalkFwd.addEventListener('touchstart', onWalkFwdPress, { passive: false, capture: true });
-      btnWalkFwd.addEventListener('touchend', onWalkFwdRelease, { passive: false, capture: true });
-      btnWalkFwd.addEventListener('touchcancel', () => setWalkFwdHeld(false), { capture: true });
+      btnWalk.addEventListener('pointerdown', onWalkPress, { capture: true });
+      btnWalk.addEventListener('pointerup', onWalkRelease, { capture: true });
+      btnWalk.addEventListener('pointerleave', () => setWalkPressed(false), { capture: true });
+      btnWalk.addEventListener('pointercancel', () => setWalkPressed(false), { capture: true });
+      btnWalk.addEventListener('lostpointercapture', () => setWalkPressed(false), { capture: true });
+      btnWalk.addEventListener('touchstart', onWalkPress, { passive: false, capture: true });
+      btnWalk.addEventListener('touchend', onWalkRelease, { passive: false, capture: true });
+      btnWalk.addEventListener('touchcancel', () => setWalkPressed(false), { capture: true });
       window.addEventListener('pointerup', () => {
-        if (walkFwdHeld) setWalkFwdHeld(false);
+        if (walkPressed) setWalkPressed(false);
       });
       window.addEventListener('touchend', () => {
-        if (walkFwdHeld) setWalkFwdHeld(false);
+        if (walkPressed) setWalkPressed(false);
       }, { passive: true });
       window.addEventListener('blur', () => {
-        if (walkFwdHeld) setWalkFwdHeld(false);
+        if (walkPressed) setWalkPressed(false);
       });
 
       btnPace.addEventListener('click', () => {
         isRunning = !isRunning;
         btnPace.textContent = isRunning ? 'PACE: RUN' : 'PACE: WALK';
         hudPaceEl.textContent = isRunning ? 'PACE: RUN' : 'PACE: WALK';
-      });
-
-      btnCamwalk.addEventListener('click', () => {
-        camWalkEnabled = !camWalkEnabled;
-        btnCamwalk.textContent = camWalkEnabled ? 'CAM WALK: ON' : 'CAM WALK: OFF';
-        hudCamwalkEl.textContent = camWalkEnabled ? 'CAM WALK: ON (OPTICAL)' : 'CAM WALK: OFF';
       });
 
       btnUse.addEventListener('click', handleContextUse);
@@ -3491,7 +3481,6 @@
         const alphaRad = THREE.MathUtils.degToRad(e.alpha);
         const betaRad = THREE.MathUtils.degToRad(e.beta);
 
-        // In portrait/AR camera hold, beta ~ PI/2 (90 deg) is level horizon; tilting up reduces beta, tilting down increases beta
         const rawPitch = betaRad - Math.PI * 0.5;
         if (baseYawOffset === null) baseYawOffset = alphaRad;
         if (basePitchOffset === null) basePitchOffset = rawPitch;
@@ -3648,75 +3637,42 @@
       const clock = new THREE.Clock();
       let lastBroadcastTime = 0;
 
-      // Ensure holding WALK FWD always advances playerPos cleanly even if another input path interferes
-      function applyWalkFwdOverride(dt) {
-        if (isDead) return;
-        const held = walkFwdHeld || btnWalkFwd.classList.contains('active');
-        if (!held) return;
-        const speed = isRunning ? 4.4 : 2.55;
-        const dx = -Math.sin(playerYaw) * speed * dt;
-        const dz = -Math.cos(playerYaw) * speed * dt;
-        const moved = moveWithCollision(playerPos.x, playerPos.z, dx, dz, false);
-        playerPos.x = moved.x;
-        playerPos.z = moved.z;
-      }
-
       function animate() {
         requestAnimationFrame(animate);
         const dt = Math.min(clock.getDelta(), 0.05);
         const elapsed = clock.getElapsedTime();
-
-        updateOpticalFlow(dt);
 
         if (hasArOrientation && !isDragging && !isDead) {
           playerYaw = THREE.MathUtils.lerp(playerYaw, targetArYaw, Math.min(1, dt * 14));
           playerPitch = THREE.MathUtils.lerp(playerPitch, targetArPitch, Math.min(1, dt * 14));
         }
 
-        if (!isDead) {
-          let fwd = 0;
-          let right = 0;
-          const forwardPressed = keys.has('KeyW') || keys.has('ArrowUp') || walkFwdHeld;
-          if (forwardPressed) fwd += 1;
-          if (keys.has('KeyS') || keys.has('ArrowDown')) fwd -= 1;
-          if (keys.has('KeyD') || keys.has('ArrowRight')) right += 1;
-          if (keys.has('KeyA') || keys.has('ArrowLeft')) right -= 1;
+        const isWalking = !isDead && walkPressed;
 
-          if (fwd > 0 && flowForwardBoost > 0.05) {
-            fwd = Math.min(1.25, fwd + flowForwardBoost * 0.45);
-          } else if (fwd === 0 && flowForwardBoost > 0.08 && currentZone !== 'NULL_ZONE') {
-            fwd = flowForwardBoost * 0.85;
-          }
-
-          if (keys.has('ShiftLeft') || keys.has('ShiftRight')) {
-            isRunning = true;
-            btnPace.textContent = 'PACE: RUN';
-            hudPaceEl.textContent = 'PACE: RUN';
-          }
-
-          const baseSpeed = isRunning ? 4.4 : 2.55;
-          const sinY = Math.sin(playerYaw);
-          const cosY = Math.cos(playerYaw);
-          const moveX = (-sinY * fwd + cosY * right) * baseSpeed * dt;
-          const moveZ = (-cosY * fwd - sinY * right) * baseSpeed * dt;
-
-          if (Math.hypot(moveX, moveZ) > 0.0001) {
-            const moved = moveWithCollision(playerPos.x, playerPos.z, moveX, moveZ, false);
+        if (isWalking) {
+          const speed = isRunning ? 4.4 : 2.55;
+          const prevX = playerPos.x;
+          const prevZ = playerPos.z;
+          playerPos.x += -Math.sin(playerYaw) * speed * dt;
+          playerPos.z += -Math.cos(playerYaw) * speed * dt;
+          if (collidesAt(playerPos.x, playerPos.z, false)) {
+            const moved = moveWithCollision(prevX, prevZ, playerPos.x - prevX, playerPos.z - prevZ, false);
             playerPos.x = moved.x;
             playerPos.z = moved.z;
+          }
 
-            stepTimer += dt * (isRunning ? 1.5 : 1.0);
-            if (stepTimer >= 0.48) {
-              stepTimer = 0;
-              playFootstepSound(ZONES[currentZone] ? ZONES[currentZone].surface : 'carpet');
-            }
+          stepTimer += dt * (isRunning ? 1.5 : 1.0);
+          if (stepTimer >= 0.48) {
+            stepTimer = 0;
+            playFootstepSound(ZONES[currentZone] ? ZONES[currentZone].surface : 'carpet');
           }
         }
 
-        applyWalkFwdOverride(dt);
+        remotePlayerRigs.forEach((rig) => {
+          animateHazmatRigWalkCycle(rig, isWalking, elapsed);
+        });
 
-        const isMovingForward = walkFwdHeld || btnWalkFwd.classList.contains('active') || keys.has('KeyW') || keys.has('ArrowUp');
-        const headBob = ((isMovingForward ? 1 : 0) + flowForwardBoost > 0.1) ? Math.sin(elapsed * 9) * 0.025 : 0;
+        const headBob = isWalking ? Math.sin(elapsed * 9) * 0.025 : 0;
         camera.position.set(playerPos.x, playerPos.y + headBob, playerPos.z);
         camera.rotation.order = 'YXZ';
         camera.rotation.y = playerYaw;
