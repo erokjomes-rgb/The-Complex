@@ -3215,6 +3215,25 @@
       }
 
       tabOverview.addEventListener('click', () => renderPcTab('overview'));
+      tabEntities.addEventListener('click', () => renderPcTab('entities'));
+      tabDistress.addEventListener('click', () => renderPcTab('distress'));
+      tabClose.addEventListener('click', () => pcModalEl.classList.remove('open'));
+      let distressTimeout = null;
+      function triggerDistressBanner(text) {
+        if (!walkieEnabled && !text.startsWith(`DISTRESS: ${researcherName}`)) return;
+        distressBannerEl.textContent = text;
+        distressBannerEl.style.display = 'block';
+        if (distressTimeout) clearTimeout(distressTimeout);
+        distressTimeout = setTimeout(() => {
+          distressBannerEl.style.display = 'none';
+        }, 4500);
+      }
+
+      btnSendDistress.addEventListener('click', () => {
+        const text = `DISTRESS: ${researcherName} AT ${currentZone} (${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)})`;
+        broadcastMessage({ type: 'DISTRESS', text });
+        triggerDistressBanner(text);
+      });
 
       // =====================================================================
       // MULTIPLAYER (PEERJS), VOICE CHAT, WALKIE & ADMIN MENU
