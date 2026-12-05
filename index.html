@@ -3304,10 +3304,44 @@
       // =====================================================================
       // HUD BUTTONS & AR DEVICE ORIENTATION (YAW + HEAD PITCH)
       // =====================================================================
-      btnWalkFwd.addEventListener('pointerdown', () => { walkFwdHeld = true; btnWalkFwd.classList.add('active'); });
-      btnWalkFwd.addEventListener('pointerup', () => { walkFwdHeld = false; btnWalkFwd.classList.remove('active'); });
-      btnWalkFwd.addEventListener('pointerleave', () => { walkFwdHeld = false; btnWalkFwd.classList.remove('active'); });
-      btnWalkFwd.addEventListener('pointercancel', () => { walkFwdHeld = false; btnWalkFwd.classList.remove('active'); });
+      function setWalkFwdHeld(held) {
+        walkFwdHeld = !!held;
+        btnWalkFwd.classList.toggle('active', walkFwdHeld);
+      }
+
+      btnWalkFwd.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        ensureAudio();
+        try {
+          if (typeof btnWalkFwd.setPointerCapture === 'function' && e.pointerId !== undefined) {
+            btnWalkFwd.setPointerCapture(e.pointerId);
+          }
+        } catch (_err) {}
+        setWalkFwdHeld(true);
+      });
+      btnWalkFwd.addEventListener('pointerup', (e) => {
+        e.preventDefault();
+        setWalkFwdHeld(false);
+      });
+      btnWalkFwd.addEventListener('pointerleave', () => setWalkFwdHeld(false));
+      btnWalkFwd.addEventListener('pointercancel', () => setWalkFwdHeld(false));
+      btnWalkFwd.addEventListener('lostpointercapture', () => setWalkFwdHeld(false));
+      btnWalkFwd.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        ensureAudio();
+        setWalkFwdHeld(true);
+      }, { passive: false });
+      btnWalkFwd.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        setWalkFwdHeld(false);
+      }, { passive: false });
+      btnWalkFwd.addEventListener('touchcancel', () => setWalkFwdHeld(false));
+      window.addEventListener('pointerup', () => {
+        if (walkFwdHeld) setWalkFwdHeld(false);
+      });
+      window.addEventListener('blur', () => {
+        if (walkFwdHeld) setWalkFwdHeld(false);
+      });
 
       btnPace.addEventListener('click', () => {
         isRunning = !isRunning;
