@@ -3648,6 +3648,19 @@
       const clock = new THREE.Clock();
       let lastBroadcastTime = 0;
 
+      // Ensure holding WALK FWD always advances playerPos cleanly even if another input path interferes
+      function applyWalkFwdOverride(dt) {
+        if (isDead) return;
+        const held = walkFwdHeld || btnWalkFwd.classList.contains('active');
+        if (!held) return;
+        const speed = isRunning ? 4.4 : 2.55;
+        const dx = -Math.sin(playerYaw) * speed * dt;
+        const dz = -Math.cos(playerYaw) * speed * dt;
+        const moved = moveWithCollision(playerPos.x, playerPos.z, dx, dz, false);
+        playerPos.x = moved.x;
+        playerPos.z = moved.z;
+      }
+
       function animate() {
         requestAnimationFrame(animate);
         const dt = Math.min(clock.getDelta(), 0.05);
@@ -3700,7 +3713,9 @@
           }
         }
 
-        const isMovingForward = walkFwdHeld || keys.has('KeyW') || keys.has('ArrowUp');
+        applyWalkFwdOverride(dt);
+
+        const isMovingForward = walkFwdHeld || btnWalkFwd.classList.contains('active') || keys.has('KeyW') || keys.has('ArrowUp');
         const headBob = ((isMovingForward ? 1 : 0) + flowForwardBoost > 0.1) ? Math.sin(elapsed * 9) * 0.025 : 0;
         camera.position.set(playerPos.x, playerPos.y + headBob, playerPos.z);
         camera.rotation.order = 'YXZ';
