@@ -3606,12 +3606,10 @@
           let stepZ = 0;
 
           if (walkPressed) {
-            playerPos.x += -Math.sin(playerYaw) * speed * dt;
-            playerPos.z += -Math.cos(playerYaw) * speed * dt;
-            stepX += -Math.sin(playerYaw) * speed * dt;
-            stepZ += -Math.cos(playerYaw) * speed * dt;
-            isMovingForward = true;
-          }
+  stepX += -Math.sin(playerYaw) * speed * dt;
+  stepZ += -Math.cos(playerYaw) * speed * dt;
+  isMovingForward = true;
+}
 
           let fwd = 0;
           let right = 0;
