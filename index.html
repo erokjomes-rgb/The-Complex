@@ -1569,11 +1569,13 @@
         mechPivot.add(hubSign);
 
         const isHoriz = doorSide === 'north' || doorSide === 'south';
+        const halfDoorSpan = doorWidth * 0.5;
+        const halfDoorThick = 0.11;
         const doorCollider = {
-          minX: isHoriz ? doorX - doorWidth * 0.5 - 0.18 : doorX - 0.42,
-          maxX: isHoriz ? doorX + doorWidth * 0.5 + 0.18 : doorX + 0.42,
-          minZ: isHoriz ? doorZ - 0.42 : doorZ - doorWidth * 0.5 - 0.18,
-          maxZ: isHoriz ? doorZ + 0.42 : doorZ + doorWidth * 0.5 + 0.18,
+          minX: isHoriz ? doorX - halfDoorSpan : doorX - halfDoorThick,
+          maxX: isHoriz ? doorX + halfDoorSpan : doorX + halfDoorThick,
+          minZ: isHoriz ? doorZ - halfDoorThick : doorZ - halfDoorSpan,
+          maxZ: isHoriz ? doorZ + halfDoorThick : doorZ + halfDoorSpan,
           blocksEntities: true,
           active: true
         };
@@ -4010,7 +4012,7 @@
           const hub = safeHubs[i];
           const targetOpen = hub.isOpen ? 1 : 0;
           hub.openProgress += (targetOpen - hub.openProgress) * Math.min(1, dt * 8);
-          hub.doorLeaf.position.y = hub.doorHeight * 0.5 + hub.openProgress * (hub.doorHeight * 0.88);
+          hub.doorLeaf.position.y = hub.doorHeight * 0.5 + hub.openProgress * (hub.doorHeight * 0.72);
           if (playerPos.distanceTo(hub.center) < 5.5) {
             nearestHubStatus = `${hub.id} DOOR: ${hub.isOpen ? 'OPEN' : 'LOCKED'}`;
           }
