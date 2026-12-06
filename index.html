@@ -4011,12 +4011,14 @@
         for (let i = 0; i < safeHubs.length; i++) {
           const hub = safeHubs[i];
           const targetOpen = hub.isOpen ? 1 : 0;
-          hub.openProgress += (targetOpen - hub.openProgress) * Math.min(1, dt * 8);
+          hub.openProgress += (targetOpen - hub.openProgress) * Math.min(1, dt * 14);
           hub.doorLeaf.position.y = hub.doorHeight * 0.5 + hub.openProgress * (hub.doorHeight * 0.72);
+          hub.doorLeaf.visible = !(hub.isOpen && hub.openProgress > 0.92);
           if (playerPos.distanceTo(hub.center) < 5.5) {
             nearestHubStatus = `${hub.id} DOOR: ${hub.isOpen ? 'OPEN' : 'LOCKED'}`;
           }
         }
+        
         if (safeHubs.length > 0) hudSafeEl.textContent = nearestHubStatus;
 
         for (let i = 0; i < lightFixtures.length; i++) {
