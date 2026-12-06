@@ -1487,14 +1487,15 @@
           const hasDoor = side === doorSide;
           const sideLen = (side === 'north' || side === 'south') ? width : depth;
           const segSpan = (sideLen - doorWidth) * 0.5;
+          const jambOpts = { pad: 0.04, blocksEntities: true };
 
           if (side === 'north') {
             const z = cz - halfD;
             if (!hasDoor) {
               addWallCollider(width, H, wallThick, cx, H * 0.5, z, safeWallMat, { blocksEntities: true });
             } else {
-              addWallCollider(segSpan, H, wallThick, cx - doorWidth * 0.5 - segSpan * 0.5, H * 0.5, z, safeWallMat, { blocksEntities: true });
-              addWallCollider(segSpan, H, wallThick, cx + doorWidth * 0.5 + segSpan * 0.5, H * 0.5, z, safeWallMat, { blocksEntities: true });
+              addWallCollider(segSpan, H, wallThick, cx - doorWidth * 0.5 - segSpan * 0.5, H * 0.5, z, safeWallMat, jambOpts);
+              addWallCollider(segSpan, H, wallThick, cx + doorWidth * 0.5 + segSpan * 0.5, H * 0.5, z, safeWallMat, jambOpts);
               addWallCollider(doorWidth, H - doorHeight, wallThick, cx, doorHeight + (H - doorHeight) * 0.5, z, safeWallMat, { blocksEntities: true });
             }
           } else if (side === 'south') {
@@ -1502,8 +1503,8 @@
             if (!hasDoor) {
               addWallCollider(width, H, wallThick, cx, H * 0.5, z, safeWallMat, { blocksEntities: true });
             } else {
-              addWallCollider(segSpan, H, wallThick, cx - doorWidth * 0.5 - segSpan * 0.5, H * 0.5, z, safeWallMat, { blocksEntities: true });
-              addWallCollider(segSpan, H, wallThick, cx + doorWidth * 0.5 + segSpan * 0.5, H * 0.5, z, safeWallMat, { blocksEntities: true });
+              addWallCollider(segSpan, H, wallThick, cx - doorWidth * 0.5 - segSpan * 0.5, H * 0.5, z, safeWallMat, jambOpts);
+              addWallCollider(segSpan, H, wallThick, cx + doorWidth * 0.5 + segSpan * 0.5, H * 0.5, z, safeWallMat, jambOpts);
               addWallCollider(doorWidth, H - doorHeight, wallThick, cx, doorHeight + (H - doorHeight) * 0.5, z, safeWallMat, { blocksEntities: true });
             }
           } else if (side === 'west') {
@@ -1511,8 +1512,8 @@
             if (!hasDoor) {
               addWallCollider(wallThick, H, depth, x, H * 0.5, cz, safeWallMat, { blocksEntities: true });
             } else {
-              addWallCollider(wallThick, H, segSpan, x, H * 0.5, cz - doorWidth * 0.5 - segSpan * 0.5, safeWallMat, { blocksEntities: true });
-              addWallCollider(wallThick, H, segSpan, x, H * 0.5, cz + doorWidth * 0.5 + segSpan * 0.5, safeWallMat, { blocksEntities: true });
+              addWallCollider(wallThick, H, segSpan, x, H * 0.5, cz - doorWidth * 0.5 - segSpan * 0.5, safeWallMat, jambOpts);
+              addWallCollider(wallThick, H, segSpan, x, H * 0.5, cz + doorWidth * 0.5 + segSpan * 0.5, safeWallMat, jambOpts);
               addWallCollider(wallThick, H - doorHeight, doorWidth, x, doorHeight + (H - doorHeight) * 0.5, cz, safeWallMat, { blocksEntities: true });
             }
           } else if (side === 'east') {
@@ -1520,8 +1521,8 @@
             if (!hasDoor) {
               addWallCollider(wallThick, H, depth, x, H * 0.5, cz, safeWallMat, { blocksEntities: true });
             } else {
-              addWallCollider(wallThick, H, segSpan, x, H * 0.5, cz - doorWidth * 0.5 - segSpan * 0.5, safeWallMat, { blocksEntities: true });
-              addWallCollider(wallThick, H, segSpan, x, H * 0.5, cz + doorWidth * 0.5 + segSpan * 0.5, safeWallMat, { blocksEntities: true });
+              addWallCollider(wallThick, H, segSpan, x, H * 0.5, cz - doorWidth * 0.5 - segSpan * 0.5, safeWallMat, jambOpts);
+              addWallCollider(wallThick, H, segSpan, x, H * 0.5, cz + doorWidth * 0.5 + segSpan * 0.5, safeWallMat, jambOpts);
               addWallCollider(wallThick, H - doorHeight, doorWidth, x, doorHeight + (H - doorHeight) * 0.5, cz, safeWallMat, { blocksEntities: true });
             }
           }
@@ -1624,6 +1625,43 @@
       // =====================================================================
       // MINECRAFT-STYLE PROCEDURAL CHUNK GENERATOR FOR ALL INFINITE ZONES
       // =====================================================================
+      function isNearSafeHubOrDoor(x, z, minClearance = 3.2) {
+        for (let i = 0; i < safeHubs.length; i++) {
+          const hub = safeHubs[i];
+          if (!hub) continue;
+          if (hub.center && Math.hypot(x - hub.center.x, z - hub.center.z) < minClearance + 2.2) {
+            return true;
+          }
+          if (hub.doorPos && Math.hypot(x - hub.doorPos.x, z - hub.doorPos.z) < minClearance) {
+            return true;
+          }
+        }
+        return false;
+      }
+      function isNearSafeHubOrDoor(x, z, minClearance = 3.2) {
+        for (let i = 0; i < safeHubs.length; i++) {
+          const hub = safeHubs[i];
+          if (!hub) continue;
+          if (hub.center && Math.hypot(x - hub.center.x, z - hub.center.z) < minClearance + 2.2) {
+            return true;
+          }
+          if (hub.doorPos && Math.hypot(x - hub.doorPos.x, z - hub.doorPos.z) < minClearance) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function canSpawnEntityAt(pos, minDistFromPlayer = 12.0) {
+        if (Math.hypot(pos.x - playerPos.x, pos.z - playerPos.z) < minDistFromPlayer) {
+          return false;
+        }
+        if (isNearSafeHubOrDoor(pos.x, pos.z, 4.5)) {
+          return false;
+        }
+        return true;
+      }
+
       function generateInfiniteChunk(zoneId, cx, cz) {
         const key = chunkKey(cx, cz);
         if (activeChunks.has(key)) return activeChunks.get(key);
@@ -1782,16 +1820,19 @@
           }
 
           // Rare procedural anomaly spawns in outer chunks
-          if (r4 > 0.84) {
+          if (r4 > 0.90) {
             const ex = worldX + (r2 - 0.5) * 4.0;
             const ez = worldZ + (r3 - 0.5) * 4.0;
-            if (cfg.spawnFn) cfg.spawnFn(new THREE.Vector3(ex, 0, ez));
+            const spawnPos = new THREE.Vector3(ex, 0, ez);
+            if (cfg.spawnFn && canSpawnEntityAt(spawnPos, 12.5)) {
+              cfg.spawnFn(spawnPos);
+            }
           }
-        }
 
         currentBuildChunk = prevChunk;
         return chunk;
       }
+      
 
       function updateChunksAroundPlayer() {
         if (!activeZoneConfig) return;
